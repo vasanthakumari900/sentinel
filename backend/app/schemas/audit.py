@@ -16,6 +16,9 @@ class AuditLogCreate(BaseModel):
 
 class AuditLogResponse(AuditLogCreate):
     id: str
+    sequence_num: Optional[int] = None
+    prev_hash: Optional[str] = None
+    entry_hash: Optional[str] = None
     timestamp: datetime
 
     model_config = ConfigDict(from_attributes=True)

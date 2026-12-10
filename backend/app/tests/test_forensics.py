@@ -2,6 +2,7 @@ import numpy as np
 import cv2
 from app.services.ai.document_preprocessor import preprocessor
 from app.services.ai.image_forensics import forensic_engine
+from app.services.storage.storage_service import storage_service
 
 
 def test_blur_and_quality_assessment():
@@ -22,6 +23,9 @@ def test_ela_execution_and_heatmap_generation():
     img[50:120, 50:120] = np.random.randint(0, 255, (70, 70, 3), dtype=np.uint8)
 
     ela_score, status, heatmap_path = forensic_engine.run_ela(img, case_id="TEST_CASE")
-    assert isinstance(ela_score, float)
-    assert ela_score >= 0.0
-    assert heatmap_path.endswith(".png")
+    try:
+        assert isinstance(ela_score, float)
+        assert ela_score >= 0.0
+        assert heatmap_path.endswith(".png")
+    finally:
+        storage_service.delete_managed_file(heatmap_path)

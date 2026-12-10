@@ -1,61 +1,91 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, downloadProtectedFile, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import {
-  History,
-  Search,
-  Filter,
-  Trash2,
-  Download,
-  ExternalLink,
-  ShieldCheck,
-  ShieldAlert,
-  AlertTriangle,
-  FolderOpen
-} from "lucide-react";
+import { ScreeningCaseItem } from "@/lib/types";
+import { Search, Trash2 } from "lucide-react";
+
+async function fetchCasesList(
+  search: string,
+  riskFilter: string,
+  statusFilter: string
+): Promise<ScreeningCaseItem[]> {
+  const params = new URLSearchParams();
+  if (search) params.set("search", search);
+  if (riskFilter) params.set("risk_level", riskFilter);
+  if (statusFilter) params.set("status", statusFilter);
+  const query = params.toString();
+  return apiRequest<ScreeningCaseItem[]>(query ? `/api/v1/cases?${query}` : "/api/v1/cases");
+}
 
 export default function HistoryPage() {
-  const [cases, setCases] = useState<any[]>([]);
+  const [cases, setCases] = useState<ScreeningCaseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [actionError, setActionError] = useState("");
   const { isInvestigator, isAdmin } = useAuth();
 
-  const loadCases = async () => {
+  const loadCases = useCallback(async () => {
     setLoading(true);
+    setActionError("");
     try {
-      let query = "/api/v1/cases?";
-      if (search) query += `search=${encodeURIComponent(search)}&`;
-      if (riskFilter) query += `risk_level=${encodeURIComponent(riskFilter)}&`;
-      if (statusFilter) query += `status=${encodeURIComponent(statusFilter)}&`;
-
-      const data: any = await apiRequest(query);
+      const data = await fetchCasesList(search, riskFilter, statusFilter);
       setCases(data);
-    } catch (e) {
-      console.error("Failed to load history", e);
+    } catch (e: unknown) {
+      setActionError(getErrorMessage(e, "Failed to load history."));
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, riskFilter, statusFilter]);
 
   useEffect(() => {
-    loadCases();
-  }, [riskFilter, statusFilter]);
+    let active = true;
+    fetchCasesList(search, riskFilter, statusFilter)
+      .then((data) => {
+        if (active) {
+          setCases(data);
+          setActionError("");
+        }
+      })
+      .catch((e: unknown) => {
+        if (active) {
+          setActionError(getErrorMessage(e, "Failed to load history."));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [search, riskFilter, statusFilter]);
 
   const handleDelete = async (caseId: string) => {
-    if (!confirm(`Are you sure you want to permanently delete case ${caseId}? All original evidence files will be removed.`)) {
+    if (!confirm(`Are you sure you want to permanently delete case ${caseId}? All encrypted evidence files will be removed.`)) {
       return;
     }
     try {
       await apiRequest(`/api/v1/cases/${caseId}`, { method: "DELETE" });
       setCases((prev) => prev.filter((c) => c.case_id !== caseId));
-    } catch (e: any) {
-      alert(e.message || "Failed to delete case.");
+    } catch (e: unknown) {
+      setActionError(getErrorMessage(e, "Failed to delete case."));
+    }
+  };
+
+  const handlePdfDownload = async (caseId: string) => {
+    setActionError("");
+    try {
+      await downloadProtectedFile(
+        `/api/v1/reports/${caseId}/download`,
+        `SENTINEL_DOSSIER_${caseId}.pdf`
+      );
+    } catch (e: unknown) {
+      setActionError(getErrorMessage(e, "Failed to download PDF report."));
     }
   };
 
@@ -77,17 +107,19 @@ export default function HistoryPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
             IMMUTABLE ARCHIVE & INVESTIGATION LOGS
           </div>
-          <h1 className="text-2xl font-black text-white tracking-wide">
-            Screening History
-          </h1>
+          <h1 className="text-2xl font-black text-white tracking-wide">Screening History</h1>
         </div>
 
-        {/* Search & Filter Bar */}
+        {actionError && (
+          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-white">
+            {actionError}
+          </div>
+        )}
+
         <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
           <div className="flex items-center space-x-2 bg-black border border-zinc-800 rounded-lg px-3 py-1.5 flex-1 max-w-sm">
             <Search className="w-4 h-4 text-zinc-500" />
@@ -123,6 +155,7 @@ export default function HistoryPage() {
               <option value="COMPLETED">COMPLETED</option>
               <option value="PENDING">PENDING</option>
               <option value="PROCESSING">PROCESSING</option>
+              <option value="FAILED">FAILED</option>
             </select>
 
             <button
@@ -134,12 +167,9 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        {/* Cases Table */}
         <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800">
           {loading ? (
-            <div className="py-12 text-center text-xs font-mono text-zinc-400">
-              QUERYING ARCHIVES...
-            </div>
+            <div className="py-12 text-center text-xs font-mono text-zinc-400">QUERYING ARCHIVES...</div>
           ) : cases.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
@@ -177,15 +207,13 @@ export default function HistoryPage() {
                           DOSSIER
                         </Link>
                         {c.status === "COMPLETED" && (
-                          <a
-                            href={`/api/v1/reports/${c.case_id}/download`}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            onClick={() => handlePdfDownload(c.case_id)}
                             className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-[11px] transition"
-                            title="Download PDF"
+                            title="Download Encrypted PDF"
                           >
                             PDF
-                          </a>
+                          </button>
                         )}
                         {(isAdmin || isInvestigator) && (
                           <button

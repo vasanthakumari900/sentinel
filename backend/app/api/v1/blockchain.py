@@ -1,75 +1,132 @@
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from sqlalchemy import desc, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
-from app.database.session import get_db
-from app.models.user import User
-from app.models.blockchain import BlockchainRecord
-from app.schemas.blockchain import BlockchainRecordResponse, IntegrityVerifyRequest, IntegrityVerifyResponse
-from app.api.deps import get_current_user
-from app.services.blockchain.ledger_service import ledger_service
-from app.services.security.file_validator import calculate_sha256
+from app.api.deps import get_client_ip, get_current_user, require_role
 from app.core.config import settings
+from app.database.session import get_db
+from app.models.blockchain import BlockchainRecord
+from app.models.case import ScreeningCase
+from app.models.user import User, UserRole
+from app.schemas.blockchain import BlockchainRecordResponse, IntegrityVerifyRequest, IntegrityVerifyResponse
+from app.services.blockchain.ledger_service import ledger_service
+from app.services.security.audit_service import audit_service
+from app.services.security.file_validator import calculate_sha256, read_upload_bounded
 
 router = APIRouter(prefix="/blockchain", tags=["Blockchain & Integrity Ledger"])
 
 
 @router.get("/records", response_model=List[BlockchainRecordResponse])
 async def list_ledger_records(
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(BlockchainRecord).order_by(desc(BlockchainRecord.timestamp)).offset(offset).limit(limit)
+    stmt = select(BlockchainRecord).order_by(desc(BlockchainRecord.timestamp))
+    if current_user.role != UserRole.ADMINISTRATOR.value:
+        allowed_cases = select(ScreeningCase.case_id).where(
+            or_(
+                ScreeningCase.created_by == current_user.id,
+                ScreeningCase.assigned_to == current_user.id,
+            )
+        )
+        stmt = stmt.where(BlockchainRecord.case_reference.in_(allowed_cases))
+    stmt = stmt.offset(offset).limit(limit)
     result = await db.execute(stmt)
     return result.scalars().all()
 
 
 @router.post("/verify-hash", response_model=IntegrityVerifyResponse)
 async def verify_hash(
-    request: IntegrityVerifyRequest,
+    verify_req: IntegrityVerifyRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
-    res = await ledger_service.verify_hash_integrity(db, request.sha256_hash)
+    res = await ledger_service.verify_hash_integrity(db, verify_req.sha256_hash)
+    await audit_service.log_event(
+        db,
+        action="VERIFY_DOCUMENT_HASH",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        resource=verify_req.sha256_hash[:16],
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details=f"Hash verification result: {res['status']}",
+        commit=True,
+    )
     return IntegrityVerifyResponse(
-        sha256_hash=request.sha256_hash,
+        sha256_hash=verify_req.sha256_hash,
         status=res["status"],
         record=res["record"],
-        message=res["message"]
+        message=res["message"],
     )
 
 
 @router.post("/verify-file", response_model=IntegrityVerifyResponse)
 async def verify_uploaded_file(
+    request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
-    content = await file.read()
+    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+    content = await read_upload_bounded(file, max_bytes)
     if len(content) == 0:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
 
     sha256_hash = calculate_sha256(content)
     res = await ledger_service.verify_hash_integrity(db, sha256_hash)
+    await audit_service.log_event(
+        db,
+        action="VERIFY_DOCUMENT_FILE",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        resource=sha256_hash[:16],
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details=f"File hash verification result: {res['status']}",
+        commit=True,
+    )
     return IntegrityVerifyResponse(
         sha256_hash=sha256_hash,
         status=res["status"],
         record=res["record"],
-        message=res["message"]
+        message=res["message"],
     )
+
+
+@router.get("/verify-chain")
+async def verify_ledger_chain(
+    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    db: AsyncSession = Depends(get_db),
+):
+    return await ledger_service.verify_chain(db)
 
 
 @router.get("/status")
 async def get_blockchain_status(current_user: User = Depends(get_current_user)):
     rpc_configured = bool(settings.BLOCKCHAIN_RPC_URL)
+    web3_ready = ledger_service.is_web3_ready()
+    if rpc_configured and not web3_ready:
+        ledger_type = "RPC_CONFIGURED_DRIVER_MISSING"
+        notes = "External RPC URL set, but web3 driver or signing key is not configured. Operating internal HMAC-chained ledger."
+    elif web3_ready:
+        ledger_type = "ETHEREUM_COMPATIBLE_RPC"
+        notes = "Connected to external blockchain RPC configuration."
+    else:
+        ledger_type = "SENTINEL_HASH_CHAINED_CRYPTO_LEDGER"
+        notes = "Operating in internal sequential HMAC-SHA256 hash-chained cryptographic ledger mode."
+
     return {
         "status": "ONLINE",
-        "ledger_type": "ETHEREUM_COMPATIBLE_RPC" if rpc_configured else "SENTINEL_IMMUTABLE_CRYPTOGRAPHIC_LEDGER",
+        "ledger_type": ledger_type,
         "rpc_configured": rpc_configured,
         "rpc_endpoint": settings.BLOCKCHAIN_RPC_URL if rpc_configured else "LOCAL_EMBEDDED",
         "contract_address": settings.BLOCKCHAIN_CONTRACT_ADDRESS,
-        "cryptographic_algorithm": "SHA-256 with Merkle-chained block proofs",
-        "notes": "External EVM RPC not configured. Operating in high-assurance internal cryptographic ledger mode." if not rpc_configured else "Connected to external blockchain RPC network."
+        "cryptographic_algorithm": "SHA-256 fingerprints with sequential HMAC-SHA256 hash chaining",
+        "notes": notes,
     }

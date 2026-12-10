@@ -1,30 +1,19 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { apiRequest } from "@/lib/api";
-import {
-  FileCheck2,
-  Upload,
-  Search,
-  CheckCircle2,
-  AlertTriangle,
-  HelpCircle,
-  Fingerprint,
-  Blocks,
-  Copy,
-  Check
-} from "lucide-react";
+import { apiRequest, getErrorMessage } from "@/lib/api";
+import { VerifyHashResult } from "@/lib/types";
+import { Upload, Search, CheckCircle2, HelpCircle } from "lucide-react";
 
 export default function DocumentVerificationPage() {
   const [hashInput, setHashInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<VerifyHashResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [computedHash, setComputedHash] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Compute real client-side SHA-256 hash
   const computeSHA256 = async (file: File): Promise<string> => {
     const buffer = await file.arrayBuffer();
     const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
@@ -34,31 +23,32 @@ export default function DocumentVerificationPage() {
 
   const handleFileChange = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    setErrorMsg("");
     const file = files[0];
     setSelectedFile(file);
     const hash = await computeSHA256(file);
-    setComputedHash(hash);
     setHashInput(hash);
   };
 
   const executeVerification = async () => {
     const targetHash = hashInput.trim();
     if (!targetHash) {
-      alert("Please upload a file or enter a SHA-256 hash.");
+      setErrorMsg("Please upload a file or enter a 64-character SHA-256 hash.");
       return;
     }
 
+    setErrorMsg("");
     setLoading(true);
     setResult(null);
 
     try {
-      const res: any = await apiRequest("/api/v1/blockchain/verify-hash", {
+      const res = await apiRequest<VerifyHashResult>("/api/v1/blockchain/verify-hash", {
         method: "POST",
         body: JSON.stringify({ sha256_hash: targetHash }),
       });
       setResult(res);
-    } catch (err: any) {
-      alert(`Verification failed: ${err.message}`);
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, "Verification failed."));
     } finally {
       setLoading(false);
     }
@@ -67,7 +57,6 @@ export default function DocumentVerificationPage() {
   return (
     <AppShell>
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
             CRYPTOGRAPHIC AUDIT & INTEGRITY CHECK
@@ -80,9 +69,13 @@ export default function DocumentVerificationPage() {
           </p>
         </div>
 
-        {/* Input Methods: File Upload or Direct SHA-256 Hash */}
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-white">
+            {errorMsg}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* File Dropzone */}
           <div
             onClick={() => fileInputRef.current?.click()}
             className="p-8 border-2 border-dashed border-zinc-800 hover:border-zinc-500 rounded-xl text-center cursor-pointer transition bg-zinc-950 flex flex-col items-center justify-center space-y-3"
@@ -96,15 +89,12 @@ export default function DocumentVerificationPage() {
             <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-white">
               <Upload className="w-5 h-5" />
             </div>
-            <div className="text-xs font-mono text-white font-bold">
-              UPLOAD DOCUMENT TO CALCULATE HASH
-            </div>
+            <div className="text-xs font-mono text-white font-bold">UPLOAD DOCUMENT TO CALCULATE HASH</div>
             <p className="text-[11px] text-zinc-500 font-mono">
               {selectedFile ? selectedFile.name : "JPG, PNG, WEBP, or PDF"}
             </p>
           </div>
 
-          {/* Manual Hash Input */}
           <div className="p-6 bg-zinc-950 border border-zinc-800 rounded-xl flex flex-col justify-between space-y-4">
             <div>
               <label className="block text-xs font-mono text-white font-bold uppercase mb-2">
@@ -136,12 +126,9 @@ export default function DocumentVerificationPage() {
           </div>
         </div>
 
-        {/* Verification Result Card */}
         {result && (
           <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
-            <div className="text-xs font-mono text-zinc-400 uppercase tracking-wider">
-              VERIFICATION OUTCOME
-            </div>
+            <div className="text-xs font-mono text-zinc-400 uppercase tracking-wider">VERIFICATION OUTCOME</div>
 
             {result.status === "EXACT_MATCH" && (
               <div className="p-4 rounded-lg bg-zinc-900 border border-zinc-700 text-white flex items-start space-x-3">
@@ -163,7 +150,6 @@ export default function DocumentVerificationPage() {
               </div>
             )}
 
-            {/* Record Details */}
             {result.record && (
               <div className="p-4 rounded-lg bg-black border border-zinc-800 space-y-2 font-mono text-xs">
                 <div className="text-white font-bold mb-2">IMMUTABLE LEDGER RECORD:</div>
@@ -173,7 +159,7 @@ export default function DocumentVerificationPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-500">BLOCK NUMBER:</span>
-                  <span className="text-white">#{result.record.block_number}</span>
+                  <span className="text-white">#{result.record.block_index ?? result.record.block_number}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-500">NETWORK:</span>

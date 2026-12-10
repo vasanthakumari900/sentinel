@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ZoomIn, ZoomOut, RotateCcw, Layers, Eye, ShieldAlert } from "lucide-react";
 
 interface Region {
@@ -22,12 +22,14 @@ export default function ForensicViewer({
   originalSrc,
   derivedHeatmapSrc,
   suspiciousRegions = [],
-  title = "DOCUMENT FORENSIC INSPECTOR"
+  title = "DOCUMENT FORENSIC INSPECTOR",
 }: Props) {
   const [zoom, setZoom] = useState(1);
   const [opacity, setOpacity] = useState(0.6);
   const [showOverlay, setShowOverlay] = useState(true);
   const [showBoxes, setShowBoxes] = useState(true);
+  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   const handleZoomIn = () => setZoom((prev) => Math.min(prev + 0.25, 3));
   const handleZoomOut = () => setZoom((prev) => Math.max(prev - 0.25, 0.5));
@@ -36,9 +38,17 @@ export default function ForensicViewer({
     setOpacity(0.6);
   };
 
+  const handleImageLoad = () => {
+    if (imgRef.current && imgRef.current.naturalWidth > 0) {
+      setNaturalSize({
+        w: imgRef.current.naturalWidth,
+        h: imgRef.current.naturalHeight,
+      });
+    }
+  };
+
   return (
     <div className="bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl flex flex-col">
-      {/* Control Bar */}
       <div className="bg-black px-4 py-3 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
         <div className="flex items-center space-x-2 text-white font-semibold">
           <Layers className="w-4 h-4 text-zinc-400" />
@@ -46,7 +56,6 @@ export default function ForensicViewer({
         </div>
 
         <div className="flex items-center space-x-3 text-zinc-300">
-          {/* Zoom Controls */}
           <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded p-1 space-x-1">
             <button
               onClick={handleZoomOut}
@@ -72,7 +81,6 @@ export default function ForensicViewer({
             </button>
           </div>
 
-          {/* Overlay Heatmap Toggle & Opacity */}
           {derivedHeatmapSrc && (
             <div className="flex items-center space-x-2 bg-zinc-900 border border-zinc-800 rounded px-2 py-1">
               <button
@@ -100,7 +108,6 @@ export default function ForensicViewer({
             </div>
           )}
 
-          {/* Bounding Boxes Toggle */}
           {suspiciousRegions.length > 0 && (
             <button
               onClick={() => setShowBoxes(!showBoxes)}
@@ -117,21 +124,20 @@ export default function ForensicViewer({
         </div>
       </div>
 
-      {/* Canvas Viewport */}
       <div className="relative w-full h-[460px] bg-black overflow-auto flex items-center justify-center p-4 cyber-grid select-none">
         <div
-          className="relative transition-transform duration-150 origin-center max-w-full"
+          className="relative inline-block transition-transform duration-150 origin-center"
           style={{ transform: `scale(${zoom})` }}
         >
-          {/* Base Document Image */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            ref={imgRef}
             src={originalSrc}
             alt="Original Evidence"
-            className="max-h-[400px] object-contain rounded border border-zinc-800 shadow-2xl block"
+            onLoad={handleImageLoad}
+            className="max-h-[400px] max-w-full object-contain rounded border border-zinc-800 shadow-2xl block"
           />
 
-          {/* ELA Heatmap Overlay */}
           {derivedHeatmapSrc && showOverlay && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -142,39 +148,45 @@ export default function ForensicViewer({
             />
           )}
 
-          {/* Bounding Boxes */}
           {showBoxes &&
-            suspiciousRegions.map((region, i) => (
-              <div
-                key={i}
-                className="absolute border-2 border-white bg-white/10 pointer-events-auto cursor-help group"
-                style={{
-                  left: `${region.x}px`,
-                  top: `${region.y}px`,
-                  width: `${region.w}px`,
-                  height: `${region.h}px`,
-                }}
-              >
-                {region.reason && (
-                  <div className="hidden group-hover:block absolute bottom-full mb-1 left-0 bg-black border border-zinc-700 text-white text-[10px] font-mono px-2 py-1 rounded shadow-lg whitespace-nowrap z-30">
-                    {region.reason}
-                  </div>
-                )}
-              </div>
-            ))}
+            naturalSize &&
+            suspiciousRegions.map((region, i) => {
+              const leftPct = Math.max(0, Math.min(100, (region.x / naturalSize.w) * 100));
+              const topPct = Math.max(0, Math.min(100, (region.y / naturalSize.h) * 100));
+              const widthPct = Math.max(1, Math.min(100 - leftPct, (region.w / naturalSize.w) * 100));
+              const heightPct = Math.max(1, Math.min(100 - topPct, (region.h / naturalSize.h) * 100));
+
+              return (
+                <div
+                  key={i}
+                  className="absolute border-2 border-white bg-white/10 pointer-events-auto cursor-help group"
+                  style={{
+                    left: `${leftPct}%`,
+                    top: `${topPct}%`,
+                    width: `${widthPct}%`,
+                    height: `${heightPct}%`,
+                  }}
+                >
+                  {region.reason && (
+                    <div className="hidden group-hover:block absolute bottom-full mb-1 left-0 bg-black border border-zinc-700 text-white text-[10px] font-mono px-2 py-1 rounded shadow-lg whitespace-nowrap z-30">
+                      {region.reason}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
       </div>
 
-      {/* Footer Legend */}
       <div className="bg-black px-4 py-2 border-t border-zinc-800 text-[11px] font-mono text-zinc-400 flex items-center justify-between">
         <span>MODE: HIGH-RESOLUTION FORENSIC OVERLAY</span>
         <div className="flex items-center space-x-3">
           <span className="flex items-center space-x-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-zinc-600 inline-block"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-zinc-600 inline-block" />
             <span>Neutral: Uniform baseline</span>
           </span>
           <span className="flex items-center space-x-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-white inline-block"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-white inline-block" />
             <span>Highlight: Recompression error variance</span>
           </span>
         </div>

@@ -1,35 +1,73 @@
-import sys
-import os
 import asyncio
+import os
+import secrets
+import sys
 
-sys.path.insert(0, os.path.abspath("backend"))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__))))
 
-from app.database.session import init_db, AsyncSessionLocal
-from app.models.user import User, UserRole
-from app.core.security import get_password_hash
 from sqlalchemy import select
+from app.core.config import settings
+from app.core.security import get_password_hash
+from app.database.session import AsyncSessionLocal, init_db
+from app.models.user import User, UserRole
 
 
-async def seed():
+def _generate_initial_password() -> str:
+    return f"Sn!{secrets.token_urlsafe(12)}9A"
+
+
+async def seed() -> None:
+    if settings.ENVIRONMENT == "production" and not os.getenv("ALLOW_PROD_BOOTSTRAP"):
+        raise RuntimeError("Refusing to run CLI demo seed in production without ALLOW_PROD_BOOTSTRAP=1.")
+
     await init_db()
     async with AsyncSessionLocal() as db:
-        demos = [
-            ("Chief Security Admin", "admin@sentinel.gov.in", UserRole.ADMINISTRATOR.value, "SentinelAdmin@2026"),
-            ("Inspector Vikram Rao", "investigator@sentinel.gov.in", UserRole.INVESTIGATOR.value, "Investigator@2026"),
-            ("Officer Priya Sharma", "officer@sentinel.gov.in", UserRole.VERIFICATION_OFFICER.value, "Officer@2026")
+        accounts = [
+            (
+                "Chief Security Admin",
+                os.getenv("SEED_ADMIN_EMAIL", "admin@sentinel.gov.in"),
+                UserRole.ADMINISTRATOR.value,
+                os.getenv("SEED_ADMIN_PASSWORD"),
+            ),
+            (
+                "Inspector Vikram Rao",
+                os.getenv("SEED_INVESTIGATOR_EMAIL", "investigator@sentinel.gov.in"),
+                UserRole.INVESTIGATOR.value,
+                os.getenv("SEED_INVESTIGATOR_PASSWORD"),
+            ),
+            (
+                "Officer Priya Sharma",
+                os.getenv("SEED_OFFICER_EMAIL", "officer@sentinel.gov.in"),
+                UserRole.VERIFICATION_OFFICER.value,
+                os.getenv("SEED_OFFICER_PASSWORD"),
+            ),
         ]
-        for name, email, role, password in demos:
+
+        created_notices = []
+        for name, email, role, env_pw in accounts:
             res = await db.execute(select(User).where(User.email == email))
             if not res.scalars().first():
+                generated = env_pw or _generate_initial_password()
                 user = User(
                     name=name,
                     email=email,
                     role=role,
-                    password_hash=get_password_hash(password)
+                    password_hash=get_password_hash(generated),
+                    must_change_password=not bool(env_pw),
                 )
                 db.add(user)
+                if env_pw:
+                    created_notices.append(f"  - {role} ({email}): password set from environment")
+                else:
+                    created_notices.append(f"  - {role} ({email}): one-time password = {generated}")
         await db.commit()
-        print("Demo accounts successfully verified / seeded!")
+
+        if created_notices:
+            print("Bootstrap accounts created (change one-time credentials immediately):")
+            for line in created_notices:
+                print(line)
+        else:
+            print("All bootstrap accounts already exist.")
 
 
 if __name__ == "__main__":

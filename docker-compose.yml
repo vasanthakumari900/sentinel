@@ -1,20 +1,16 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
     container_name: sentinel_postgres
-    restart: always
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: sentinel_admin
-      POSTGRES_PASSWORD: sentinel_secure_password_2026
-      POSTGRES_DB: sentinel_db
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-sentinel_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-sentinel_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sentinel_admin -d sentinel_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sentinel_admin} -d ${POSTGRES_DB:-sentinel_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -24,18 +20,28 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: sentinel_backend
-    restart: always
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
-      - DATABASE_URL=postgresql+asyncpg://sentinel_admin:sentinel_secure_password_2026@postgres:5432/sentinel_db
-      - SECRET_KEY=sentinel-docker-secret-key-change-in-production-sih26188
+      - ENVIRONMENT=production
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-sentinel_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-sentinel_db}
+      - SECRET_KEY=${SECRET_KEY:?Set strong SECRET_KEY in .env}
+      - DATA_ENCRYPTION_KEY=${DATA_ENCRYPTION_KEY:?Set strong DATA_ENCRYPTION_KEY in .env}
+      - AUDIT_HMAC_KEY=${AUDIT_HMAC_KEY:?Set independent strong AUDIT_HMAC_KEY in .env}
+      - ENCRYPTION_ACTIVE_KEY_ID=${ENCRYPTION_ACTIVE_KEY_ID:-k1}
+      - ALLOW_PUBLIC_REGISTRATION=false
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}
       - STORAGE_DIR=/app/storage/evidence
       - DERIVED_DIR=/app/storage/derived
       - REPORTS_DIR=/app/storage/reports
-      - BACKEND_CORS_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000","*"]
+      - BACKEND_CORS_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000"]
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
-      - ./backend/storage:/app/storage
+      - sentinel_storage:/app/storage
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,13 +51,19 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: sentinel_frontend
-    restart: always
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - BACKEND_INTERNAL_URL=http://backend:8000
+      - NEXT_PUBLIC_API_URL=
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - backend
 
 volumes:
   postgres_data:
+  sentinel_storage:

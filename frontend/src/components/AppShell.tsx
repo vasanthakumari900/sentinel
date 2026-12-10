@@ -1,10 +1,32 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import Navbar from "@/components/Navbar";
+import { useAuth } from "@/lib/auth-context";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.replace("/login");
+    }
+  }, [isLoading, user, router]);
+
+  if (isLoading || !user) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#070A12] font-mono text-xs text-zinc-400">
+        <div className="flex flex-col items-center space-y-3">
+          <div className="w-7 h-7 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          <span>VERIFYING AUTHENTICATED SESSION...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#070A12]">
       <Sidebar />

@@ -1,146 +1,383 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { Settings, Sliders, Shield, Database, Save, Check } from "lucide-react";
+import { apiRequest, getErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { SystemSettingsData } from "@/lib/types";
+import { Sliders, Database, Save, Check, Shield, Lock, Smartphone, AlertCircle } from "lucide-react";
 
 export default function SettingsPage() {
+  const { user, isAdmin, refreshUser, logout } = useAuth();
+
   const [faceThreshold, setFaceThreshold] = useState("0.60");
   const [elaThreshold, setElaThreshold] = useState("18.0");
   const [noiseThreshold, setNoiseThreshold] = useState("22.0");
-  const [blockchainRpc, setBlockchainRpc] = useState("http://127.0.0.1:8545");
-  const [ocrEngine, setOcrEngine] = useState("EASYOCR_DEEP_NEURAL");
-  const [saved, setSaved] = useState(false);
+  const [blockchainRpc, setBlockchainRpc] = useState("");
+  const [ocrEngine, setOcrEngine] = useState("AUTO_SELECT");
 
-  const handleSave = (e: React.FormEvent) => {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [mfaSetupData, setMfaSetupData] = useState<{ qr_data_url: string; manual_key: string } | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [disablePassword, setDisablePassword] = useState("");
+  const [disableCode, setDisableCode] = useState("");
+
+  const [statusMsg, setStatusMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    apiRequest<SystemSettingsData>("/api/v1/settings")
+      .then((cfg) => {
+        setFaceThreshold(String(cfg.face_similarity_threshold));
+        setElaThreshold(String(cfg.ela_anomaly_threshold));
+        setNoiseThreshold(String(cfg.noise_anomaly_threshold));
+        setOcrEngine(cfg.preferred_ocr_engine || "AUTO_SELECT");
+        setBlockchainRpc(cfg.blockchain_rpc_url || "");
+      })
+      .catch(() => {});
+  }, [isAdmin]);
+
+  const handleSaveThresholds = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      await apiRequest("/api/v1/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          face_similarity_threshold: parseFloat(faceThreshold),
+          ela_anomaly_threshold: parseFloat(elaThreshold),
+          noise_anomaly_threshold: parseFloat(noiseThreshold),
+          preferred_ocr_engine: ocrEngine,
+          blockchain_rpc_url: blockchainRpc,
+        }),
+      });
+      setStatusMsg("System thresholds saved and audited.");
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, "Failed to save settings."));
+    }
+  };
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      await apiRequest("/api/v1/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      await refreshUser();
+      setStatusMsg("Password updated. Previous sessions revoked.");
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, "Failed to update password."));
+    }
+  };
+
+  const startMfaSetup = async () => {
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const data = await apiRequest<{ qr_data_url: string; manual_key: string }>("/api/v1/auth/mfa/setup", {
+        method: "POST",
+      });
+      setMfaSetupData(data);
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, "Unable to initialize MFA setup."));
+    }
+  };
+
+  const confirmMfaEnable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      await apiRequest("/api/v1/auth/mfa/enable", {
+        method: "POST",
+        body: JSON.stringify({ code: mfaCode }),
+      });
+      setMfaSetupData(null);
+      setMfaCode("");
+      await refreshUser();
+      setStatusMsg("AAL2 TOTP Multi-Factor Authentication enabled.");
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, "Invalid verification code."));
+    }
+  };
+
+  const handleDisableMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      await apiRequest("/api/v1/auth/mfa/disable", {
+        method: "POST",
+        body: JSON.stringify({ password: disablePassword, code: disableCode }),
+      });
+      setDisablePassword("");
+      setDisableCode("");
+      await refreshUser();
+      setStatusMsg("MFA disabled for account.");
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, "Failed to disable MFA."));
+    }
+  };
+
+  const handleLogoutAll = async () => {
+    await apiRequest("/api/v1/auth/logout-all", { method: "POST" });
+    await logout();
   };
 
   return (
     <AppShell>
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
-            SYSTEM CALIBRATION
+            ACCOUNT SECURITY & SYSTEM CALIBRATION
           </div>
-          <h1 className="text-2xl font-black text-white tracking-wide">
-            Platform Settings & Thresholds
-          </h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            Configure algorithmic sensitivities, forensic thresholds, and blockchain nodes.
-          </p>
+          <h1 className="text-2xl font-black text-white tracking-wide">Security & Platform Settings</h1>
         </div>
 
-        {saved && (
+        {statusMsg && (
           <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs font-mono flex items-center space-x-2">
-            <Check className="w-4 h-4 text-white" />
-            <span>Configuration parameters successfully committed to memory.</span>
+            <Check className="w-4 h-4 text-white shrink-0" />
+            <span>{statusMsg}</span>
           </div>
         )}
 
-        <form onSubmit={handleSave} className="space-y-6">
-          {/* Forensic Model Sensitivities */}
-          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 font-mono text-xs">
-            <div className="flex items-center space-x-2 text-white font-bold uppercase">
-              <Sliders className="w-4 h-4 text-zinc-300" />
-              <span>FORENSIC DETECTION THRESHOLDS</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-zinc-400 uppercase mb-1">
-                  BIOMETRIC FACE SIMILARITY CUTOFF
-                </label>
-                <input
-                  type="text"
-                  value={faceThreshold}
-                  onChange={(e) => setFaceThreshold(e.target.value)}
-                  className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
-                />
-                <span className="text-[10px] text-zinc-500 mt-0.5 block">Default: 0.60 (Cosine distance)</span>
-              </div>
-
-              <div>
-                <label className="block text-zinc-400 uppercase mb-1">
-                  ERROR LEVEL ANALYSIS (ELA) ANOMALY CUTOFF
-                </label>
-                <input
-                  type="text"
-                  value={elaThreshold}
-                  onChange={(e) => setElaThreshold(e.target.value)}
-                  className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
-                />
-                <span className="text-[10px] text-zinc-500 mt-0.5 block">Default: 18.0 variance units</span>
-              </div>
-
-              <div>
-                <label className="block text-zinc-400 uppercase mb-1">
-                  GRID NOISE DISPARITY CUTOFF
-                </label>
-                <input
-                  type="text"
-                  value={noiseThreshold}
-                  onChange={(e) => setNoiseThreshold(e.target.value)}
-                  className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
-                />
-                <span className="text-[10px] text-zinc-500 mt-0.5 block">Default: 22.0 std units</span>
-              </div>
-
-              <div>
-                <label className="block text-zinc-400 uppercase mb-1">
-                  PREFERRED OCR ENGINE
-                </label>
-                <select
-                  value={ocrEngine}
-                  onChange={(e) => setOcrEngine(e.target.value)}
-                  className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
-                >
-                  <option value="EASYOCR_DEEP_NEURAL">EasyOCR Deep Neural Reader</option>
-                  <option value="TESSERACT_OCR">Tesseract OCR Engine</option>
-                  <option value="AUTO_SELECT">Auto-Detect & Fallback</option>
-                </select>
-                <span className="text-[10px] text-zinc-500 mt-0.5 block">Native PDF streams always prioritize direct vector streams</span>
-              </div>
-            </div>
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs font-mono flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-white shrink-0" />
+            <span>{errorMsg}</span>
           </div>
+        )}
 
-          {/* Blockchain Node Configuration */}
-          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 font-mono text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-mono text-xs">
+          <form onSubmit={handlePasswordChange} className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
             <div className="flex items-center space-x-2 text-white font-bold uppercase">
-              <Database className="w-4 h-4 text-zinc-300" />
-              <span>BLOCKCHAIN INTEGRITY RPC ENDPOINT</span>
+              <Lock className="w-4 h-4 text-zinc-300" />
+              <span>CHANGE SECURITY PASSWORD</span>
+            </div>
+            <div>
+              <label className="block text-zinc-400 uppercase mb-1">CURRENT PASSWORD</label>
+              <input
+                type="password"
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-zinc-400 uppercase mb-1">NEW PASSWORD (MIN 12 CHARS)</label>
+              <input
+                type="password"
+                required
+                minLength={12}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
+              />
+            </div>
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                onClick={handleLogoutAll}
+                className="text-[11px] text-zinc-400 hover:text-white underline"
+              >
+                Revoke All Active Sessions
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-200 text-black font-bold uppercase transition"
+              >
+                UPDATE PASSWORD
+              </button>
+            </div>
+          </form>
+
+          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+            <div className="flex items-center justify-between text-white font-bold uppercase">
+              <span className="flex items-center space-x-2">
+                <Smartphone className="w-4 h-4 text-zinc-300" />
+                <span>TOTP MFA (AAL2)</span>
+              </span>
+              <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">
+                {user?.mfa_enabled ? "ENABLED" : "NOT ENROLLED"}
+              </span>
             </div>
 
-            <div>
-              <label className="block text-zinc-400 uppercase mb-1">
-                ETHEREUM / EVM COMPATIBLE RPC URL
-              </label>
+            {!user?.mfa_enabled ? (
+              mfaSetupData ? (
+                <form onSubmit={confirmMfaEnable} className="space-y-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={mfaSetupData.qr_data_url}
+                    alt="TOTP QR Code"
+                    className="w-36 h-36 bg-white p-1.5 rounded mx-auto"
+                  />
+                  <div className="text-[10px] text-zinc-400 break-all text-center">
+                    Manual Key: <span className="text-zinc-200">{mfaSetupData.manual_key}</span>
+                  </div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value)}
+                    placeholder="Enter 6-digit code"
+                    className="w-full bg-black border border-zinc-800 rounded-lg p-2.5 text-white outline-none text-center tracking-widest"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full py-2 rounded-lg bg-white text-black font-bold uppercase"
+                  >
+                    VERIFY & ACTIVATE MFA
+                  </button>
+                </form>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-zinc-400 leading-relaxed">
+                    Protect your operator account with RFC 6238 time-based one-time passwords (Google Authenticator, Authy, 1Password).
+                  </p>
+                  <button
+                    onClick={startMfaSetup}
+                    className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-200 text-black font-bold uppercase transition"
+                  >
+                    ENROLL AUTHENTICATOR APP
+                  </button>
+                </div>
+              )
+            ) : (
+              <form onSubmit={handleDisableMfa} className="space-y-3">
+                <p className="text-zinc-400">MFA is active on this account. Confirm password and code to disable:</p>
+                <input
+                  type="password"
+                  required
+                  value={disablePassword}
+                  onChange={(e) => setDisablePassword(e.target.value)}
+                  placeholder="Current password"
+                  className="w-full bg-black border border-zinc-800 rounded-lg p-2 text-white outline-none"
+                />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={disableCode}
+                  onChange={(e) => setDisableCode(e.target.value)}
+                  placeholder="6-digit TOTP code"
+                  className="w-full bg-black border border-zinc-800 rounded-lg p-2 text-white outline-none"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white font-bold uppercase"
+                >
+                  DISABLE MFA
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {isAdmin ? (
+          <form onSubmit={handleSaveThresholds} className="space-y-6">
+            <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 font-mono text-xs">
+              <div className="flex items-center space-x-2 text-white font-bold uppercase">
+                <Sliders className="w-4 h-4 text-zinc-300" />
+                <span>FORENSIC DETECTION THRESHOLDS (ADMINISTRATION)</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-zinc-400 uppercase mb-1">BIOMETRIC FACE SIMILARITY CUTOFF</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.30"
+                    max="0.95"
+                    value={faceThreshold}
+                    onChange={(e) => setFaceThreshold(e.target.value)}
+                    className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-zinc-400 uppercase mb-1">ELA ANOMALY CUTOFF</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="5"
+                    max="60"
+                    value={elaThreshold}
+                    onChange={(e) => setElaThreshold(e.target.value)}
+                    className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-zinc-400 uppercase mb-1">GRID NOISE DISPARITY CUTOFF</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="2"
+                    max="60"
+                    value={noiseThreshold}
+                    onChange={(e) => setNoiseThreshold(e.target.value)}
+                    className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-zinc-400 uppercase mb-1">PREFERRED OCR ENGINE</label>
+                  <select
+                    value={ocrEngine}
+                    onChange={(e) => setOcrEngine(e.target.value)}
+                    className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
+                  >
+                    <option value="AUTO_SELECT">Auto-Detect & Fallback</option>
+                    <option value="EASYOCR_DEEP_NEURAL">EasyOCR Deep Neural Reader</option>
+                    <option value="TESSERACT_OCR">Tesseract OCR Engine</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 font-mono text-xs">
+              <div className="flex items-center space-x-2 text-white font-bold uppercase">
+                <Database className="w-4 h-4 text-zinc-300" />
+                <span>BLOCKCHAIN INTEGRITY RPC ENDPOINT</span>
+              </div>
               <input
                 type="text"
                 value={blockchainRpc}
                 onChange={(e) => setBlockchainRpc(e.target.value)}
-                placeholder="http://localhost:8545 or https://sepolia.infura.io/v3/..."
+                placeholder="Leave blank for internal sequential HMAC-SHA256 ledger"
                 className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
               />
-              <span className="text-[10px] text-zinc-500 mt-0.5 block">
-                Leave empty or default for local tamper-evident cryptographic ledger mode.
-              </span>
             </div>
-          </div>
 
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-lg bg-white hover:bg-zinc-200 text-black font-mono font-bold text-xs tracking-wider uppercase transition flex items-center space-x-2"
-            >
-              <Save className="w-4 h-4" />
-              <span>SAVE CONFIGURATION</span>
-            </button>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-lg bg-white hover:bg-zinc-200 text-black font-mono font-bold text-xs tracking-wider uppercase transition flex items-center space-x-2"
+              >
+                <Save className="w-4 h-4" />
+                <span>SAVE SYSTEM THRESHOLDS</span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-400 flex items-center space-x-2">
+            <Shield className="w-4 h-4 text-zinc-500" />
+            <span>Global forensic thresholds and RPC settings are managed exclusively by Administrators.</span>
           </div>
-        </form>
+        )}
       </div>
     </AppShell>
   );

@@ -1,22 +1,118 @@
-from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status, Request
-from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.ext.asyncio import AsyncSession
+import base64
+import io
+from datetime import datetime, timedelta, timezone
+import secrets
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+import qrcode
 from sqlalchemy import select
-from app.core.security import verify_password, get_password_hash, create_access_token
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.api.deps import get_client_ip, get_current_user, oauth2_scheme, require_role
+from app.core.config import settings
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    generate_totp_secret,
+    get_password_hash,
+    get_totp_uri,
+    verify_password,
+    verify_totp_code,
+)
 from app.database.session import get_db
+from app.models.token import RevokedToken
 from app.models.user import User, UserRole
-from app.schemas.auth import UserCreate, UserLogin, Token, UserResponse
-from app.api.deps import get_current_user
+from app.schemas.auth import (
+    MFACodeVerify,
+    MFADisableRequest,
+    PasswordChangeRequest,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserResponse,
+)
 from app.services.security.audit_service import audit_service
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+def _set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
+    csrf_token = secrets.token_urlsafe(24)
+    cookie_kwargs = {
+        "httponly": True,
+        "secure": bool(settings.COOKIE_SECURE),
+        "samesite": "lax",
+        "path": "/",
+    }
+    response.set_cookie(
+        key="sentinel_access_token",
+        value=access_token,
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        **cookie_kwargs,
+    )
+    response.set_cookie(
+        key="sentinel_refresh_token",
+        value=refresh_token,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_MINUTES * 60,
+        **cookie_kwargs,
+    )
+    response.set_cookie(
+        key="sentinel_csrf",
+        value=csrf_token,
+        httponly=False,
+        secure=bool(settings.COOKIE_SECURE),
+        samesite="lax",
+        max_age=settings.REFRESH_TOKEN_EXPIRE_MINUTES * 60,
+        path="/",
+    )
+
+
+def _clear_auth_cookies(response: Response) -> None:
+    for name in ("sentinel_access_token", "sentinel_refresh_token", "sentinel_csrf"):
+        response.delete_cookie(key=name, path="/")
+
+
+async def _register_guard(
+    request: Request,
+    bearer_token: Optional[str] = Depends(oauth2_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> Optional[User]:
+    """Allows registration only for ADMINISTRATORs unless explicitly enabled for test mode."""
+    has_auth = bool(bearer_token or request.cookies.get("sentinel_access_token"))
+    if has_auth:
+        admin_checker = require_role([UserRole.ADMINISTRATOR.value])
+        user = await get_current_user(request, bearer_token, db)
+        return await admin_checker(request, user, db)
+    if not settings.ALLOW_PUBLIC_REGISTRATION:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public registration is disabled. Contact an administrator to provision an account.",
+        )
+    return None
+
+
 @router.post("/register", response_model=UserResponse)
-async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
-    stmt = select(User).where(User.email == user_in.email)
-    res = await db.execute(stmt)
+async def register(
+    user_in: UserCreate,
+    request: Request,
+    current_admin: Optional[User] = Depends(_register_guard),
+    db: AsyncSession = Depends(get_db),
+):
+    if current_admin is None and user_in.role == UserRole.ADMINISTRATOR.value:
+        await audit_service.log_event(
+            db,
+            action="PRIVILEGE_ESCALATION_BLOCKED",
+            status="DENIED",
+            ip_address=get_client_ip(request),
+            details="Blocked unauthenticated attempt to register ADMINISTRATOR account",
+            commit=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot self-assign ADMINISTRATOR role.",
+        )
+
+    res = await db.execute(select(User).where(User.email == user_in.email))
     if res.scalars().first():
         raise HTTPException(status_code=400, detail="User with this email already exists.")
 
@@ -24,11 +120,24 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
         name=user_in.name,
         email=user_in.email,
         password_hash=get_password_hash(user_in.password),
-        role=user_in.role
+        role=user_in.role,
     )
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)
+
+    await audit_service.log_event(
+        db,
+        action="USER_REGISTERED",
+        user_id=current_admin.id if current_admin else new_user.id,
+        user_name=current_admin.name if current_admin else new_user.name,
+        user_role=current_admin.role if current_admin else new_user.role,
+        resource=new_user.id,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details=f"Provisioned account user_id={new_user.id} with role {new_user.role}",
+        commit=True,
+    )
     return new_user
 
 
@@ -36,41 +145,246 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
 async def login(
     user_in: UserLogin,
     request: Request,
-    db: AsyncSession = Depends(get_db)
+    response: Response,
+    db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(User).where(User.email == user_in.email)
-    res = await db.execute(stmt)
+    client_ip = get_client_ip(request)
+    res = await db.execute(select(User).where(User.email == user_in.email))
     user = res.scalars().first()
+    now = datetime.now(timezone.utc)
+
+    if user and user.locked_until:
+        locked_until = user.locked_until if user.locked_until.tzinfo else user.locked_until.replace(tzinfo=timezone.utc)
+        if locked_until > now:
+            await audit_service.log_event(
+                db,
+                action="LOGIN_LOCKED",
+                user_id=user.id,
+                user_name=user.name,
+                user_role=user.role,
+                status="DENIED",
+                ip_address=client_ip,
+                details=f"Blocked login for locked account user_id={user.id}",
+                commit=True,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_423_LOCKED,
+                detail="Account temporarily locked due to repeated failed login attempts. Try again later.",
+            )
 
     if not user or not verify_password(user_in.password, user.password_hash):
-        await audit_service.log_event(
-            db, action="LOGIN_FAILED", status="FAILURE",
-            details=f"Failed login attempt for {user_in.email}",
-            ip_address=request.client.host if request.client else None
-        )
-        raise HTTPException(status_code=401, detail="Incorrect email or password.")
+        if user:
+            user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
+            if user.failed_login_attempts >= settings.LOGIN_MAX_ATTEMPTS:
+                user.locked_until = now + timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
+            await db.commit()
 
-    user.last_login = datetime.now(timezone.utc)
+        await audit_service.log_event(
+            db,
+            action="LOGIN_FAILED",
+            user_id=user.id if user else None,
+            status="FAILURE",
+            ip_address=client_ip,
+            details=(
+                f"Failed login attempt for user_id={user.id}" if user else "Failed login attempt for unregistered account"
+            ),
+            commit=True,
+        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password.")
+
+    if not user.is_active:
+        await audit_service.log_event(
+            db,
+            action="LOGIN_DISABLED_ACCOUNT",
+            user_id=user.id,
+            user_name=user.name,
+            user_role=user.role,
+            status="DENIED",
+            ip_address=client_ip,
+            details=f"Deactivated user attempted login: user_id={user.id}",
+            commit=True,
+        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account has been deactivated.")
+
+    if user.mfa_enabled:
+        if not user_in.totp_code:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="MFA_REQUIRED",
+                headers={"X-MFA-Required": "true"},
+            )
+        if not verify_totp_code(user.totp_secret or "", user_in.totp_code):
+            user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
+            if user.failed_login_attempts >= settings.LOGIN_MAX_ATTEMPTS:
+                user.locked_until = now + timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
+            await db.commit()
+            await audit_service.log_event(
+                db,
+                action="MFA_FAILED",
+                user_id=user.id,
+                user_name=user.name,
+                user_role=user.role,
+                status="FAILURE",
+                ip_address=client_ip,
+                details=f"Invalid MFA TOTP code for user_id={user.id}",
+                commit=True,
+            )
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authenticator verification code.")
+
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    user.last_login = now
     await db.commit()
 
-    token = create_access_token(subject=user.id, role=user.role)
+    access_token = create_access_token(subject=user.id, role=user.role, token_version=user.token_version)
+    refresh_token = create_refresh_token(subject=user.id, token_version=user.token_version)
+    _set_auth_cookies(response, access_token, refresh_token)
+
     await audit_service.log_event(
-        db, action="LOGIN", user_id=user.id, user_name=user.name,
-        user_role=user.role, status="SUCCESS",
-        details=f"Successful login as {user.role}",
-        ip_address=request.client.host if request.client else None
+        db,
+        action="LOGIN",
+        user_id=user.id,
+        user_name=user.name,
+        user_role=user.role,
+        status="SUCCESS",
+        ip_address=client_ip,
+        details=f"Authenticated session initialized for role {user.role}",
+        commit=True,
     )
 
     return {
-        "access_token": token,
+        "access_token": access_token,
         "token_type": "bearer",
         "user": {
             "id": user.id,
             "name": user.name,
             "email": user.email,
-            "role": user.role
-        }
+            "role": user.role,
+            "mfa_enabled": user.mfa_enabled,
+            "must_change_password": user.must_change_password,
+        },
     }
+
+
+@router.post("/refresh", response_model=Token)
+async def refresh_session(
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    refresh_tok = request.cookies.get("sentinel_refresh_token")
+    if not refresh_tok:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token missing.")
+
+    payload = decode_token(refresh_tok, expected_type="refresh")
+    jti = payload.get("jti")
+    user_id = payload.get("sub")
+    token_ver = payload.get("ver")
+
+    revoked = await db.execute(select(RevokedToken).where(RevokedToken.jti == jti))
+    if revoked.scalars().first():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token already revoked.")
+
+    res = await db.execute(select(User).where(User.id == user_id))
+    user = res.scalars().first()
+    if not user or not user.is_active or token_ver != user.token_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session invalid or expired.")
+
+    # Rotate refresh token by revoking old jti
+    db.add(
+        RevokedToken(
+            jti=jti,
+            user_id=user.id,
+            token_type="refresh",
+            expires_at=datetime.fromtimestamp(payload["exp"], tz=timezone.utc),
+        )
+    )
+    await db.commit()
+
+    new_access = create_access_token(subject=user.id, role=user.role, token_version=user.token_version)
+    new_refresh = create_refresh_token(subject=user.id, token_version=user.token_version)
+    _set_auth_cookies(response, new_access, new_refresh)
+
+    return {
+        "access_token": new_access,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "mfa_enabled": user.mfa_enabled,
+            "must_change_password": user.must_change_password,
+        },
+    }
+
+
+@router.post("/logout")
+async def logout(
+    request: Request,
+    response: Response,
+    bearer_token: Optional[str] = Depends(oauth2_scheme),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    for tok, expected_type in (
+        (bearer_token or request.cookies.get("sentinel_access_token"), "access"),
+        (request.cookies.get("sentinel_refresh_token"), "refresh"),
+    ):
+        if tok:
+            try:
+                p = decode_token(tok, expected_type=expected_type)
+                exists = await db.execute(select(RevokedToken).where(RevokedToken.jti == p["jti"]))
+                if not exists.scalars().first():
+                    db.add(
+                        RevokedToken(
+                            jti=p["jti"],
+                            user_id=current_user.id,
+                            token_type=expected_type,
+                            expires_at=datetime.fromtimestamp(p["exp"], tz=timezone.utc),
+                        )
+                    )
+            except HTTPException:
+                pass
+
+    await db.commit()
+    _clear_auth_cookies(response)
+    await audit_service.log_event(
+        db,
+        action="LOGOUT",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details="User terminated authenticated session.",
+        commit=True,
+    )
+    return {"message": "Signed out cleanly."}
+
+
+@router.post("/logout-all")
+async def logout_all_sessions(
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    current_user.token_version = (current_user.token_version or 1) + 1
+    await db.commit()
+    _clear_auth_cookies(response)
+    await audit_service.log_event(
+        db,
+        action="LOGOUT_ALL_SESSIONS",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details="Revoked all active sessions by incrementing token version.",
+        commit=True,
+    )
+    return {"message": "All sessions invalidated."}
 
 
 @router.get("/me", response_model=UserResponse)
@@ -78,26 +392,114 @@ async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
 
-@router.get("/seed-demo-users")
-async def seed_demo_users(db: AsyncSession = Depends(get_db)):
-    """Convenience endpoint to initialize default role accounts if database is fresh."""
-    demos = [
-        {"name": "Chief Security Admin", "email": "admin@sentinel.gov.in", "role": UserRole.ADMINISTRATOR.value, "pass": "SentinelAdmin@2026"},
-        {"name": "Inspector Vikram Rao", "email": "investigator@sentinel.gov.in", "role": UserRole.INVESTIGATOR.value, "pass": "Investigator@2026"},
-        {"name": "Officer Priya Sharma", "email": "officer@sentinel.gov.in", "role": UserRole.VERIFICATION_OFFICER.value, "pass": "Officer@2026"}
-    ]
-    created = []
-    for d in demos:
-        stmt = select(User).where(User.email == d["email"])
-        res = await db.execute(stmt)
-        if not res.scalars().first():
-            u = User(
-                name=d["name"],
-                email=d["email"],
-                password_hash=get_password_hash(d["pass"]),
-                role=d["role"]
-            )
-            db.add(u)
-            created.append(d["email"])
+@router.post("/change-password")
+async def change_password(
+    payload: PasswordChangeRequest,
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Current password is incorrect.")
+
+    current_user.password_hash = get_password_hash(payload.new_password)
+    current_user.must_change_password = False
+    current_user.token_version = (current_user.token_version or 1) + 1
     await db.commit()
-    return {"message": "Demo users seeded.", "created": created}
+
+    new_access = create_access_token(subject=current_user.id, role=current_user.role, token_version=current_user.token_version)
+    new_refresh = create_refresh_token(subject=current_user.id, token_version=current_user.token_version)
+    _set_auth_cookies(response, new_access, new_refresh)
+
+    await audit_service.log_event(
+        db,
+        action="PASSWORD_CHANGED",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details="Password updated and previous tokens invalidated.",
+        commit=True,
+    )
+    return {"message": "Password updated successfully."}
+
+
+@router.post("/mfa/setup")
+async def setup_mfa(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    secret = generate_totp_secret()
+    current_user.totp_secret = secret
+    current_user.mfa_enabled = False
+    await db.commit()
+
+    uri = get_totp_uri(secret, current_user.email)
+    qr = qrcode.make(uri)
+    buf = io.BytesIO()
+    qr.save(buf, format="PNG")
+    qr_b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return {
+        "otpauth_uri": uri,
+        "qr_data_url": f"data:image/png;base64,{qr_b64}",
+        "manual_key": secret,
+    }
+
+
+@router.post("/mfa/enable")
+async def enable_mfa(
+    body: MFACodeVerify,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not current_user.totp_secret:
+        raise HTTPException(status_code=400, detail="Run MFA setup first.")
+    if not verify_totp_code(current_user.totp_secret, body.code):
+        raise HTTPException(status_code=400, detail="Invalid 6-digit verification code.")
+
+    current_user.mfa_enabled = True
+    await db.commit()
+    await audit_service.log_event(
+        db,
+        action="MFA_ENABLED",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details="AAL2 TOTP Multi-Factor Authentication enrolled.",
+        commit=True,
+    )
+    return {"message": "MFA enabled successfully.", "mfa_enabled": True}
+
+
+@router.post("/mfa/disable")
+async def disable_mfa(
+    body: MFADisableRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not verify_password(body.password, current_user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid password.")
+    if not verify_totp_code(current_user.totp_secret or "", body.code):
+        raise HTTPException(status_code=400, detail="Invalid TOTP code.")
+
+    current_user.mfa_enabled = False
+    current_user.totp_secret = None
+    await db.commit()
+    await audit_service.log_event(
+        db,
+        action="MFA_DISABLED",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details="MFA TOTP disabled by operator.",
+        commit=True,
+    )
+    return {"message": "MFA disabled.", "mfa_enabled": False}

@@ -5,6 +5,10 @@ from app.models.document import Document
 from app.models.analysis import OCRResult, DocumentForensic, CaseAnalysis
 from app.models.blockchain import BlockchainRecord
 from app.models.audit import AuditLog
+from app.models.token import RevokedToken
+from app.models.system_setting import SystemSetting
+from app.models.report import ReportArtifact
+from app.models.retention_job import SchedulerLock
 
 __all__ = [
     "Base",
@@ -16,5 +20,9 @@ __all__ = [
     "DocumentForensic",
     "CaseAnalysis",
     "BlockchainRecord",
-    "AuditLog"
+    "AuditLog",
+    "RevokedToken",
+    "SystemSetting",
+    "ReportArtifact",
+    "SchedulerLock",
 ]

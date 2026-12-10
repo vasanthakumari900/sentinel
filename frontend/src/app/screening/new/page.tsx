@@ -1,17 +1,11 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
-import { apiRequest } from "@/lib/api";
-import {
-  Upload,
-  Camera,
-  Trash2,
-  Play,
-  Fingerprint,
-  FileText
-} from "lucide-react";
+import { apiRequest, getErrorMessage } from "@/lib/api";
+import { ScreeningCaseItem } from "@/lib/types";
+import { Upload, Camera, Trash2, Play, Fingerprint, FileText, AlertCircle } from "lucide-react";
 
 interface UploadItem {
   file: File;
@@ -30,6 +24,7 @@ export default function NewScreeningPage() {
   const [showBiometricConsent, setShowBiometricConsent] = useState(false);
   const [consentGranted, setConsentGranted] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -44,6 +39,7 @@ export default function NewScreeningPage() {
 
   const handleFilesSelected = async (files: FileList | null) => {
     if (!files) return;
+    setErrorMsg("");
 
     const newItems: UploadItem[] = [];
     for (let i = 0; i < files.length; i++) {
@@ -54,7 +50,7 @@ export default function NewScreeningPage() {
         file,
         preview,
         sha256,
-        docType: i === 0 ? "PRIMARY_IDENTITY" : "SUPPORTING_DOCUMENT",
+        docType: uploads.length === 0 && i === 0 ? "PRIMARY_IDENTITY" : "SUPPORTING_DOCUMENT",
       });
     }
 
@@ -62,11 +58,25 @@ export default function NewScreeningPage() {
   };
 
   const removeUpload = (index: number) => {
-    setUploads((prev) => prev.filter((_, i) => i !== index));
+    setUploads((prev) => {
+      const target = prev[index];
+      if (target?.preview) URL.revokeObjectURL(target.preview);
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
-  const startCamera = async () => {
-    if (!consentGranted) {
+  const stopCameraStream = () => {
+    if (videoRef.current?.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach((t) => t.stop());
+      videoRef.current.srcObject = null;
+    }
+    setCameraActive(false);
+  };
+
+  const startCamera = async (bypassConsentCheck = false) => {
+    setErrorMsg("");
+    if (!consentGranted && !bypassConsentCheck) {
       setShowBiometricConsent(true);
       return;
     }
@@ -76,8 +86,8 @@ export default function NewScreeningPage() {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
-    } catch (e) {
-      alert("Unable to access camera. Please check browser permissions.");
+    } catch {
+      setErrorMsg("Unable to access camera. Please check browser permissions.");
       setCameraActive(false);
     }
   };
@@ -99,36 +109,39 @@ export default function NewScreeningPage() {
         }
       }, "image/png");
     }
-    const stream = videoRef.current.srcObject as MediaStream;
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
-    }
-    setCameraActive(false);
+    stopCameraStream();
   };
 
   const executePipeline = async () => {
+    setErrorMsg("");
     if (uploads.length === 0) {
-      alert("Please upload at least one identity document.");
+      setErrorMsg("Please upload at least one identity document.");
+      return;
+    }
+    const hasSelfie = uploads.some((u) => u.docType === "LIVE_SELFIE");
+    if (hasSelfie && !consentGranted) {
+      setShowBiometricConsent(true);
       return;
     }
 
     setIsProcessing(true);
 
     try {
-      setCurrentStep("Initializing Screening Case in Database...");
+      setCurrentStep("Initializing Screening Case in Encrypted Database...");
       setPipelineProgress(15);
-      const caseData: any = await apiRequest("/api/v1/cases", {
+      const caseData = await apiRequest<ScreeningCaseItem>("/api/v1/cases", {
         method: "POST",
         body: JSON.stringify({
           title: title || `Screening Case ${new Date().toISOString().slice(0, 10)}`,
           notes,
+          biometric_consent_granted: consentGranted,
         }),
       });
 
       const caseId = caseData.case_id;
 
       for (let i = 0; i < uploads.length; i++) {
-        setCurrentStep(`Validating & Securing Evidence File ${i + 1} of ${uploads.length}...`);
+        setCurrentStep(`Validating, Encrypting & Securing Evidence File ${i + 1} of ${uploads.length}...`);
         setPipelineProgress(25 + i * 15);
 
         const formData = new FormData();
@@ -142,7 +155,7 @@ export default function NewScreeningPage() {
         });
       }
 
-      setCurrentStep("Running Neural OCR, ELA Forensics, Face Matching & Blockchain Ledger...");
+      setCurrentStep("Running Neural OCR, ELA Forensics, Face Matching & Hash-Chained Ledger...");
       setPipelineProgress(75);
 
       await apiRequest(`/api/v1/screening/process/${caseId}`, {
@@ -154,9 +167,9 @@ export default function NewScreeningPage() {
 
       setTimeout(() => {
         router.push(`/screening/${caseId}`);
-      }, 500);
-    } catch (err: any) {
-      alert(`Pipeline error: ${err.message || "Failed to process case."}`);
+      }, 400);
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, "Failed to process screening case."));
       setIsProcessing(false);
     }
   };
@@ -164,24 +177,25 @@ export default function NewScreeningPage() {
   return (
     <AppShell>
       <div className="max-w-5xl mx-auto space-y-6">
-        {/* Header */}
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase font-semibold">
             FORENSIC ADMISSION INTAKE
           </div>
-          <h1 className="text-2xl font-black text-white tracking-wide">
-            Initiate New Screening Case
-          </h1>
+          <h1 className="text-2xl font-black text-white tracking-wide">Initiate New Screening Case</h1>
           <p className="text-xs text-zinc-400 mt-1">
             Upload identity documents (Aadhaar, PAN, Passport, Driving Licence) and optional live facial photo for multi-layer forensic analysis.
           </p>
         </div>
 
-        {/* Case Information Form */}
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-white flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
         <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
-          <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-            CASE METADATA
-          </h3>
+          <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">CASE METADATA</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-mono text-zinc-400 uppercase mb-1">
@@ -210,14 +224,13 @@ export default function NewScreeningPage() {
           </div>
         </div>
 
-        {/* Upload Dropzone */}
         <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
               EVIDENCE INGESTION (JPG, PNG, WEBP, PDF)
             </h3>
             <span className="text-[11px] font-mono text-zinc-500">
-              Max 15MB per file • Preserves original evidence
+              Max 15MB per file • AES-256-GCM Encrypted Storage
             </span>
           </div>
 
@@ -244,10 +257,9 @@ export default function NewScreeningPage() {
             </p>
           </div>
 
-          {/* Camera Capture Option */}
           <div className="flex justify-end">
             <button
-              onClick={startCamera}
+              onClick={() => startCamera()}
               className="flex items-center space-x-2 px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono text-zinc-200 transition"
             >
               <Camera className="w-3.5 h-3.5 text-zinc-400" />
@@ -255,7 +267,6 @@ export default function NewScreeningPage() {
             </button>
           </div>
 
-          {/* Active Camera Viewport */}
           {cameraActive && (
             <div className="p-4 rounded-xl bg-black border border-zinc-700 flex flex-col items-center space-y-3">
               <video ref={videoRef} autoPlay playsInline className="w-80 h-60 rounded border border-zinc-700 object-cover" />
@@ -267,7 +278,7 @@ export default function NewScreeningPage() {
                   CAPTURE FRAME
                 </button>
                 <button
-                  onClick={() => setCameraActive(false)}
+                  onClick={stopCameraStream}
                   className="px-4 py-1.5 rounded bg-zinc-900 text-zinc-300 font-mono text-xs"
                 >
                   CANCEL
@@ -277,7 +288,6 @@ export default function NewScreeningPage() {
           )}
         </div>
 
-        {/* Uploaded Files Manifest */}
         {uploads.length > 0 && (
           <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
             <div className="flex items-center justify-between text-xs font-mono text-white font-bold">
@@ -336,7 +346,6 @@ export default function NewScreeningPage() {
           </div>
         )}
 
-        {/* Processing State Tracker */}
         {isProcessing && (
           <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-700 shadow-2xl space-y-4">
             <div className="flex items-center justify-between text-xs font-mono text-white">
@@ -354,13 +363,10 @@ export default function NewScreeningPage() {
               />
             </div>
 
-            <div className="text-xs font-mono text-zinc-300">
-              {currentStep}
-            </div>
+            <div className="text-xs font-mono text-zinc-300">{currentStep}</div>
           </div>
         )}
 
-        {/* Action Button */}
         {!isProcessing && (
           <button
             onClick={executePipeline}
@@ -372,7 +378,6 @@ export default function NewScreeningPage() {
           </button>
         )}
 
-        {/* Biometric Consent Modal */}
         {showBiometricConsent && (
           <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-50">
             <div className="max-w-md w-full bg-zinc-950 border border-zinc-700 rounded-xl p-6 space-y-4 shadow-2xl">
@@ -381,9 +386,7 @@ export default function NewScreeningPage() {
                 <h3 className="font-mono font-bold text-base text-white">BIOMETRIC CONSENT PROTOCOL</h3>
               </div>
               <p className="text-xs text-zinc-300 leading-relaxed font-sans">
-                In compliance with Section 36 Privacy and Biometric Safeguards:
-                Facial images will be processed strictly for 1:1 identity consistency verification and spectral artifact detection.
-                Biometric embeddings are never sold, shared, or automatically used for AI model training.
+                Biometric facial captures are processed strictly for 1:1 identity consistency verification and spectral artifact detection, stored encrypted at rest, and never shared or used for external model training.
               </p>
               <div className="pt-2 flex justify-end space-x-3 text-xs font-mono">
                 <button
@@ -396,7 +399,7 @@ export default function NewScreeningPage() {
                   onClick={() => {
                     setConsentGranted(true);
                     setShowBiometricConsent(false);
-                    startCamera();
+                    startCamera(true);
                   }}
                   className="px-4 py-1.5 rounded bg-white text-black font-bold"
                 >

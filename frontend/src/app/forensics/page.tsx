@@ -2,16 +2,6 @@
 
 import React from "react";
 import AppShell from "@/components/AppShell";
-import {
-  Microscope,
-  Layers,
-  Cpu,
-  Fingerprint,
-  Scan,
-  ShieldCheck,
-  Binary,
-  Maximize2
-} from "lucide-react";
 
 export default function ForensicsHubPage() {
   const technologies = [
@@ -56,20 +46,16 @@ export default function ForensicsHubPage() {
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Header */}
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
             FORENSIC RESEARCH & ALGORITHMIC ARCHITECTURE
           </div>
-          <h1 className="text-2xl font-black text-white tracking-wide">
-            AI Document Forensics Hub
-          </h1>
+          <h1 className="text-2xl font-black text-white tracking-wide">AI Document Forensics Hub</h1>
           <p className="text-xs text-zinc-400 mt-1">
             Technical overview of the algorithmic inspection engines powering SENTINEL ID.
           </p>
         </div>
 
-        {/* Technology Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {technologies.map((tech, idx) => (
             <div

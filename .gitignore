@@ -33,6 +33,11 @@ htmlcov/
 .env.development.local
 .env.test.local
 .env.production.local
+.dev_secret
+.dev_enc_key
+.dev_audit_hmac_key
+*.key
+*.tsbuildinfo
 
 # Storage files (keep directory structure via .gitkeep)
 **/storage/evidence/*
@@ -57,3 +62,39 @@ pnpm-debug.log*
 *.swo
 .DS_Store
 Thumbs.db
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node.js and Next.js
+node_modules/
+.next/
+out/
+dist/
+
+# Runtime data and uploads
+storage/*
+!storage/.gitkeep
+
+# Logs
+*.log
+
+# Generated reports and temporary files
+*.tmp
+*.bak

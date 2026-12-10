@@ -1,89 +1,115 @@
 import io
-import os
-from typing import Dict, Any, List, Tuple
+import logging
+from typing import Any, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 from PIL import Image
+from app.core.config import settings
 from app.services.storage.storage_service import storage_service
+
+logger = logging.getLogger("sentinel.forensics")
 
 
 class ImageForensicEngine:
     @staticmethod
-    def run_ela(image_bgr: np.ndarray, case_id: str, quality: int = 90, scale: int = 15) -> Tuple[float, str, str]:
+    def run_ela(
+        image_bgr: np.ndarray,
+        case_id: str,
+        quality: int = 90,
+        scale: int = 15,
+        ela_threshold: Optional[float] = None,
+    ) -> Tuple[float, str, str, List[Dict[str, Any]]]:
         """
-        Executes Error Level Analysis (ELA):
-        1. Re-compresses image to JPEG at specified quality level.
-        2. Computes absolute difference against original.
-        3. Scales error to highlight high-variance edited zones.
-        4. Saves the resulting visual heatmap for forensic inspector.
-        Returns: (ela_mean_score, anomaly_status, heatmap_saved_path)
+        Executes Error Level Analysis (ELA) and extracts localized high-error tile regions.
+        Returns: (ela_mean_score, anomaly_status, heatmap_saved_path, ela_regions)
         """
-        # Convert BGR to PIL RGB
+        threshold = ela_threshold if ela_threshold is not None else settings.ELA_ANOMALY_THRESHOLD
         rgb_img = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
         pil_orig = Image.fromarray(rgb_img)
 
-        # Re-save to memory at 90% JPEG quality
         buffer = io.BytesIO()
         pil_orig.save(buffer, "JPEG", quality=quality)
         buffer.seek(0)
         recompressed = Image.open(buffer).convert("RGB")
         recompressed_np = np.array(recompressed)
 
-        # Compute absolute difference
         diff = np.abs(rgb_img.astype(np.float32) - recompressed_np.astype(np.float32))
         ela_mean = float(np.mean(diff))
         ela_std = float(np.std(diff))
         ela_max = float(np.max(diff))
 
-        # Scale difference for visual human inspection
         scaled_diff = np.clip(diff * scale, 0, 255).astype(np.uint8)
         gray_diff = cv2.cvtColor(scaled_diff, cv2.COLOR_RGB2GRAY)
-        
-        # Apply JET colormap for clear forensic heatmap rendering
         heatmap = cv2.applyColorMap(gray_diff, cv2.COLORMAP_JET)
 
-        # Save derived heatmap to disk
         _, encoded = cv2.imencode(".png", heatmap)
         heatmap_path = storage_service.save_derived_image(case_id, "ela_heatmap", encoded.tobytes(), ".png")
 
-        # Determine anomaly
-        # Uniform natural images usually have consistent low error levels.
-        # Spliced/re-saved portions introduce high localized std and max values.
         if ela_max > 85.0 and ela_std > 8.0:
             status = "ANOMALOUS_TAMPERING_INDICATOR"
-        elif ela_mean > 15.0 or ela_max > 60.0:
+        elif ela_mean > threshold or ela_max > 60.0:
             status = "SUSPICIOUS_RECOMPRESSION"
         else:
             status = "NORMAL_AUTHENTIC"
 
-        return round(ela_mean, 2), status, heatmap_path
+        # Identify highest localized ELA variance tiles for visual overlay
+        ela_regions: List[Dict[str, Any]] = []
+        if status != "NORMAL_AUTHENTIC":
+            h, w = diff.shape[:2]
+            tile = max(32, min(h, w) // 8)
+            tile_scores = []
+            diff_gray = np.mean(diff, axis=2)
+            for y in range(0, h - tile + 1, tile):
+                for x in range(0, w - tile + 1, tile):
+                    patch = diff_gray[y:y + tile, x:x + tile]
+                    patch_mean = float(np.mean(patch))
+                    patch_max = float(np.max(patch))
+                    if patch_mean > max(threshold * 0.9, ela_mean + ela_std * 1.5) or patch_max > 75.0:
+                        tile_scores.append((patch_mean, x, y, tile, tile))
+            tile_scores.sort(reverse=True)
+            for p_mean, x, y, tw, th in tile_scores[:6]:
+                ela_regions.append(
+                    {
+                        "x": int(x),
+                        "y": int(y),
+                        "w": int(tw),
+                        "h": int(th),
+                        "reason": f"Elevated ELA error zone (mean Δ={round(p_mean, 1)})",
+                    }
+                )
+
+        return round(ela_mean, 2), status, heatmap_path, ela_regions
 
     @staticmethod
-    def run_noise_inconsistency(image_bgr: np.ndarray, grid_size: int = 32) -> Tuple[float, str]:
-        """
-        Calculates local noise variance distribution across grid tiles.
-        Disparate noise floors indicate spliced content from different source captures.
-        """
+    def run_noise_inconsistency(
+        image_bgr: np.ndarray,
+        grid_size: int = 32,
+        noise_threshold: Optional[float] = None,
+    ) -> Tuple[float, str]:
+        """Calculates local noise variance distribution across grid tiles."""
+        threshold = noise_threshold if noise_threshold is not None else settings.NOISE_ANOMALY_THRESHOLD
         gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
         h, w = gray.shape
 
-        # High-pass filter to extract high frequency noise
         blurred = cv2.medianBlur(gray, 3)
         noise = cv2.absdiff(gray, blurred)
 
         tile_stds = []
         for y in range(0, h - grid_size, grid_size):
             for x in range(0, w - grid_size, grid_size):
-                patch = noise[y:y+grid_size, x:x+grid_size]
+                patch = noise[y:y + grid_size, x:x + grid_size]
                 tile_stds.append(np.std(patch))
 
         if not tile_stds:
-            return 0.0, "UNIFORM"
+            return 0.0, "UNIFORM_NOISE_FLOOR"
 
         noise_disparity = float(np.std(tile_stds))
-        if noise_disparity > 8.0:
+        high_cut = max(8.0, threshold * 0.45)
+        mod_cut = max(4.5, threshold * 0.25)
+
+        if noise_disparity > high_cut:
             status = "HIGH_NOISE_INCONSISTENCY"
-        elif noise_disparity > 4.5:
+        elif noise_disparity > mod_cut:
             status = "MODERATE_INCONSISTENCY"
         else:
             status = "UNIFORM_NOISE_FLOOR"
@@ -91,67 +117,65 @@ class ImageForensicEngine:
         return round(noise_disparity, 2), status
 
     @staticmethod
-    def run_copy_move_detection(image_bgr: np.ndarray) -> Tuple[int, List[Dict[str, int]]]:
-        """
-        Detects copy-move forgery (e.g. cloned signatures, duplicated seals or numbers)
-        using ORB feature extraction and distance matching.
-        """
+    def run_copy_move_detection(image_bgr: np.ndarray) -> Tuple[int, List[Dict[str, Any]], Optional[str]]:
+        """Detects copy-move forgery using ORB feature extraction and distance matching."""
         gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
         orb = cv2.ORB_create(nfeatures=1500)
         keypoints, descriptors = orb.detectAndCompute(gray, None)
 
         if descriptors is None or len(keypoints) < 10:
-            return 0, []
+            return 0, [], None
 
-        # Brute Force Matcher with k=2
         bf = cv2.BFMatcher(cv2.NORM_HAMMING)
         try:
             matches = bf.knnMatch(descriptors, descriptors, k=3)
-        except Exception:
-            return 0, []
+        except Exception as exc:
+            logger.error("Copy-move ORB matcher failed: %s", exc)
+            return 0, [], f"ORB matcher error: {type(exc).__name__}"
 
         cloned_pairs = 0
-        suspicious_regions: List[Dict[str, int]] = []
+        suspicious_regions: List[Dict[str, Any]] = []
 
-        # Find matches that are not the same point (distance > 0)
-        # but have very similar descriptors AND are spatially separated by > 40 pixels
         for m in matches:
             if len(m) >= 2:
                 best, second = m[0], m[1]
-                # If first match is identity (same keypoint), check second
                 target = second if best.distance == 0 else best
                 if target.queryIdx != target.trainIdx and target.distance < 25:
                     pt1 = keypoints[target.queryIdx].pt
                     pt2 = keypoints[target.trainIdx].pt
-                    dist = np.sqrt((pt1[0] - pt2[0])**2 + (pt1[1] - pt2[1])**2)
-                    if dist > 45.0:  # Spatially distinct cloned points
+                    dist = np.sqrt((pt1[0] - pt2[0]) ** 2 + (pt1[1] - pt2[1]) ** 2)
+                    if dist > 45.0:
                         cloned_pairs += 1
                         if len(suspicious_regions) < 10:
-                            suspicious_regions.append({
-                                "x": int(pt1[0]),
-                                "y": int(pt1[1]),
-                                "w": 25,
-                                "h": 25,
-                                "reason": f"Cloned feature match at distance {round(dist, 1)}px"
-                            })
+                            suspicious_regions.append(
+                                {
+                                    "x": max(0, int(pt1[0]) - 12),
+                                    "y": max(0, int(pt1[1]) - 12),
+                                    "w": 25,
+                                    "h": 25,
+                                    "reason": f"Cloned feature match at distance {round(dist, 1)}px",
+                                }
+                            )
 
-        return cloned_pairs, suspicious_regions
+        return cloned_pairs, suspicious_regions, None
 
     @staticmethod
-    def analyze_document(image_bgr: np.ndarray, case_id: str) -> Dict[str, Any]:
-        """
-        Runs comprehensive multi-layer forensic analysis on the document.
-        Strictly computes results from actual pixel arrays.
-        """
-        ela_score, ela_status, heatmap_path = ImageForensicEngine.run_ela(image_bgr, case_id)
-        noise_disparity, noise_status = ImageForensicEngine.run_noise_inconsistency(image_bgr)
-        clone_count, cloned_regions = ImageForensicEngine.run_copy_move_detection(image_bgr)
+    def analyze_document(
+        image_bgr: np.ndarray,
+        case_id: str,
+        ela_threshold: Optional[float] = None,
+        noise_threshold: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Runs comprehensive multi-layer forensic analysis on pixel arrays."""
+        ela_score, ela_status, heatmap_path, ela_regions = ImageForensicEngine.run_ela(
+            image_bgr, case_id, ela_threshold=ela_threshold
+        )
+        noise_disparity, noise_status = ImageForensicEngine.run_noise_inconsistency(
+            image_bgr, noise_threshold=noise_threshold
+        )
+        clone_count, cloned_regions, cm_error = ImageForensicEngine.run_copy_move_detection(image_bgr)
 
-        all_suspicious_regions = list(cloned_regions)
-
-        # Detect high-variance ELA regions if tampering suspected
-        gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
-        h, w = gray.shape
+        all_suspicious_regions = list(cloned_regions) + list(ela_regions)
 
         return {
             "ela_score": ela_score,
@@ -161,8 +185,36 @@ class ImageForensicEngine:
             "noise_status": noise_status,
             "copy_move_clones_found": clone_count,
             "suspicious_regions": all_suspicious_regions,
-            "analysis_executed": True
+            "analysis_executed": cm_error is None,
+            "error": cm_error,
         }
 
 
-forensic_engine = ImageForensicEngine()
+# Backward-compatible wrapper preserving tuple return signature for direct callers/tests
+class _LegacyELACompatEngine(ImageForensicEngine):
+    @staticmethod
+    def run_ela(  # type: ignore[override]
+        image_bgr: np.ndarray,
+        case_id: str,
+        quality: int = 90,
+        scale: int = 15,
+        ela_threshold: Optional[float] = None,
+    ) -> Tuple[float, str, str]:
+        score, status, path, _ = ImageForensicEngine.run_ela(
+            image_bgr, case_id, quality=quality, scale=scale, ela_threshold=ela_threshold
+        )
+        return score, status, path
+
+    @staticmethod
+    def analyze_document(
+        image_bgr: np.ndarray,
+        case_id: str,
+        ela_threshold: Optional[float] = None,
+        noise_threshold: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        return ImageForensicEngine.analyze_document(
+            image_bgr, case_id, ela_threshold=ela_threshold, noise_threshold=noise_threshold
+        )
+
+
+forensic_engine = _LegacyELACompatEngine()

@@ -141,17 +141,17 @@ The application will be accessible at `http://localhost:3000`.
 
 ---
 
-## 6. Pre-Configured Demo Accounts
+## 6. Bootstrapping Accounts & Role Security
 
-For hackathon evaluation and role demonstration, the following accounts are pre-seeded:
+For local evaluation, run `python backend/seed.py` (optionally setting `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in your environment). If passwords are not provided via environment variables, `seed.py` generates strong one-time credentials at initialization and flags them for rotation (`must_change_password=True`).
 
-| Role | Email | Password | Permissions |
-|---|---|---|---|
-| **Administrator** | `admin@sentinel.gov.in` | `SentinelAdmin@2026` | Full Access, Audit Logs, Settings, User Management |
-| **Investigator** | `investigator@sentinel.gov.in` | `Investigator@2026` | Create Cases, Upload Evidence, Run Forensics, Export Dossiers |
-| **Verification Officer** | `officer@sentinel.gov.in` | `Officer@2026` | View Assigned Screenings, Verify Hashes, Inspect Reports |
+| Role | Default Email | Permissions |
+|---|---|---|
+| **Administrator** | `admin@sentinel.gov.in` | Full Access, Audit Logs & HMAC Verification, Settings, User Management |
+| **Investigator** | `investigator@sentinel.gov.in` | Create Owned Cases, Upload Encrypted Evidence, Run Forensics, Export Dossiers |
+| **Verification Officer** | `officer@sentinel.gov.in` | View Assigned Screenings (Read-Only), Verify Hashes, Inspect Reports |
 
-*The login page also provides a 1-click Quick Role Demonstrator selector.*
+*All operators can enroll RFC 6238 TOTP Multi-Factor Authentication (AAL2) and rotate passwords from `/settings`.*
 
 ---
 
@@ -164,12 +164,14 @@ python -m pytest backend/app/tests -v
 
 ---
 
-## 8. Docker Deployment
+## 8. Docker Deployment & Security Operations
 
-To launch the full stack (PostgreSQL + FastAPI + Next.js) in containerized mode:
+To launch the full stack (PostgreSQL + FastAPI + Next.js) in containerized mode (ensure `.env` defines independent `SECRET_KEY`, `DATA_ENCRYPTION_KEY`, and `AUDIT_HMAC_KEY`):
 ```bash
 docker compose up --build
 ```
+
+For production key separation, backup/recovery procedures, retention scheduler coordination, and cryptographic-erasure guidance, see [SECURITY_ARCHITECTURE_OPERATIONS.md](docs/SECURITY_ARCHITECTURE_OPERATIONS.md).
 
 ---
 

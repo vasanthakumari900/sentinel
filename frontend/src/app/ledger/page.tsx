@@ -1,31 +1,27 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { apiRequest } from "@/lib/api";
-import {
-  Blocks,
-  Search,
-  ShieldCheck,
-  CheckCircle2,
-  ExternalLink,
-  Copy,
-  Check
-} from "lucide-react";
+import { apiRequest, getErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { ChainVerifyResult, LedgerRecordItem, LedgerStatusInfo } from "@/lib/types";
+import { Search, ShieldCheck, Copy, Check } from "lucide-react";
 
 export default function BlockchainLedgerPage() {
-  const [records, setRecords] = useState<any[]>([]);
-  const [status, setStatus] = useState<any>(null);
+  const [records, setRecords] = useState<LedgerRecordItem[]>([]);
+  const [status, setStatus] = useState<LedgerStatusInfo | null>(null);
+  const [chainResult, setChainResult] = useState<ChainVerifyResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { isInvestigator } = useAuth();
 
   useEffect(() => {
     async function loadLedger() {
       try {
-        const [recordsData, statusData]: [any, any] = await Promise.all([
-          apiRequest("/api/v1/blockchain/records?limit=100"),
-          apiRequest("/api/v1/blockchain/status"),
+        const [recordsData, statusData] = await Promise.all([
+          apiRequest<LedgerRecordItem[]>("/api/v1/blockchain/records?limit=100"),
+          apiRequest<LedgerStatusInfo>("/api/v1/blockchain/status"),
         ]);
         setRecords(recordsData);
         setStatus(statusData);
@@ -37,6 +33,15 @@ export default function BlockchainLedgerPage() {
     }
     loadLedger();
   }, []);
+
+  const verifyLedgerChain = async () => {
+    try {
+      const res = await apiRequest<ChainVerifyResult>("/api/v1/blockchain/verify-chain");
+      setChainResult(res);
+    } catch (e: unknown) {
+      setChainResult({ valid: false, message: getErrorMessage(e, "Chain verification failed.") });
+    }
+  };
 
   const copyText = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -53,17 +58,24 @@ export default function BlockchainLedgerPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="border-b border-zinc-800 pb-4">
-          <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
-            IMMUTABLE CRYPTOGRAPHIC AUDIT TRAIL
+        <div className="border-b border-zinc-800 pb-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
+              IMMUTABLE CRYPTOGRAPHIC AUDIT TRAIL
+            </div>
+            <h1 className="text-2xl font-black text-white tracking-wide">Blockchain Integrity Ledger</h1>
           </div>
-          <h1 className="text-2xl font-black text-white tracking-wide">
-            Blockchain Integrity Ledger
-          </h1>
+          {isInvestigator && (
+            <button
+              onClick={verifyLedgerChain}
+              className="px-4 py-2 rounded-lg bg-white text-black font-mono font-bold text-xs uppercase flex items-center space-x-2 hover:bg-zinc-200 transition"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>AUDIT CHAIN INTEGRITY</span>
+            </button>
+          )}
         </div>
 
-        {/* Ledger Network Status Banner */}
         <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
           <div className="flex items-center space-x-3">
             <div className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
@@ -73,11 +85,18 @@ export default function BlockchainLedgerPage() {
             </div>
           </div>
           <div className="text-zinc-400 text-[11px]">
-            ALGORITHM: <span className="text-white font-bold">{status?.cryptographic_algorithm || "SHA-256 Merkle"}</span>
+            ALGORITHM:{" "}
+            <span className="text-white font-bold">{status?.cryptographic_algorithm || "SHA-256 Hash Chain"}</span>
           </div>
         </div>
 
-        {/* Search */}
+        {chainResult && (
+          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-white">
+            {chainResult.valid ? "CHAIN VERIFIED: " : "CHAIN INTEGRITY WARNING: "}
+            {chainResult.message}
+          </div>
+        )}
+
         <div className="flex items-center space-x-2 bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-xs font-mono">
           <Search className="w-4 h-4 text-zinc-500" />
           <input
@@ -89,7 +108,6 @@ export default function BlockchainLedgerPage() {
           />
         </div>
 
-        {/* Ledger Records Table */}
         <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800">
           {loading ? (
             <div className="py-12 text-center text-xs font-mono text-zinc-400">
@@ -111,7 +129,7 @@ export default function BlockchainLedgerPage() {
                 <tbody className="divide-y divide-zinc-800/80">
                   {filtered.map((rec) => (
                     <tr key={rec.id} className="hover:bg-zinc-900/60 transition">
-                      <td className="py-3 text-white font-bold">#{rec.block_number}</td>
+                      <td className="py-3 text-white font-bold">#{rec.block_index ?? rec.block_number}</td>
                       <td className="py-3 text-zinc-200">{rec.case_reference}</td>
                       <td className="py-3">
                         <div className="flex items-center space-x-2">
@@ -126,7 +144,7 @@ export default function BlockchainLedgerPage() {
                           </button>
                         </div>
                       </td>
-                      <td className="py-3 text-zinc-400 truncate max-w-[160px]" title={rec.tx_hash}>
+                      <td className="py-3 text-zinc-400 truncate max-w-[160px]" title={rec.tx_hash || undefined}>
                         {rec.tx_hash}
                       </td>
                       <td className="py-3 text-zinc-400">{new Date(rec.timestamp).toLocaleString()}</td>

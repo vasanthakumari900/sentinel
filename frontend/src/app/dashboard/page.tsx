@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { AnalyticsSummary, ScreeningCaseItem } from "@/lib/types";
 import {
   ShieldAlert,
   ShieldCheck,
@@ -13,21 +14,21 @@ import {
   PlusCircle,
   ArrowRight,
   FolderOpen,
-  Activity
+  Activity,
 } from "lucide-react";
 
 export default function DashboardPage() {
-  const [stats, setStats] = useState<any>(null);
-  const [recentCases, setRecentCases] = useState<any[]>([]);
+  const [stats, setStats] = useState<AnalyticsSummary | null>(null);
+  const [recentCases, setRecentCases] = useState<ScreeningCaseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const { isInvestigator } = useAuth();
 
   useEffect(() => {
     async function loadDashboardData() {
       try {
-        const [summaryData, casesData]: [any, any] = await Promise.all([
-          apiRequest("/api/v1/analytics/summary"),
-          apiRequest("/api/v1/cases?limit=5"),
+        const [summaryData, casesData] = await Promise.all([
+          apiRequest<AnalyticsSummary>("/api/v1/analytics/summary"),
+          apiRequest<ScreeningCaseItem[]>("/api/v1/cases?limit=5"),
         ]);
         setStats(summaryData);
         setRecentCases(casesData);
@@ -58,7 +59,6 @@ export default function DashboardPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Page Title & Action */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
           <div>
             <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase font-semibold">
@@ -80,7 +80,6 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
             <div className="flex items-center justify-between">
@@ -135,9 +134,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Middle Section: Risk Distribution & Recent Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Risk Level Distribution */}
           <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
             <div className="flex items-center space-x-2 text-sm font-bold text-white font-mono">
               <Activity className="w-4 h-4 text-zinc-400" />
@@ -157,7 +154,9 @@ export default function DashboardPage() {
                     <div key={idx} className="space-y-1">
                       <div className="flex justify-between text-xs font-mono">
                         <span className="text-zinc-400">{item.label}</span>
-                        <span className="text-white font-bold">{item.count} ({pct}%)</span>
+                        <span className="text-white font-bold">
+                          {item.count} ({pct}%)
+                        </span>
                       </div>
                       <div className="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
                         <div className={`h-full ${item.color}`} style={{ width: `${pct}%` }} />
@@ -173,7 +172,6 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Recent Screening Investigations Table */}
           <div className="lg:col-span-2 p-6 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">

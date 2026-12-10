@@ -2,13 +2,21 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
-import { apiRequest } from "@/lib/api";
-import { ShieldAlert, Lock, Mail, Eye, EyeOff, KeyRound, UserCheck, AlertCircle } from "lucide-react";
+import { useAuth, User } from "@/lib/auth-context";
+import { ApiError, apiRequest, getErrorMessage } from "@/lib/api";
+import { ShieldAlert, Lock, Mail, Eye, EyeOff, KeyRound, AlertCircle, Smartphone } from "lucide-react";
+
+interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [mfaRequired, setMfaRequired] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -21,29 +29,32 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const data: any = await apiRequest("/api/v1/auth/login", {
+      const data = await apiRequest<LoginResponse>("/api/v1/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          ...(mfaRequired && totpCode ? { totp_code: totpCode } : {}),
+        }),
       });
 
-      login(data.access_token, data.user);
-      router.push("/dashboard");
-    } catch (err: any) {
-      setError(err.message || "Invalid authentication credentials.");
+      login(data.user);
+      router.push(data.user?.must_change_password ? "/settings" : "/dashboard");
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 403 && err.message === "MFA_REQUIRED") {
+        setMfaRequired(true);
+        setError("Multi-Factor Authentication required. Enter your 6-digit authenticator code.");
+      } else {
+        setError(getErrorMessage(err, "Invalid authentication credentials."));
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleQuickDemoSelect = (roleEmail: string, rolePass: string) => {
-    setEmail(roleEmail);
-    setPassword(rolePass);
-  };
-
   return (
     <div className="min-h-screen bg-black flex items-center justify-center p-6 cyber-grid relative">
       <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl p-8 relative z-10">
-        {/* Brand Header */}
         <div className="flex flex-col items-center text-center mb-8">
           <div className="w-12 h-12 rounded-xl bg-white text-black flex items-center justify-center mb-4 font-bold shadow-lg">
             <ShieldAlert className="w-6 h-6 text-black" />
@@ -57,7 +68,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Error Alert */}
         {error && (
           <div className="mb-6 p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-white text-xs flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-white" />
@@ -65,7 +75,6 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-mono text-zinc-300 uppercase mb-1">
@@ -76,9 +85,10 @@ export default function LoginPage() {
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="officer@sentinel.gov.in"
+                placeholder="operator@sentinel.gov.in"
                 className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-zinc-600 outline-none font-mono transition"
               />
             </div>
@@ -93,6 +103,7 @@ export default function LoginPage() {
               <input
                 type={showPassword ? "text" : "password"}
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
@@ -108,6 +119,29 @@ export default function LoginPage() {
             </div>
           </div>
 
+          {mfaRequired && (
+            <div>
+              <label className="block text-xs font-mono text-zinc-300 uppercase mb-1">
+                TOTP AUTHENTICATOR CODE (6 DIGITS)
+              </label>
+              <div className="relative">
+                <Smartphone className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  autoFocus
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value)}
+                  placeholder="000000"
+                  className="w-full bg-black border border-zinc-700 focus:border-white rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-zinc-600 outline-none font-mono tracking-widest transition"
+                />
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={isLoading}
@@ -118,37 +152,14 @@ export default function LoginPage() {
             ) : (
               <>
                 <KeyRound className="w-4 h-4" />
-                <span>AUTHENTICATE & ACCESS</span>
+                <span>{mfaRequired ? "VERIFY MFA & SIGN IN" : "AUTHENTICATE & ACCESS"}</span>
               </>
             )}
           </button>
         </form>
 
-        {/* Hackathon Demo Account Quick Select */}
-        <div className="mt-8 pt-6 border-t border-zinc-800">
-          <div className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider mb-2.5 text-center">
-            QUICK ROLE DEMONSTRATOR
-          </div>
-          <div className="grid grid-cols-3 gap-2 text-[10px] font-mono">
-            <button
-              onClick={() => handleQuickDemoSelect("admin@sentinel.gov.in", "SentinelAdmin@2026")}
-              className="p-2 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white text-center transition"
-            >
-              ADMIN
-            </button>
-            <button
-              onClick={() => handleQuickDemoSelect("investigator@sentinel.gov.in", "Investigator@2026")}
-              className="p-2 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-center transition"
-            >
-              INVESTIGATOR
-            </button>
-            <button
-              onClick={() => handleQuickDemoSelect("officer@sentinel.gov.in", "Officer@2026")}
-              className="p-2 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-center transition"
-            >
-              VERIFIER
-            </button>
-          </div>
+        <div className="mt-6 pt-5 border-t border-zinc-800 text-center text-[10px] font-mono text-zinc-500">
+          Authorized personnel only. All login attempts and session events are cryptographically audited.
         </div>
       </div>
     </div>
