@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { getGaugeDisplayMeta } from "@/lib/statusDisplay";
 
 interface Props {
   score: number;
@@ -13,19 +14,7 @@ export default function TrustScoreGauge({ score, riskLevel }: Props) {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (normalizedScore / 100) * circumference;
 
-  let labelText = "VERIFIED / LOW RISK";
-  let badgeStyle = "bg-zinc-900 text-white border-zinc-700";
-
-  if (normalizedScore < 40 || riskLevel === "HIGH_FRAUD_RISK") {
-    labelText = "HIGH FRAUD RISK";
-    badgeStyle = "bg-zinc-900 text-white border-red-500/60";
-  } else if (normalizedScore < 60 || riskLevel === "SUSPICIOUS") {
-    labelText = "SUSPICIOUS";
-    badgeStyle = "bg-zinc-900 text-white border-zinc-500";
-  } else if (normalizedScore < 80 || riskLevel === "REQUIRES_REVIEW") {
-    labelText = "REQUIRES REVIEW";
-    badgeStyle = "bg-zinc-900 text-white border-zinc-600";
-  }
+  const { label: labelText, gaugeBadgeStyle: badgeStyle } = getGaugeDisplayMeta(normalizedScore, riskLevel);
 
   return (
     <div className="flex flex-col items-center justify-center p-6 bg-zinc-950 border border-zinc-800 rounded-xl shadow-lg">

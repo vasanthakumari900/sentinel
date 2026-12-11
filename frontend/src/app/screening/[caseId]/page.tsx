@@ -6,6 +6,13 @@ import AppShell from "@/components/AppShell";
 import TrustScoreGauge from "@/components/TrustScoreGauge";
 import ForensicViewer from "@/components/ForensicViewer";
 import { apiRequest, downloadProtectedFile, fetchProtectedBlobUrl, getErrorMessage } from "@/lib/api";
+import {
+  formatVerificationStatus,
+  getMrzCheckDigitDisplayText,
+  getPillarBadgeStyle,
+  getQrCryptoDisplayText,
+  getSyntheticRiskDisplayText,
+} from "@/lib/statusDisplay";
 import { CaseAnalysis, DocumentItem, ScreeningCaseItem } from "@/lib/types";
 import {
   Download,
@@ -198,7 +205,7 @@ export default function ScreeningResultPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <TrustScoreGauge
-            score={caseData.trust_score || 0}
+            score={caseData.trust_score ?? 0}
             riskLevel={caseData.final_risk_level || "INCONCLUSIVE"}
           />
 
@@ -226,6 +233,37 @@ export default function ScreeningResultPage() {
                   ))}
                 </div>
               </div>
+
+              {breakdown.pillars && breakdown.pillars.length > 0 && (
+                <div className="mt-4 pt-3 border-t border-zinc-800/80">
+                  <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider mb-2">
+                    VERIFICATION PILLAR STATUSES:
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {breakdown.pillars.map((pillar) => (
+                      <div
+                        key={pillar.name}
+                        className="p-2.5 rounded-lg bg-black border border-zinc-800 font-mono text-xs flex flex-col gap-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-300 truncate">{pillar.display_name || pillar.name}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 ${getPillarBadgeStyle(
+                              pillar.status
+                            )}`}
+                          >
+                            {formatVerificationStatus(pillar.status)}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-zinc-500 flex justify-between">
+                          <span>Score: {pillar.score}/100</span>
+                          <span>Weight: {Math.round((pillar.weight || 0) * 100)}%</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {activeDoc && (
@@ -371,7 +409,9 @@ export default function ScreeningResultPage() {
               <div className="p-4 rounded-xl bg-black border border-zinc-800 space-y-3 font-mono text-xs">
                 <div className="flex justify-between">
                   <span className="text-zinc-400">MATCH STATUS:</span>
-                  <span className="text-white font-bold">{analysis.face_analysis?.match_status || "INCONCLUSIVE"}</span>
+                  <span className="text-white font-bold">
+                    {formatVerificationStatus(analysis.face_analysis?.match_status || "INCONCLUSIVE")}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-400">COSINE SIMILARITY:</span>
@@ -401,7 +441,7 @@ export default function ScreeningResultPage() {
                 <div className="flex justify-between">
                   <span className="text-zinc-400">SYNTHETIC RISK:</span>
                   <span className="text-white font-bold">
-                    {analysis.synthetic_media_analysis?.synthetic_risk || "LOW"}
+                    {getSyntheticRiskDisplayText(analysis.synthetic_media_analysis)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -428,12 +468,40 @@ export default function ScreeningResultPage() {
               <div className="p-4 rounded-xl bg-black border border-zinc-800 space-y-2 font-mono text-xs">
                 <div className="flex justify-between">
                   <span className="text-zinc-400">QR / BARCODE PRESENT:</span>
-                  <span className="text-white">{analysis.qr_mrz_analysis?.qr_analysis?.detected ? "YES" : "NO"}</span>
+                  <span className="text-white">
+                    {analysis.qr_mrz_analysis?.qr_analysis?.detected ? "YES" : "NOT PRESENT"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-400">PAYLOAD DECODED:</span>
+                  <span className="text-white">
+                    {analysis.qr_mrz_analysis?.qr_analysis?.payload_decoded === true
+                      ? "YES"
+                      : analysis.qr_mrz_analysis?.qr_analysis?.detected
+                      ? "NO"
+                      : "NOT PRESENT"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-400">STRUCTURAL VALIDITY:</span>
+                  <span className="text-white">
+                    {analysis.qr_mrz_analysis?.qr_analysis?.structure_valid === true
+                      ? "VALID"
+                      : analysis.qr_mrz_analysis?.qr_analysis?.payload_decoded
+                      ? "INVALID / UNSTRUCTURED"
+                      : "NOT PRESENT"}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-400">CONSISTENCY WITH OCR:</span>
                   <span className="text-white font-bold">
-                    {analysis.qr_mrz_analysis?.qr_analysis?.consistency_status || "NOT_PRESENT"}
+                    {formatVerificationStatus(analysis.qr_mrz_analysis?.qr_analysis?.consistency_status || "NOT_PRESENT")}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-400">CRYPTOGRAPHIC SIGNATURE:</span>
+                  <span className="text-zinc-300 font-bold">
+                    {getQrCryptoDisplayText(analysis.qr_mrz_analysis?.qr_analysis?.cryptographic_verification)}
                   </span>
                 </div>
                 <div className="text-[11px] text-zinc-400 pt-1">
@@ -442,29 +510,57 @@ export default function ScreeningResultPage() {
               </div>
 
               <h3 className="text-xs font-mono font-bold text-white uppercase pt-2">
-                ICAO DOC 9303 MRZ VALIDATION
+                ICAO DOC 9303 MRZ SYNTAX & CHECK-DIGIT VALIDATION
               </h3>
               <div className="p-4 rounded-xl bg-black border border-zinc-800 space-y-2 font-mono text-xs">
                 <div className="flex justify-between">
                   <span className="text-zinc-400">MRZ ZONE DETECTED:</span>
                   <span className="text-white">
-                    {analysis.qr_mrz_analysis?.mrz_analysis?.mrz_detected ? "YES" : "NO"}
+                    {analysis.qr_mrz_analysis?.mrz_analysis?.mrz_detected ? "YES" : "NOT PRESENT"}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-400">FORMAT:</span>
                   <span className="text-zinc-300">
-                    {analysis.qr_mrz_analysis?.mrz_analysis?.mrz_format || "N/A"}
+                    {analysis.qr_mrz_analysis?.mrz_analysis?.mrz_format || "NOT PRESENT"}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-400">CHECKSUM VERIFICATION:</span>
+                  <span className="text-zinc-400">STRUCTURE VALID:</span>
+                  <span className="text-white">
+                    {analysis.qr_mrz_analysis?.mrz_analysis?.mrz_detected
+                      ? analysis.qr_mrz_analysis?.mrz_analysis?.structure_valid === false
+                        ? "INVALID"
+                        : "VALID"
+                      : "NOT PRESENT"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-400">CHECK-DIGIT VALIDATION:</span>
                   <span className="text-white font-bold">
-                    {analysis.qr_mrz_analysis?.mrz_analysis?.checksum_valid === true
-                      ? "CRYPTOGRAPHICALLY VALID"
-                      : analysis.qr_mrz_analysis?.mrz_analysis?.checksum_valid === false
-                      ? "INVALID CHECKSUM"
-                      : "N/A"}
+                    {getMrzCheckDigitDisplayText(
+                      analysis.qr_mrz_analysis?.mrz_analysis?.checksum_valid,
+                      analysis.qr_mrz_analysis?.mrz_analysis?.mrz_detected
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-400">OCR FIELD CONSISTENCY:</span>
+                  <span className="text-white font-bold">
+                    {formatVerificationStatus(
+                      analysis.qr_mrz_analysis?.mrz_analysis?.ocr_consistency_status ||
+                        (analysis.qr_mrz_analysis?.mrz_analysis?.mrz_detected ? "INCONCLUSIVE" : "NOT_PRESENT")
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-400">DOCUMENT AUTHENTICITY:</span>
+                  <span className="text-zinc-300 font-bold">
+                    {analysis.qr_mrz_analysis?.mrz_analysis?.document_authenticity_verified === true
+                      ? "VERIFIED (PASSIVE AUTH)"
+                      : analysis.qr_mrz_analysis?.mrz_analysis?.mrz_detected
+                      ? "NOT ESTABLISHED (SYNTAX ONLY)"
+                      : "NOT PRESENT"}
                   </span>
                 </div>
                 <div className="text-[11px] text-zinc-400 pt-1">
@@ -481,7 +577,9 @@ export default function ScreeningResultPage() {
                 <div className="flex justify-between">
                   <span className="text-zinc-400">RECONCILIATION STATUS:</span>
                   <span className="text-white font-bold">
-                    {analysis.cross_document_analysis?.cross_check_status || "SINGLE_DOCUMENT_ONLY"}
+                    {formatVerificationStatus(
+                      analysis.cross_document_analysis?.cross_check_status || "SINGLE_DOCUMENT_ONLY"
+                    )}
                   </span>
                 </div>
                 <div className="text-zinc-300 text-xs leading-relaxed">

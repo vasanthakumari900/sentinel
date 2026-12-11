@@ -70,13 +70,27 @@ export interface CaseAnalysis {
   qr_mrz_analysis?: {
     qr_analysis?: {
       detected?: boolean;
+      payload_decoded?: boolean;
+      code_type?: string;
+      payload_format?: string;
+      structure_valid?: boolean;
+      cryptographic_verification?: string;
       consistency_status?: string;
+      matched_fields?: string[];
+      mismatched_fields?: string[];
+      verification_details?: Record<string, unknown>;
       notes?: string;
+      disclaimer?: string;
     };
     mrz_analysis?: {
       mrz_detected?: boolean;
       mrz_format?: string | null;
+      structure_valid?: boolean;
       checksum_valid?: boolean | null;
+      ocr_consistency_status?: string;
+      document_authenticity_verified?: boolean;
+      verification_scope?: string;
+      discrepancies_with_ocr?: string[];
       notes?: string;
     };
   };
@@ -95,6 +109,23 @@ export interface CaseAnalysis {
     summary?: string;
     pillars?: RiskPillar[];
     contributing_factors?: string[];
+    verification_policy?: {
+      qr_status?: string;
+      mrz_status_details?: {
+        mrz_detected?: boolean;
+        structure_valid?: boolean;
+        check_digits_valid?: boolean | null;
+        ocr_consistency_status?: string;
+        document_authenticity_verified?: boolean;
+        non_cryptographic_syntax_only?: boolean;
+      };
+      both_qr_mrz_absent?: boolean;
+      independent_identity_sufficient?: boolean;
+      critical_contradiction?: boolean;
+      heuristic_anomaly_review?: boolean;
+      incomplete_or_unreadable_qr?: boolean;
+      escalation_reasons?: string[];
+    };
   };
   trust_score: number;
   final_risk_level: string;

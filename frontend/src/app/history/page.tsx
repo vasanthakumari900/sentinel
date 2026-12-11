@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiRequest, downloadProtectedFile, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { getCaseBadgeMeta } from "@/lib/statusDisplay";
 import { ScreeningCaseItem } from "@/lib/types";
 import { Search, Trash2 } from "lucide-react";
 
@@ -89,19 +90,9 @@ export default function HistoryPage() {
     }
   };
 
-  const getRiskBadge = (level: string) => {
-    switch (level) {
-      case "LOW_RISK":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-white border border-zinc-700">LOW RISK</span>;
-      case "REQUIRES_REVIEW":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-zinc-300 border border-zinc-700">REVIEW</span>;
-      case "SUSPICIOUS":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-950 text-zinc-300 border border-zinc-600">SUSPICIOUS</span>;
-      case "HIGH_FRAUD_RISK":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white text-black">HIGH FRAUD</span>;
-      default:
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900/60 text-zinc-400 border border-zinc-800">PENDING</span>;
-    }
+  const getRiskBadge = (level?: string | null) => {
+    const { label, badgeClass } = getCaseBadgeMeta(level);
+    return <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${badgeClass}`}>{label}</span>;
   };
 
   return (
@@ -142,6 +133,7 @@ export default function HistoryPage() {
               <option value="">ALL RISK LEVELS</option>
               <option value="LOW_RISK">LOW RISK</option>
               <option value="REQUIRES_REVIEW">REQUIRES REVIEW</option>
+              <option value="INCONCLUSIVE">INCONCLUSIVE</option>
               <option value="SUSPICIOUS">SUSPICIOUS</option>
               <option value="HIGH_FRAUD_RISK">HIGH FRAUD RISK</option>
             </select>

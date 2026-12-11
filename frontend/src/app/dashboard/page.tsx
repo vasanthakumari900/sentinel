@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { getCaseBadgeMeta } from "@/lib/statusDisplay";
 import { AnalyticsSummary, ScreeningCaseItem } from "@/lib/types";
 import {
   ShieldAlert,
@@ -41,19 +42,9 @@ export default function DashboardPage() {
     loadDashboardData();
   }, []);
 
-  const getRiskBadge = (level: string) => {
-    switch (level) {
-      case "LOW_RISK":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-white border border-zinc-700">LOW RISK</span>;
-      case "REQUIRES_REVIEW":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-zinc-300 border border-zinc-600">REVIEW</span>;
-      case "SUSPICIOUS":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-zinc-200 border border-zinc-500">SUSPICIOUS</span>;
-      case "HIGH_FRAUD_RISK":
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-white border border-red-500/60">HIGH FRAUD</span>;
-      default:
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">PENDING</span>;
-    }
+  const getRiskBadge = (level?: string | null) => {
+    const { label, badgeClass } = getCaseBadgeMeta(level);
+    return <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${badgeClass}`}>{label}</span>;
   };
 
   return (
@@ -148,6 +139,18 @@ export default function DashboardPage() {
                   { label: "REQUIRES REVIEW (60-79)", count: stats.risk_distribution?.REQUIRES_REVIEW || 0, color: "bg-zinc-400" },
                   { label: "SUSPICIOUS (40-59)", count: stats.risk_distribution?.SUSPICIOUS || 0, color: "bg-zinc-600" },
                   { label: "HIGH FRAUD RISK (0-39)", count: stats.risk_distribution?.HIGH_FRAUD_RISK || 0, color: "bg-red-500" },
+                  {
+                    label: "INCONCLUSIVE / PENDING",
+                    count: Math.max(
+                      stats.risk_distribution?.INCONCLUSIVE || 0,
+                      stats.total_cases -
+                        ((stats.risk_distribution?.LOW_RISK || 0) +
+                          (stats.risk_distribution?.REQUIRES_REVIEW || 0) +
+                          (stats.risk_distribution?.SUSPICIOUS || 0) +
+                          (stats.risk_distribution?.HIGH_FRAUD_RISK || 0))
+                    ),
+                    color: "bg-amber-400/70",
+                  },
                 ].map((item, idx) => {
                   const pct = stats.total_cases > 0 ? Math.round((item.count / stats.total_cases) * 100) : 0;
                   return (

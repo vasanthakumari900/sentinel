@@ -13,6 +13,18 @@ def _safe_xml(value: Any) -> str:
     return escape(str(value if value is not None else ""))
 
 
+def resolve_risk_color(risk_level: str):
+    """Maps risk classification labels to ReportLab colors without defaulting unknown levels to red."""
+    level = str(risk_level or "").upper()
+    if level == "LOW_RISK":
+        return colors.HexColor("#10B981")
+    if level in ("REQUIRES_REVIEW", "INCONCLUSIVE"):
+        return colors.HexColor("#F59E0B")
+    if level in ("SUSPICIOUS", "HIGH_FRAUD_RISK"):
+        return colors.HexColor("#EF4444")
+    return colors.HexColor("#6C757D")
+
+
 class PDFReportGenerator:
     @staticmethod
     def build_report_bytes(
@@ -100,13 +112,8 @@ class PDFReportGenerator:
         story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#00E5FF"), spaceAfter=10))
 
         trust_score = analysis_data.get("trust_score", 0.0)
-        risk_level = str(analysis_data.get("final_risk_level", "INCONCLUSIVE"))
-
-        risk_color = (
-            colors.HexColor("#10B981")
-            if risk_level == "LOW_RISK"
-            else (colors.HexColor("#F59E0B") if risk_level == "REQUIRES_REVIEW" else colors.HexColor("#EF4444"))
-        )
+        risk_level = str(analysis_data.get("final_risk_level") or "INCONCLUSIVE")
+        risk_color = resolve_risk_color(risk_level)
 
         summary_table_data = [
             ["ORGANIZATION", "Ministry of Home Affairs | SIH26188", "IDENTITY TRUST SCORE", f"{trust_score} / 100"],
@@ -131,18 +138,74 @@ class PDFReportGenerator:
         story.append(Spacer(1, 10))
 
         story.append(Paragraph("1. MULTI-LAYER FORENSIC BREAKDOWN", h2_style))
-        breakdown = analysis_data.get("risk_breakdown", {})
-        pillars = breakdown.get("pillars", [])
+        breakdown = analysis_data.get("risk_breakdown", {}) or {}
+        pillars = breakdown.get("pillars", []) or []
 
         pillar_rows = [["PILLAR", "WEIGHT", "SCORE", "STATUS", "FINDINGS / EVIDENCE"]]
         for p in pillars:
             pillar_rows.append(
                 [
-                    _safe_xml(p.get("display_name", p.get("name"))),
+                    Paragraph(_safe_xml(p.get("display_name", p.get("name"))), body_style),
                     f"{int(p.get('weight', 0) * 100)}%",
                     f"{p.get('score', 0)}/100",
-                    _safe_xml(p.get("status", "")),
+                    _safe_xml(p.get("status", "INCONCLUSIVE")),
                     Paragraph(_safe_xml(p.get("evidence", "")), body_style),
+                ]
+            )
+
+        qr_meta = (analysis_data.get("qr_mrz_analysis") or {}).get("qr_analysis") or {}
+        mrz_meta = (analysis_data.get("qr_mrz_analysis") or {}).get("mrz_analysis") or {}
+        qr_policy = breakdown.get("verification_policy") or {}
+        mrz_policy = qr_policy.get("mrz_status_details") or {}
+        if qr_meta or qr_policy.get("qr_status"):
+            q_status = str(qr_meta.get("consistency_status") or qr_policy.get("qr_status") or "NOT_PRESENT")
+            q_decoded = qr_meta.get("payload_decoded")
+            q_struct = qr_meta.get("structure_valid")
+            q_crypto = qr_meta.get("cryptographic_verification")
+            qr_summary_parts = [f"QR Consistency: {q_status}"]
+            if q_decoded is not None:
+                qr_summary_parts.append(f"Decoded={'YES' if q_decoded else 'NO'}")
+            if q_struct is not None:
+                qr_summary_parts.append(f"StructureValid={'YES' if q_struct else 'NO'}")
+            if q_crypto:
+                qr_summary_parts.append(f"CryptoVerification={q_crypto}")
+            pillar_rows.append(
+                [
+                    "QR Payload Telemetry",
+                    "-",
+                    "-",
+                    _safe_xml(q_status),
+                    Paragraph(_safe_xml(" | ".join(qr_summary_parts)), body_style),
+                ]
+            )
+
+        if mrz_meta or mrz_policy.get("mrz_detected") is not None:
+            mrz_det = bool(mrz_meta.get("mrz_detected", mrz_policy.get("mrz_detected", False)))
+            mrz_chk = mrz_meta.get("checksum_valid", mrz_policy.get("check_digits_valid"))
+            mrz_ocr = str(
+                mrz_meta.get("ocr_consistency_status")
+                or mrz_policy.get("ocr_consistency_status")
+                or ("INCONCLUSIVE" if mrz_det else "NOT_PRESENT")
+            )
+            mrz_auth = bool(mrz_meta.get("document_authenticity_verified", mrz_policy.get("document_authenticity_verified", False)))
+            if mrz_det:
+                chk_desc = "VALID (NON-CRYPTOGRAPHIC)" if mrz_chk is True else ("INVALID" if mrz_chk is False else "UNKNOWN")
+                mrz_row_status = "VALID_SYNTAX" if (mrz_chk is True and mrz_ocr == "CONSISTENT") else ("MISMATCH" if (mrz_chk is False or mrz_ocr == "MISMATCH") else "INCONCLUSIVE")
+                mrz_parts = [
+                    f"CheckDigits={chk_desc}",
+                    f"OCRMatch={mrz_ocr}",
+                    f"DocumentAuthenticity={'VERIFIED' if mrz_auth else 'NOT_ESTABLISHED'}",
+                ]
+            else:
+                mrz_row_status = "NOT_PRESENT"
+                mrz_parts = ["MRZ not present (NOT_PRESENT)."]
+            pillar_rows.append(
+                [
+                    "MRZ Syntax Telemetry",
+                    "-",
+                    "-",
+                    _safe_xml(mrz_row_status),
+                    Paragraph(_safe_xml(" | ".join(mrz_parts)), body_style),
                 ]
             )
 

@@ -1,0 +1,124 @@
+{
+  "phase": "PHASE_4_QR_VERIFICATION_BENCHMARK",
+  "executed_at": "2026-12-11T16:09:53.851598+00:00",
+  "dataset_source": "backend/evaluation/datasets/manifest.json",
+  "baseline_source": "backend/evaluation/results/baseline_results.json",
+  "dataset_size": 40,
+  "phase3_before": {
+    "successfully_decoded_qr_codes": 25,
+    "total_qr_present_samples": 30,
+    "missed_qr_codes": 5,
+    "false_qr_detections": 0,
+    "missed_forged_or_tampered_samples": 5,
+    "total_tampered_samples": 15,
+    "qr_detection_metrics": {
+      "total": 40,
+      "positives": 30,
+      "negatives": 10,
+      "tp": 25,
+      "tn": 10,
+      "fp": 0,
+      "fn": 5,
+      "accuracy_pct": 87.5,
+      "precision_pct": 100.0,
+      "recall_pct": 83.33,
+      "f1_score_pct": 90.91,
+      "false_positive_rate_pct": 0.0,
+      "false_negative_rate_pct": 16.67
+    },
+    "tamper_mismatch_detection_metrics": {
+      "total": 40,
+      "positives": 15,
+      "negatives": 25,
+      "tp": 10,
+      "tn": 25,
+      "fp": 0,
+      "fn": 5,
+      "accuracy_pct": 87.5,
+      "precision_pct": 100.0,
+      "recall_pct": 66.67,
+      "f1_score_pct": 80.0,
+      "false_positive_rate_pct": 0.0,
+      "false_negative_rate_pct": 33.33
+    },
+    "exact_consistency_status_accuracy_pct": 75.0,
+    "predicted_status_distribution": {
+      "CONSISTENT": 15,
+      "NOT_PRESENT": 15,
+      "INCONSISTENT": 10
+    },
+    "misclassified_samples": [
+      "qr_consistent_07:NOT_PRESENT (expected CONSISTENT)",
+      "qr_consistent_11:NOT_PRESENT (expected CONSISTENT)",
+      "qr_consistent_12:NOT_PRESENT (expected CONSISTENT)",
+      "qr_consistent_13:NOT_PRESENT (expected CONSISTENT)",
+      "qr_consistent_15:NOT_PRESENT (expected CONSISTENT)",
+      "qr_tampered_01:CONSISTENT (expected INCONSISTENT)",
+      "qr_tampered_02:CONSISTENT (expected INCONSISTENT)",
+      "qr_tampered_03:CONSISTENT (expected INCONSISTENT)",
+      "qr_tampered_04:CONSISTENT (expected INCONSISTENT)",
+      "qr_tampered_05:CONSISTENT (expected INCONSISTENT)"
+    ],
+    "timing": {
+      "count": 40,
+      "total_ms": 1896.06,
+      "mean_ms": 47.402,
+      "median_ms": 37.788,
+      "p95_ms": 106.544,
+      "max_ms": 132.26
+    }
+  },
+  "phase4_after": {
+    "successfully_decoded_qr_codes": 30,
+    "total_qr_present_samples": 30,
+    "missed_qr_codes": 0,
+    "false_qr_detections": 0,
+    "missed_forged_or_tampered_samples": 0,
+    "total_tampered_samples": 15,
+    "qr_detection_metrics": {
+      "total": 40,
+      "positives": 30,
+      "negatives": 10,
+      "tp": 30,
+      "tn": 10,
+      "fp": 0,
+      "fn": 0,
+      "accuracy_pct": 100.0,
+      "precision_pct": 100.0,
+      "recall_pct": 100.0,
+      "f1_score_pct": 100.0,
+      "false_positive_rate_pct": 0.0,
+      "false_negative_rate_pct": 0.0
+    },
+    "tamper_mismatch_detection_metrics": {
+      "total": 40,
+      "positives": 15,
+      "negatives": 25,
+      "tp": 15,
+      "tn": 25,
+      "fp": 0,
+      "fn": 0,
+      "accuracy_pct": 100.0,
+      "precision_pct": 100.0,
+      "recall_pct": 100.0,
+      "f1_score_pct": 100.0,
+      "false_positive_rate_pct": 0.0,
+      "false_negative_rate_pct": 0.0
+    },
+    "exact_consistency_status_accuracy_pct": 100.0,
+    "predicted_status_distribution": {
+      "CONSISTENT": 15,
+      "INCONSISTENT": 15,
+      "NOT_PRESENT": 10
+    },
+    "misclassified_samples": [],
+    "timing": {
+      "count": 40,
+      "total_ms": 5230.1,
+      "mean_ms": 130.752,
+      "median_ms": 29.575,
+      "p95_ms": 405.179,
+      "max_ms": 422.199
+    }
+  }
+}

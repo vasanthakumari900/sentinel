@@ -88,6 +88,18 @@ export default function AnalyticsPage() {
                   { label: "REQUIRES REVIEW (60-79)", count: data.risk_distribution?.REQUIRES_REVIEW || 0, barColor: "bg-zinc-400" },
                   { label: "SUSPICIOUS (40-59)", count: data.risk_distribution?.SUSPICIOUS || 0, barColor: "bg-zinc-600" },
                   { label: "HIGH FRAUD RISK (0-39)", count: data.risk_distribution?.HIGH_FRAUD_RISK || 0, barColor: "bg-zinc-700 border border-zinc-500" },
+                  {
+                    label: "INCONCLUSIVE / PENDING",
+                    count: Math.max(
+                      data.risk_distribution?.INCONCLUSIVE || 0,
+                      data.total_cases -
+                        ((data.risk_distribution?.LOW_RISK || 0) +
+                          (data.risk_distribution?.REQUIRES_REVIEW || 0) +
+                          (data.risk_distribution?.SUSPICIOUS || 0) +
+                          (data.risk_distribution?.HIGH_FRAUD_RISK || 0))
+                    ),
+                    barColor: "bg-amber-400/70",
+                  },
                 ].map((item, idx) => {
                   const pct = Math.round((item.count / data.total_cases) * 100);
                   return (

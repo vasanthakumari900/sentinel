@@ -1,4 +1,5 @@
-from typing import Any, Dict, List
+import re
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class MRZService:
@@ -19,12 +20,25 @@ class MRZService:
             total += cls._char_to_val(ch) * cls.WEIGHTS[i % 3]
         return total % 10
 
+    @staticmethod
+    def _normalize_doc_number(value: Optional[str]) -> str:
+        """Normalizes document identifiers cleanly without substring matching or digit reconstruction."""
+        if value is None:
+            return ""
+        return re.sub(r"[\s<-]+", "", str(value)).upper()
+
     @classmethod
-    def find_and_parse_mrz(cls, full_text: str, ocr_fields: Dict[str, Any]) -> Dict[str, Any]:
-        """Locates and parses ICAO Doc 9303 MRZ lines (TD3 2x44, TD2 2x36, TD1 3x30)."""
+    def find_and_parse_mrz(cls, full_text: str, ocr_fields: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Locates and parses ICAO Doc 9303 MRZ lines (TD3 2x44, TD2 2x36, TD1 3x30).
+
+        Note: ICAO check-digit verification uses weighted modulo-10 arithmetic (7, 3, 1),
+        which validates syntactic/transcription integrity only and is non-cryptographic.
+        """
+        safe_ocr = ocr_fields if isinstance(ocr_fields, dict) else {}
         lines = [
             line.strip().replace(" ", "").upper()
-            for line in full_text.split("\n")
+            for line in (full_text or "").split("\n")
             if len(line.strip().replace(" ", "")) >= 28
         ]
 
@@ -34,9 +48,14 @@ class MRZService:
             return {
                 "mrz_detected": False,
                 "mrz_format": None,
+                "structure_valid": False,
                 "mrz_raw_lines": [],
                 "checksum_valid": None,
+                "ocr_consistency_status": "NOT_PRESENT",
+                "document_authenticity_verified": False,
+                "verification_scope": "CHECK_DIGIT_SYNTAX_ONLY_NON_CRYPTOGRAPHIC",
                 "parsed_fields": {},
+                "discrepancies_with_ocr": [],
                 "notes": "No MRZ lines conforming to ICAO Doc 9303 standards detected in document.",
             }
 
@@ -44,35 +63,43 @@ class MRZService:
         if len(mrz_lines) >= 3:
             t1, t2, t3 = mrz_lines[-3], mrz_lines[-2], mrz_lines[-1]
             if 28 <= len(t1) <= 32 and 28 <= len(t2) <= 32 and 28 <= len(t3) <= 32:
-                return cls._parse_td1(t1[:30].ljust(30, "<"), t2[:30].ljust(30, "<"), t3[:30].ljust(30, "<"), ocr_fields)
+                return cls._parse_td1(t1[:30].ljust(30, "<"), t2[:30].ljust(30, "<"), t3[:30].ljust(30, "<"), safe_ocr)
 
         l1, l2 = mrz_lines[-2], mrz_lines[-1]
         # TD3: 2 lines x 44 chars
         if len(l1) >= 42 and len(l2) >= 42:
-            return cls._parse_td3(l1[:44].ljust(44, "<"), l2[:44].ljust(44, "<"), ocr_fields)
+            return cls._parse_td3(l1[:44].ljust(44, "<"), l2[:44].ljust(44, "<"), safe_ocr)
 
         # TD2: 2 lines x 36 chars
         if 34 <= len(l1) <= 38 and 34 <= len(l2) <= 38:
-            return cls._parse_td2(l1[:36].ljust(36, "<"), l2[:36].ljust(36, "<"), ocr_fields)
+            return cls._parse_td2(l1[:36].ljust(36, "<"), l2[:36].ljust(36, "<"), safe_ocr)
 
         return {
             "mrz_detected": True,
             "mrz_format": "UNKNOWN_MRZ",
+            "structure_valid": False,
             "mrz_raw_lines": mrz_lines[:3],
             "checksum_valid": False,
+            "ocr_consistency_status": "INCONCLUSIVE",
+            "document_authenticity_verified": False,
+            "verification_scope": "CHECK_DIGIT_SYNTAX_ONLY_NON_CRYPTOGRAPHIC",
             "parsed_fields": {},
-            "notes": "Candidate MRZ detected but line formats deviated from standard TD1/TD2/TD3 specifications.",
+            "discrepancies_with_ocr": [],
+            "notes": "Candidate MRZ detected, but line formats deviated from standard TD1/TD2/TD3 specifications.",
         }
 
     @classmethod
-    def _reconcile_doc_num(cls, doc_num: str, ocr_fields: Dict[str, Any]) -> List[str]:
-        discrepancies: List[str] = []
-        if ocr_fields.get("document_number") and doc_num:
-            if doc_num not in str(ocr_fields.get("document_number")).upper():
-                discrepancies.append(
-                    f"Document number mismatch: MRZ has '{doc_num}' vs OCR '{ocr_fields.get('document_number')}'"
-                )
-        return discrepancies
+    def _reconcile_doc_num(cls, doc_num: str, ocr_fields: Dict[str, Any]) -> Tuple[List[str], str]:
+        """Performs strict normalized full document-number reconciliation against OCR fields."""
+        norm_mrz = cls._normalize_doc_number(doc_num)
+        norm_ocr = cls._normalize_doc_number(ocr_fields.get("document_number"))
+        if not norm_mrz or not norm_ocr:
+            return [], "INCONCLUSIVE"
+        if norm_mrz == norm_ocr:
+            return [], "CONSISTENT"
+        return [
+            "Document number contradiction between MRZ field and extracted OCR identifier."
+        ], "MISMATCH"
 
     @classmethod
     def _parse_td1(cls, line1: str, line2: str, line3: str, ocr_fields: Dict[str, Any]) -> Dict[str, Any]:
@@ -97,11 +124,16 @@ class MRZService:
             full_name = f"{given_names} {surname}".strip()
 
             all_valid = doc_valid and dob_valid and exp_valid
+            discrepancies, ocr_consistency_status = cls._reconcile_doc_num(doc_num, ocr_fields)
             return {
                 "mrz_detected": True,
                 "mrz_format": "ICAO_9303_TD1_ID",
+                "structure_valid": True,
                 "mrz_raw_lines": [line1, line2, line3],
                 "checksum_valid": all_valid,
+                "ocr_consistency_status": ocr_consistency_status,
+                "document_authenticity_verified": False,
+                "verification_scope": "CHECK_DIGIT_SYNTAX_ONLY_NON_CRYPTOGRAPHIC",
                 "checksum_details": {"doc_number_valid": doc_valid, "dob_valid": dob_valid, "expiry_valid": exp_valid},
                 "parsed_fields": {
                     "document_code": doc_code,
@@ -113,21 +145,27 @@ class MRZService:
                     "gender": "MALE" if gender == "M" else ("FEMALE" if gender == "F" else gender),
                     "expiry_raw": expiry,
                 },
-                "discrepancies_with_ocr": cls._reconcile_doc_num(doc_num, ocr_fields),
+                "discrepancies_with_ocr": discrepancies,
                 "notes": (
-                    "TD1 MRZ checksums cryptographically valid according to ICAO Doc 9303."
+                    "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
+                    "this syntactic check does not establish document authenticity or Passive Authentication."
                     if all_valid
-                    else "TD1 MRZ checksum mismatch detected."
+                    else "TD1 MRZ check-digit mismatch detected."
                 ),
             }
         except Exception as exc:
             return {
                 "mrz_detected": True,
                 "mrz_format": "ICAO_9303_TD1_ID",
+                "structure_valid": False,
                 "mrz_raw_lines": [line1, line2, line3],
                 "checksum_valid": False,
+                "ocr_consistency_status": "INCONCLUSIVE",
+                "document_authenticity_verified": False,
+                "verification_scope": "CHECK_DIGIT_SYNTAX_ONLY_NON_CRYPTOGRAPHIC",
                 "parsed_fields": {},
-                "notes": f"Error parsing TD1 MRZ structure: {exc}",
+                "discrepancies_with_ocr": [],
+                "notes": f"Error parsing TD1 MRZ structure: {type(exc).__name__}",
             }
 
     @classmethod
@@ -152,11 +190,16 @@ class MRZService:
             exp_valid = line2[27] == str(cls.compute_check_digit(expiry))
 
             all_valid = doc_valid and dob_valid and exp_valid
+            discrepancies, ocr_consistency_status = cls._reconcile_doc_num(doc_num, ocr_fields)
             return {
                 "mrz_detected": True,
                 "mrz_format": "ICAO_9303_TD2",
+                "structure_valid": True,
                 "mrz_raw_lines": [line1, line2],
                 "checksum_valid": all_valid,
+                "ocr_consistency_status": ocr_consistency_status,
+                "document_authenticity_verified": False,
+                "verification_scope": "CHECK_DIGIT_SYNTAX_ONLY_NON_CRYPTOGRAPHIC",
                 "checksum_details": {"doc_number_valid": doc_valid, "dob_valid": dob_valid, "expiry_valid": exp_valid},
                 "parsed_fields": {
                     "document_code": doc_code,
@@ -168,21 +211,27 @@ class MRZService:
                     "gender": "MALE" if gender == "M" else ("FEMALE" if gender == "F" else gender),
                     "expiry_raw": expiry,
                 },
-                "discrepancies_with_ocr": cls._reconcile_doc_num(doc_num, ocr_fields),
+                "discrepancies_with_ocr": discrepancies,
                 "notes": (
-                    "TD2 MRZ checksums cryptographically valid according to ICAO Doc 9303."
+                    "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
+                    "this syntactic check does not establish document authenticity or Passive Authentication."
                     if all_valid
-                    else "TD2 MRZ checksum mismatch detected."
+                    else "TD2 MRZ check-digit mismatch detected."
                 ),
             }
         except Exception as exc:
             return {
                 "mrz_detected": True,
                 "mrz_format": "ICAO_9303_TD2",
+                "structure_valid": False,
                 "mrz_raw_lines": [line1, line2],
                 "checksum_valid": False,
+                "ocr_consistency_status": "INCONCLUSIVE",
+                "document_authenticity_verified": False,
+                "verification_scope": "CHECK_DIGIT_SYNTAX_ONLY_NON_CRYPTOGRAPHIC",
                 "parsed_fields": {},
-                "notes": f"Error parsing TD2 MRZ structure: {exc}",
+                "discrepancies_with_ocr": [],
+                "notes": f"Error parsing TD2 MRZ structure: {type(exc).__name__}",
             }
 
     @classmethod
@@ -206,11 +255,16 @@ class MRZService:
             exp_valid = line2[27] == str(cls.compute_check_digit(expiry))
 
             all_valid = pass_valid and dob_valid and exp_valid
+            discrepancies, ocr_consistency_status = cls._reconcile_doc_num(passport_num, ocr_fields)
             return {
                 "mrz_detected": True,
                 "mrz_format": "ICAO_9303_TD3_PASSPORT",
+                "structure_valid": True,
                 "mrz_raw_lines": [line1, line2],
                 "checksum_valid": all_valid,
+                "ocr_consistency_status": ocr_consistency_status,
+                "document_authenticity_verified": False,
+                "verification_scope": "CHECK_DIGIT_SYNTAX_ONLY_NON_CRYPTOGRAPHIC",
                 "checksum_details": {
                     "passport_number_valid": pass_valid,
                     "dob_valid": dob_valid,
@@ -226,21 +280,27 @@ class MRZService:
                     "gender": "MALE" if gender == "M" else ("FEMALE" if gender == "F" else gender),
                     "expiry_raw": expiry,
                 },
-                "discrepancies_with_ocr": cls._reconcile_doc_num(passport_num, ocr_fields),
+                "discrepancies_with_ocr": discrepancies,
                 "notes": (
-                    "MRZ checksums cryptographically valid according to ICAO Doc 9303."
+                    "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
+                    "this syntactic check does not establish document authenticity or Passive Authentication."
                     if all_valid
-                    else "MRZ checksum mismatch detected; potential tampering with document number or dates."
+                    else "TD3 MRZ check-digit mismatch detected; potential tampering with document number or dates."
                 ),
             }
         except Exception as exc:
             return {
                 "mrz_detected": True,
                 "mrz_format": "ICAO_9303_TD3_PASSPORT",
+                "structure_valid": False,
                 "mrz_raw_lines": [line1, line2],
                 "checksum_valid": False,
+                "ocr_consistency_status": "INCONCLUSIVE",
+                "document_authenticity_verified": False,
+                "verification_scope": "CHECK_DIGIT_SYNTAX_ONLY_NON_CRYPTOGRAPHIC",
                 "parsed_fields": {},
-                "notes": f"Error parsing TD3 MRZ structure: {exc}",
+                "discrepancies_with_ocr": [],
+                "notes": f"Error parsing TD3 MRZ structure: {type(exc).__name__}",
             }
 
 
