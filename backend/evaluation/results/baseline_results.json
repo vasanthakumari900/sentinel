@@ -1,0 +1,515 @@
+{
+  "phase": "PHASE_3_CONTROLLED_BASELINE_EVALUATION",
+  "executed_at": "2026-12-11T15:21:57.892719+00:00",
+  "generator_seed": 42,
+  "manifest_path": "backend/evaluation/datasets/manifest.json",
+  "artifact_policy": {
+    "binary_files_committed": false,
+    "generated_datasets_root": "backend/evaluation/datasets",
+    "generated_binary_directories": [
+      "backend/evaluation/datasets/ocr_pdfs",
+      "backend/evaluation/datasets/qr_cards",
+      "backend/evaluation/datasets/ela_images",
+      "backend/evaluation/datasets/noise_images",
+      "backend/evaluation/datasets/copymove_images"
+    ],
+    "regeneration_command": "python backend/evaluation/run_baseline_evaluation.py",
+    "note": "Each file_path is a portable repository-relative POSIX path pointing to a locally generated synthetic artifact produced deterministically from generator_seed=42. Binary files under generated_binary_directories are excluded from Git tracking and regenerated locally when running evaluation."
+  },
+  "datasets_summary": {
+    "ocr_pdf": {
+      "total": 40
+    },
+    "qr_verification": {
+      "total": 40
+    },
+    "mrz_validation": {
+      "total": 60
+    },
+    "ela_forensics": {
+      "total": 50
+    },
+    "noise_forensics": {
+      "total": 40
+    },
+    "copy_move_forensics": {
+      "total": 40
+    },
+    "cross_document": {
+      "total": 40
+    },
+    "risk_engine": {
+      "total": 40
+    }
+  },
+  "modules": {
+    "ocr_pdf": {
+      "module": "OCR Native PDF Extraction & Structured Field Parsing",
+      "status": "EVALUATED",
+      "dataset_size": 40,
+      "subsets": {
+        "native_text_stream_pdfs": 36,
+        "raster_only_pdfs_without_text_layer": 4
+      },
+      "native_pdf_metrics": {
+        "mean_cer": 0.0,
+        "max_cer": 0.0,
+        "mean_wer": 0.0,
+        "max_wer": 0.0,
+        "stream_failure_count": 0,
+        "stream_failure_rate_pct": 0.0,
+        "engine_counts": {
+          "PYPDF_NATIVE_STREAM": 36
+        },
+        "valid_id_pattern_detection": {
+          "total": 36,
+          "positives": 24,
+          "negatives": 12,
+          "tp": 24,
+          "tn": 12,
+          "fp": 0,
+          "fn": 0,
+          "accuracy_pct": 100.0,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "f1_score_pct": 100.0,
+          "false_positive_rate_pct": 0.0,
+          "false_negative_rate_pct": 0.0
+        },
+        "valid_doc_field_exact_accuracy_pct": {
+          "document_number": 100.0,
+          "document_type_hint": 100.0,
+          "name": 100.0,
+          "dob": 100.0,
+          "gender": 100.0
+        },
+        "timing": {
+          "count": 36,
+          "total_ms": 227.66,
+          "mean_ms": 6.324,
+          "median_ms": 5.863,
+          "p95_ms": 8.522,
+          "max_ms": 21.295
+        }
+      },
+      "raster_pdf_fallback_check": {
+        "sample_count": 4,
+        "extracted_text_failures": 4,
+        "failure_rate_pct": 100.0,
+        "observed_engine_errors": [
+          "Tesseract: TesseractNotFoundError"
+        ],
+        "timing": {
+          "count": 4,
+          "total_ms": 388.15,
+          "mean_ms": 97.038,
+          "median_ms": 83.407,
+          "p95_ms": 158.961,
+          "max_ms": 158.961
+        }
+      }
+    },
+    "qr_verification": {
+      "module": "QR Decoding & Consistency Verification",
+      "status": "EVALUATED",
+      "dataset_size": 40,
+      "qr_detection_metrics": {
+        "total": 40,
+        "positives": 30,
+        "negatives": 10,
+        "tp": 25,
+        "tn": 10,
+        "fp": 0,
+        "fn": 5,
+        "accuracy_pct": 87.5,
+        "precision_pct": 100.0,
+        "recall_pct": 83.33,
+        "f1_score_pct": 90.91,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 16.67
+      },
+      "tamper_mismatch_detection_metrics": {
+        "total": 40,
+        "positives": 15,
+        "negatives": 25,
+        "tp": 10,
+        "tn": 25,
+        "fp": 0,
+        "fn": 5,
+        "accuracy_pct": 87.5,
+        "precision_pct": 100.0,
+        "recall_pct": 66.67,
+        "f1_score_pct": 80.0,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 33.33
+      },
+      "exact_consistency_status_accuracy_pct": 75.0,
+      "predicted_status_distribution": {
+        "CONSISTENT": 15,
+        "NOT_PRESENT": 15,
+        "INCONSISTENT": 10
+      },
+      "misclassified_samples": [
+        "qr_consistent_07:NOT_PRESENT (expected CONSISTENT)",
+        "qr_consistent_11:NOT_PRESENT (expected CONSISTENT)",
+        "qr_consistent_12:NOT_PRESENT (expected CONSISTENT)",
+        "qr_consistent_13:NOT_PRESENT (expected CONSISTENT)",
+        "qr_consistent_15:NOT_PRESENT (expected CONSISTENT)",
+        "qr_tampered_01:CONSISTENT (expected INCONSISTENT)",
+        "qr_tampered_02:CONSISTENT (expected INCONSISTENT)",
+        "qr_tampered_03:CONSISTENT (expected INCONSISTENT)",
+        "qr_tampered_04:CONSISTENT (expected INCONSISTENT)",
+        "qr_tampered_05:CONSISTENT (expected INCONSISTENT)"
+      ],
+      "timing": {
+        "count": 40,
+        "total_ms": 1896.06,
+        "mean_ms": 47.402,
+        "median_ms": 37.788,
+        "p95_ms": 106.544,
+        "max_ms": 132.26
+      }
+    },
+    "mrz_validation": {
+      "module": "ICAO MRZ (TD1 / TD2 / TD3) Parsing & Checksum Validation",
+      "status": "EVALUATED",
+      "dataset_size": 60,
+      "overall_tamper_detection_metrics": {
+        "total": 60,
+        "positives": 30,
+        "negatives": 30,
+        "tp": 30,
+        "tn": 30,
+        "fp": 0,
+        "fn": 0,
+        "accuracy_pct": 100.0,
+        "precision_pct": 100.0,
+        "recall_pct": 100.0,
+        "f1_score_pct": 100.0,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 0.0
+      },
+      "per_format_tamper_metrics": {
+        "TD1": {
+          "total": 20,
+          "positives": 10,
+          "negatives": 10,
+          "tp": 10,
+          "tn": 10,
+          "fp": 0,
+          "fn": 0,
+          "accuracy_pct": 100.0,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "f1_score_pct": 100.0,
+          "false_positive_rate_pct": 0.0,
+          "false_negative_rate_pct": 0.0
+        },
+        "TD2": {
+          "total": 20,
+          "positives": 10,
+          "negatives": 10,
+          "tp": 10,
+          "tn": 10,
+          "fp": 0,
+          "fn": 0,
+          "accuracy_pct": 100.0,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "f1_score_pct": 100.0,
+          "false_positive_rate_pct": 0.0,
+          "false_negative_rate_pct": 0.0
+        },
+        "TD3": {
+          "total": 20,
+          "positives": 10,
+          "negatives": 10,
+          "tp": 10,
+          "tn": 10,
+          "fp": 0,
+          "fn": 0,
+          "accuracy_pct": 100.0,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "f1_score_pct": 100.0,
+          "false_positive_rate_pct": 0.0,
+          "false_negative_rate_pct": 0.0
+        }
+      },
+      "format_classification_accuracy_pct": 100.0,
+      "parsed_name_accuracy_pct": 100.0,
+      "parsed_doc_number_accuracy_pct": 100.0,
+      "timing": {
+        "count": 60,
+        "total_ms": 0.93,
+        "mean_ms": 0.015,
+        "median_ms": 0.014,
+        "p95_ms": 0.023,
+        "max_ms": 0.042
+      }
+    },
+    "ela_forensics": {
+      "module": "ELA Image Manipulation Detection",
+      "status": "EVALUATED",
+      "dataset_size": 50,
+      "metrics_any_anomaly_flag": {
+        "total": 50,
+        "positives": 25,
+        "negatives": 25,
+        "tp": 25,
+        "tn": 25,
+        "fp": 0,
+        "fn": 0,
+        "accuracy_pct": 100.0,
+        "precision_pct": 100.0,
+        "recall_pct": 100.0,
+        "f1_score_pct": 100.0,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 0.0
+      },
+      "metrics_strict_anomalous_only": {
+        "total": 50,
+        "positives": 25,
+        "negatives": 25,
+        "tp": 25,
+        "tn": 25,
+        "fp": 0,
+        "fn": 0,
+        "accuracy_pct": 100.0,
+        "precision_pct": 100.0,
+        "recall_pct": 100.0,
+        "f1_score_pct": 100.0,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 0.0
+      },
+      "status_distribution": {
+        "NORMAL_AUTHENTIC": 25,
+        "ANOMALOUS_TAMPERING_INDICATOR": 25
+      },
+      "mean_ela_score_authentic": 0.56,
+      "mean_ela_score_manipulated": 2.466,
+      "timing": {
+        "count": 50,
+        "total_ms": 1430.57,
+        "mean_ms": 28.611,
+        "median_ms": 27.03,
+        "p95_ms": 41.397,
+        "max_ms": 47.09
+      }
+    },
+    "noise_forensics": {
+      "module": "Noise Inconsistency Detection",
+      "status": "EVALUATED",
+      "dataset_size": 40,
+      "metrics_moderate_or_high_flag": {
+        "total": 40,
+        "positives": 20,
+        "negatives": 20,
+        "tp": 0,
+        "tn": 20,
+        "fp": 0,
+        "fn": 20,
+        "accuracy_pct": 50.0,
+        "precision_pct": null,
+        "recall_pct": 0.0,
+        "f1_score_pct": null,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 100.0
+      },
+      "metrics_high_inconsistency_only": {
+        "total": 40,
+        "positives": 20,
+        "negatives": 20,
+        "tp": 0,
+        "tn": 20,
+        "fp": 0,
+        "fn": 20,
+        "accuracy_pct": 50.0,
+        "precision_pct": null,
+        "recall_pct": 0.0,
+        "f1_score_pct": null,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 100.0
+      },
+      "status_distribution": {
+        "UNIFORM_NOISE_FLOOR": 40
+      },
+      "mean_noise_variance_authentic": 0.064,
+      "mean_noise_variance_manipulated": 4.28,
+      "timing": {
+        "count": 40,
+        "total_ms": 260.05,
+        "mean_ms": 6.501,
+        "median_ms": 7.05,
+        "p95_ms": 9.059,
+        "max_ms": 10.495
+      }
+    },
+    "copy_move_forensics": {
+      "module": "ORB Copy-Move Forgery Detection",
+      "status": "EVALUATED",
+      "dataset_size": 40,
+      "detection_metrics": {
+        "total": 40,
+        "positives": 20,
+        "negatives": 20,
+        "tp": 20,
+        "tn": 0,
+        "fp": 20,
+        "fn": 0,
+        "accuracy_pct": 50.0,
+        "precision_pct": 50.0,
+        "recall_pct": 100.0,
+        "f1_score_pct": 66.67,
+        "false_positive_rate_pct": 100.0,
+        "false_negative_rate_pct": 0.0
+      },
+      "error_count": 0,
+      "mean_clones_authentic": 110.85,
+      "mean_clones_cloned": 113.85,
+      "timing": {
+        "count": 40,
+        "total_ms": 590.62,
+        "mean_ms": 14.766,
+        "median_ms": 9.742,
+        "p95_ms": 14.339,
+        "max_ms": 192.666
+      }
+    },
+    "cross_document": {
+      "module": "Cross-Document Identity Reconciliation",
+      "status": "EVALUATED",
+      "dataset_size": 40,
+      "contradiction_detection_metrics": {
+        "total": 40,
+        "positives": 20,
+        "negatives": 20,
+        "tp": 20,
+        "tn": 16,
+        "fp": 4,
+        "fn": 0,
+        "accuracy_pct": 90.0,
+        "precision_pct": 83.33,
+        "recall_pct": 100.0,
+        "f1_score_pct": 90.91,
+        "false_positive_rate_pct": 20.0,
+        "false_negative_rate_pct": 0.0
+      },
+      "predicted_status_distribution": {
+        "CONSISTENT_MATCH": 10,
+        "MISMATCH_DETECTED": 24,
+        "PARTIALLY_CONSISTENT": 6
+      },
+      "false_positive_samples": [
+        "xdoc_initial_variant_01",
+        "xdoc_initial_variant_02",
+        "xdoc_initial_variant_05",
+        "xdoc_initial_variant_10"
+      ],
+      "timing": {
+        "count": 40,
+        "total_ms": 3.27,
+        "mean_ms": 0.082,
+        "median_ms": 0.042,
+        "p95_ms": 0.19,
+        "max_ms": 0.232
+      }
+    },
+    "risk_engine": {
+      "module": "Identity Trust Score / Risk Aggregation Engine",
+      "status": "EVALUATED",
+      "dataset_size": 40,
+      "metrics_suspicious_or_high_cutoff_lt60": {
+        "total": 40,
+        "positives": 20,
+        "negatives": 20,
+        "tp": 10,
+        "tn": 20,
+        "fp": 0,
+        "fn": 10,
+        "accuracy_pct": 75.0,
+        "precision_pct": 100.0,
+        "recall_pct": 50.0,
+        "f1_score_pct": 66.67,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 50.0
+      },
+      "metrics_any_review_alert_lt80": {
+        "total": 40,
+        "positives": 20,
+        "negatives": 20,
+        "tp": 14,
+        "tn": 20,
+        "fp": 0,
+        "fn": 6,
+        "accuracy_pct": 85.0,
+        "precision_pct": 100.0,
+        "recall_pct": 70.0,
+        "f1_score_pct": 82.35,
+        "false_positive_rate_pct": 0.0,
+        "false_negative_rate_pct": 30.0
+      },
+      "risk_level_distribution": {
+        "LOW_RISK": 26,
+        "HIGH_FRAUD_RISK": 10,
+        "REQUIRES_REVIEW": 4
+      },
+      "score_summary": {
+        "clean_mean": 93.2,
+        "clean_min": 88.1,
+        "multi_pillar_fraud_mean": 20.0,
+        "multi_pillar_fraud_max": 20.0,
+        "single_pillar_stress_mean": 79.28,
+        "single_pillar_stress_range": [
+          66.2,
+          86.5
+        ],
+        "single_pillar_stress_examples": {
+          "risk_stress_1_01_tampered_ela_clones_clean_biometric": "66.2 (REQUIRES_REVIEW)",
+          "risk_stress_1_02_qr_inconsistent_clean_pixels": "83.0 (LOW_RISK)",
+          "risk_stress_1_03_mrz_forged_clean_pixels": "79.2 (REQUIRES_REVIEW)",
+          "risk_stress_1_04_biometric_mismatch_only": "81.5 (LOW_RISK)",
+          "risk_stress_1_05_cross_doc_mismatch_only": "86.5 (LOW_RISK)"
+        }
+      },
+      "timing": {
+        "count": 40,
+        "total_ms": 1.12,
+        "mean_ms": 0.028,
+        "median_ms": 0.025,
+        "p95_ms": 0.041,
+        "max_ms": 0.061
+      }
+    }
+  },
+  "blocked_modules": [
+    {
+      "module": "Face Detection & Comparison",
+      "status": "BLOCKED",
+      "runtime_components": {
+        "opencv_haar_cascades_available": false,
+        "cascade_count": 0
+      },
+      "reason": "No properly licensed synthetic or open-benchmark paired portrait dataset (genuine same-identity document+selfie pairs vs impostor pairs) is present in the repository. Per Phase 3 rules, synthetic geometric shapes cannot substitute for biometric face evaluation.",
+      "required_for_future_evaluation": [
+        "Licensed genuine + impostor face portrait pair dataset (e.g., LFW-compliant research split or licensed synthetic identity pairs with pose/illumination variations).",
+        "No-face negative document card subset to measure Haar detection false-positive / false-negative rates.",
+        "Labeled pair manifest supporting FAR, FRR, EER, TAR@FAR, Precision, Recall, and F1."
+      ]
+    },
+    {
+      "module": "Synthetic Media / Deepfake Analysis",
+      "status": "BLOCKED",
+      "runtime_components": {
+        "fft_analyzer_active": true,
+        "onnx_model_path": "backend/models/deepfake_detector.onnx",
+        "has_onnx_model": false
+      },
+      "reason": "No properly licensed dataset of real camera/document faces vs GAN/diffusion-generated synthetic faces is present in the repository, and optional ONNX weights (deepfake_detector.onnx) are absent and not wired into inference.",
+      "required_for_future_evaluation": [
+        "Licensed balanced dataset of real portraits and synthetic portraits across multiple GAN and diffusion generators plus JPEG recompression.",
+        "Optional ONNX deepfake classifier weights if neural evaluation beyond heuristic 2D FFT is intended."
+      ]
+    }
+  ]
+}

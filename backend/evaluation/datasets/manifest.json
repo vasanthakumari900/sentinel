@@ -1,0 +1,5494 @@
+{
+  "generator_seed": 42,
+  "artifact_policy": {
+    "binary_files_committed": false,
+    "generated_datasets_root": "backend/evaluation/datasets",
+    "generated_binary_directories": [
+      "backend/evaluation/datasets/ocr_pdfs",
+      "backend/evaluation/datasets/qr_cards",
+      "backend/evaluation/datasets/ela_images",
+      "backend/evaluation/datasets/noise_images",
+      "backend/evaluation/datasets/copymove_images"
+    ],
+    "regeneration_command": "python backend/evaluation/run_baseline_evaluation.py",
+    "note": "Each file_path is a portable repository-relative POSIX path pointing to a locally generated synthetic artifact produced deterministically from generator_seed=42. Binary files under generated_binary_directories are excluded from Git tracking and regenerated locally when running evaluation."
+  },
+  "datasets": {
+    "ocr_pdf": {
+      "dataset": "ocr_pdf",
+      "generated_binary_directory": "backend/evaluation/datasets/ocr_pdfs",
+      "binary_files_committed": false,
+      "total": 40,
+      "records": [
+        {
+          "sample_id": "ocr_valid_pan_01",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_pan_01.pdf",
+          "category": "valid_pan",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "GOVERNMENT OF INDIA\nINCOME TAX DEPARTMENT\nPERMANENT ACCOUNT NUMBER\nSYNPT0001A\nName: SYNTHETIC APPLICANT A\nDOB: 11/01/1991\nGender: MALE",
+          "expected_document_number": "SYNPT0001A",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "SYNTHETIC APPLICANT A",
+          "expected_dob": "11/01/1991",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_pan_02",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_pan_02.pdf",
+          "category": "valid_pan",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "GOVERNMENT OF INDIA\nINCOME TAX DEPARTMENT\nPERMANENT ACCOUNT NUMBER\nSYNPT0002B\nName: SYNTHETIC APPLICANT B\nDOB: 12/02/1992\nGender: FEMALE",
+          "expected_document_number": "SYNPT0002B",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "SYNTHETIC APPLICANT B",
+          "expected_dob": "12/02/1992",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_pan_03",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_pan_03.pdf",
+          "category": "valid_pan",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "GOVERNMENT OF INDIA\nINCOME TAX DEPARTMENT\nPERMANENT ACCOUNT NUMBER\nSYNPT0003C\nName: SYNTHETIC APPLICANT C\nDOB: 13/03/1993\nGender: MALE",
+          "expected_document_number": "SYNPT0003C",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "SYNTHETIC APPLICANT C",
+          "expected_dob": "13/03/1993",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_pan_04",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_pan_04.pdf",
+          "category": "valid_pan",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "GOVERNMENT OF INDIA\nINCOME TAX DEPARTMENT\nPERMANENT ACCOUNT NUMBER\nSYNPT0004D\nName: SYNTHETIC APPLICANT D\nDOB: 14/04/1994\nGender: FEMALE",
+          "expected_document_number": "SYNPT0004D",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "SYNTHETIC APPLICANT D",
+          "expected_dob": "14/04/1994",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_pan_05",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_pan_05.pdf",
+          "category": "valid_pan",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "GOVERNMENT OF INDIA\nINCOME TAX DEPARTMENT\nPERMANENT ACCOUNT NUMBER\nSYNPT0005E\nName: SYNTHETIC APPLICANT E\nDOB: 15/05/1995\nGender: MALE",
+          "expected_document_number": "SYNPT0005E",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "SYNTHETIC APPLICANT E",
+          "expected_dob": "15/05/1995",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_pan_06",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_pan_06.pdf",
+          "category": "valid_pan",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "GOVERNMENT OF INDIA\nINCOME TAX DEPARTMENT\nPERMANENT ACCOUNT NUMBER\nSYNPT0006F\nName: SYNTHETIC APPLICANT F\nDOB: 16/06/1996\nGender: FEMALE",
+          "expected_document_number": "SYNPT0006F",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "SYNTHETIC APPLICANT F",
+          "expected_dob": "16/06/1996",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_pan_07",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_pan_07.pdf",
+          "category": "valid_pan",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "GOVERNMENT OF INDIA\nINCOME TAX DEPARTMENT\nPERMANENT ACCOUNT NUMBER\nSYNPT0007G\nName: SYNTHETIC APPLICANT G\nDOB: 17/07/1997\nGender: MALE",
+          "expected_document_number": "SYNPT0007G",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "SYNTHETIC APPLICANT G",
+          "expected_dob": "17/07/1997",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_pan_08",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_pan_08.pdf",
+          "category": "valid_pan",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "GOVERNMENT OF INDIA\nINCOME TAX DEPARTMENT\nPERMANENT ACCOUNT NUMBER\nSYNPT0008H\nName: SYNTHETIC APPLICANT H\nDOB: 18/08/1998\nGender: FEMALE",
+          "expected_document_number": "SYNPT0008H",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "SYNTHETIC APPLICANT H",
+          "expected_dob": "18/08/1998",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_aadhaar_01",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_aadhaar_01.pdf",
+          "category": "valid_aadhaar",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "UNIQUE IDENTIFICATION AUTHORITY DEMO\nSYNTHETIC AADHAAR FORMAT TEST\n9000 0000 0001\nName: TEST SUBJECT I\nDOB: 13/02/1981\nGender: MALE",
+          "expected_document_number": "9000 0000 0001",
+          "expected_document_type_hint": "NATIONAL_ID_AADHAAR",
+          "expected_name": "TEST SUBJECT I",
+          "expected_dob": "13/02/1981",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_aadhaar_02",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_aadhaar_02.pdf",
+          "category": "valid_aadhaar",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "UNIQUE IDENTIFICATION AUTHORITY DEMO\nSYNTHETIC AADHAAR FORMAT TEST\n9000 0000 0002\nName: TEST SUBJECT J\nDOB: 14/03/1982\nGender: FEMALE",
+          "expected_document_number": "9000 0000 0002",
+          "expected_document_type_hint": "NATIONAL_ID_AADHAAR",
+          "expected_name": "TEST SUBJECT J",
+          "expected_dob": "14/03/1982",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_aadhaar_03",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_aadhaar_03.pdf",
+          "category": "valid_aadhaar",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "UNIQUE IDENTIFICATION AUTHORITY DEMO\nSYNTHETIC AADHAAR FORMAT TEST\n9000 0000 0003\nName: TEST SUBJECT K\nDOB: 15/04/1983\nGender: MALE",
+          "expected_document_number": "9000 0000 0003",
+          "expected_document_type_hint": "NATIONAL_ID_AADHAAR",
+          "expected_name": "TEST SUBJECT K",
+          "expected_dob": "15/04/1983",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_aadhaar_04",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_aadhaar_04.pdf",
+          "category": "valid_aadhaar",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "UNIQUE IDENTIFICATION AUTHORITY DEMO\nSYNTHETIC AADHAAR FORMAT TEST\n9000 0000 0004\nName: TEST SUBJECT L\nDOB: 16/05/1984\nGender: FEMALE",
+          "expected_document_number": "9000 0000 0004",
+          "expected_document_type_hint": "NATIONAL_ID_AADHAAR",
+          "expected_name": "TEST SUBJECT L",
+          "expected_dob": "16/05/1984",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_aadhaar_05",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_aadhaar_05.pdf",
+          "category": "valid_aadhaar",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "UNIQUE IDENTIFICATION AUTHORITY DEMO\nSYNTHETIC AADHAAR FORMAT TEST\n9000 0000 0005\nName: TEST SUBJECT M\nDOB: 17/06/1985\nGender: MALE",
+          "expected_document_number": "9000 0000 0005",
+          "expected_document_type_hint": "NATIONAL_ID_AADHAAR",
+          "expected_name": "TEST SUBJECT M",
+          "expected_dob": "17/06/1985",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_aadhaar_06",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_aadhaar_06.pdf",
+          "category": "valid_aadhaar",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "UNIQUE IDENTIFICATION AUTHORITY DEMO\nSYNTHETIC AADHAAR FORMAT TEST\n9000 0000 0006\nName: TEST SUBJECT N\nDOB: 18/07/1986\nGender: FEMALE",
+          "expected_document_number": "9000 0000 0006",
+          "expected_document_type_hint": "NATIONAL_ID_AADHAAR",
+          "expected_name": "TEST SUBJECT N",
+          "expected_dob": "18/07/1986",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_aadhaar_07",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_aadhaar_07.pdf",
+          "category": "valid_aadhaar",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "UNIQUE IDENTIFICATION AUTHORITY DEMO\nSYNTHETIC AADHAAR FORMAT TEST\n9000 0000 0007\nName: TEST SUBJECT O\nDOB: 19/08/1987\nGender: MALE",
+          "expected_document_number": "9000 0000 0007",
+          "expected_document_type_hint": "NATIONAL_ID_AADHAAR",
+          "expected_name": "TEST SUBJECT O",
+          "expected_dob": "19/08/1987",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_aadhaar_08",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_aadhaar_08.pdf",
+          "category": "valid_aadhaar",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "UNIQUE IDENTIFICATION AUTHORITY DEMO\nSYNTHETIC AADHAAR FORMAT TEST\n9000 0000 0008\nName: TEST SUBJECT P\nDOB: 20/09/1988\nGender: FEMALE",
+          "expected_document_number": "9000 0000 0008",
+          "expected_document_type_hint": "NATIONAL_ID_AADHAAR",
+          "expected_name": "TEST SUBJECT P",
+          "expected_dob": "20/09/1988",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_passport_01",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_passport_01.pdf",
+          "category": "valid_passport",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "REPUBLIC OF UTOPIA PASSPORT\nPassport No: T1000001\nName: SAMPLE PASSENGER Q\nDOB: 01/11/1991\nGender: FEMALE",
+          "expected_document_number": "T1000001",
+          "expected_document_type_hint": "PASSPORT",
+          "expected_name": "SAMPLE PASSENGER Q",
+          "expected_dob": "01/11/1991",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_passport_02",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_passport_02.pdf",
+          "category": "valid_passport",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "REPUBLIC OF UTOPIA PASSPORT\nPassport No: T1000002\nName: SAMPLE PASSENGER R\nDOB: 02/11/1992\nGender: MALE",
+          "expected_document_number": "T1000002",
+          "expected_document_type_hint": "PASSPORT",
+          "expected_name": "SAMPLE PASSENGER R",
+          "expected_dob": "02/11/1992",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_passport_03",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_passport_03.pdf",
+          "category": "valid_passport",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "REPUBLIC OF UTOPIA PASSPORT\nPassport No: T1000003\nName: SAMPLE PASSENGER S\nDOB: 03/11/1993\nGender: FEMALE",
+          "expected_document_number": "T1000003",
+          "expected_document_type_hint": "PASSPORT",
+          "expected_name": "SAMPLE PASSENGER S",
+          "expected_dob": "03/11/1993",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_passport_04",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_passport_04.pdf",
+          "category": "valid_passport",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "REPUBLIC OF UTOPIA PASSPORT\nPassport No: T1000004\nName: SAMPLE PASSENGER T\nDOB: 04/11/1994\nGender: MALE",
+          "expected_document_number": "T1000004",
+          "expected_document_type_hint": "PASSPORT",
+          "expected_name": "SAMPLE PASSENGER T",
+          "expected_dob": "04/11/1994",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_passport_05",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_passport_05.pdf",
+          "category": "valid_passport",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "REPUBLIC OF UTOPIA PASSPORT\nPassport No: T1000005\nName: SAMPLE PASSENGER U\nDOB: 05/11/1995\nGender: FEMALE",
+          "expected_document_number": "T1000005",
+          "expected_document_type_hint": "PASSPORT",
+          "expected_name": "SAMPLE PASSENGER U",
+          "expected_dob": "05/11/1995",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_passport_06",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_passport_06.pdf",
+          "category": "valid_passport",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "REPUBLIC OF UTOPIA PASSPORT\nPassport No: T1000006\nName: SAMPLE PASSENGER V\nDOB: 06/11/1996\nGender: MALE",
+          "expected_document_number": "T1000006",
+          "expected_document_type_hint": "PASSPORT",
+          "expected_name": "SAMPLE PASSENGER V",
+          "expected_dob": "06/11/1996",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_valid_passport_07",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_passport_07.pdf",
+          "category": "valid_passport",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "REPUBLIC OF UTOPIA PASSPORT\nPassport No: T1000007\nName: SAMPLE PASSENGER W\nDOB: 07/11/1997\nGender: FEMALE",
+          "expected_document_number": "T1000007",
+          "expected_document_type_hint": "PASSPORT",
+          "expected_name": "SAMPLE PASSENGER W",
+          "expected_dob": "07/11/1997",
+          "expected_gender": "FEMALE"
+        },
+        {
+          "sample_id": "ocr_valid_passport_08",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/valid_passport_08.pdf",
+          "category": "valid_passport",
+          "has_text_stream": true,
+          "has_valid_id": true,
+          "expected_transcript": "REPUBLIC OF UTOPIA PASSPORT\nPassport No: T1000008\nName: SAMPLE PASSENGER X\nDOB: 08/11/1998\nGender: MALE",
+          "expected_document_number": "T1000008",
+          "expected_document_type_hint": "PASSPORT",
+          "expected_name": "SAMPLE PASSENGER X",
+          "expected_dob": "08/11/1998",
+          "expected_gender": "MALE"
+        },
+        {
+          "sample_id": "ocr_invalid_01_bad_id_format",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_01.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "SYNTHETIC TEST DOCUMENT\nID NO: BAD-99-XYZ\nName: SAMPLE ONE\nDOB: 01/01/1990",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_02_short_pan",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_02.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "INCOME TAX SAMPLE\nPAN: ABCD123F\nName: SAMPLE TWO\nDOB: 02/02/1991",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_03_numeric_prefix_passport",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_03.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "PASSPORT DEMO\nNO: 12345678\nName: SAMPLE THREE\nDOB: 03/03/1992",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_04_letters_in_aadhaar",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_04.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "UID DEMO\nNO: 9000 ABCD 0001\nName: SAMPLE FOUR\nDOB: 04/04/1993",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_05_missing_id_and_dob",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_05.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "SYNTHETIC RECORD\nApplicant Reference File\nStatus Active",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_06_iso_dob_only",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_06.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "IDENTITY RECORD\nName: SAMPLE SIX\nDOB: 1994-07-21\nREF: NOID",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_07_fathers_name_only",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_07.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "SYNTHETIC RECORD\nFATHER'S NAME: GUARDIAN ALPHA\nREF: NONAME",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_08_broken_spacing_id",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_08.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "SYNTHETIC ID\n9000-0000-0099\nName: SAMPLE EIGHT",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_09_bad_prefix_pan",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_09.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "tax notice\npan: 12AB34567C\nname: sample nine\ndob: 05/05/1995",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_10_oversized_digits",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_10.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "SYNTHETIC REF\nSERIAL: 9999999999999999\nName: SAMPLE TEN",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_11_empty_text_only_header",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_11.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "TEST HEADER ONLY",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_invalid_12_punctuation_corrupted_id",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/invalid_fields_12.pdf",
+          "category": "invalid_fields",
+          "has_text_stream": true,
+          "has_valid_id": false,
+          "expected_transcript": "DOCUMENT\nID: SYN*1234#Z\nName: SAMPLE TWELVE",
+          "expected_document_number": null,
+          "expected_document_type_hint": null,
+          "expected_name": null,
+          "expected_dob": null,
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_raster_pdf_01",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/raster_only_01.pdf",
+          "category": "raster_only_pdf",
+          "has_text_stream": false,
+          "has_valid_id": true,
+          "expected_transcript": "SYNTHETIC RASTER PDF\nPAN: SYNR0001K\nNAME: RASTER USER 1\nDOB: 01/06/1994",
+          "expected_document_number": "SYNR0001K",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "RASTER USER 1",
+          "expected_dob": "01/06/1994",
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_raster_pdf_02",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/raster_only_02.pdf",
+          "category": "raster_only_pdf",
+          "has_text_stream": false,
+          "has_valid_id": true,
+          "expected_transcript": "SYNTHETIC RASTER PDF\nPAN: SYNR0002K\nNAME: RASTER USER 2\nDOB: 02/06/1994",
+          "expected_document_number": "SYNR0002K",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "RASTER USER 2",
+          "expected_dob": "02/06/1994",
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_raster_pdf_03",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/raster_only_03.pdf",
+          "category": "raster_only_pdf",
+          "has_text_stream": false,
+          "has_valid_id": true,
+          "expected_transcript": "SYNTHETIC RASTER PDF\nPAN: SYNR0003K\nNAME: RASTER USER 3\nDOB: 03/06/1994",
+          "expected_document_number": "SYNR0003K",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "RASTER USER 3",
+          "expected_dob": "03/06/1994",
+          "expected_gender": null
+        },
+        {
+          "sample_id": "ocr_raster_pdf_04",
+          "file_path": "backend/evaluation/datasets/ocr_pdfs/raster_only_04.pdf",
+          "category": "raster_only_pdf",
+          "has_text_stream": false,
+          "has_valid_id": true,
+          "expected_transcript": "SYNTHETIC RASTER PDF\nPAN: SYNR0004K\nNAME: RASTER USER 4\nDOB: 04/06/1994",
+          "expected_document_number": "SYNR0004K",
+          "expected_document_type_hint": "TAX_IDENTITY_PAN",
+          "expected_name": "RASTER USER 4",
+          "expected_dob": "04/06/1994",
+          "expected_gender": null
+        }
+      ]
+    },
+    "qr_verification": {
+      "dataset": "qr_verification",
+      "generated_binary_directory": "backend/evaluation/datasets/qr_cards",
+      "binary_files_committed": false,
+      "total": 40,
+      "records": [
+        {
+          "sample_id": "qr_consistent_01",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_01.png",
+          "category": "consistent_plain_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0001A",
+            "name": "SYNTH USER A",
+            "dob": "11/05/1991"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_02",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_02.png",
+          "category": "consistent_plain_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0002A",
+            "name": "SYNTH USER B",
+            "dob": "12/05/1992"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_03",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_03.png",
+          "category": "consistent_plain_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0003A",
+            "name": "SYNTH USER C",
+            "dob": "13/05/1993"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_04",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_04.png",
+          "category": "consistent_plain_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0004A",
+            "name": "SYNTH USER D",
+            "dob": "14/05/1994"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_05",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_05.png",
+          "category": "consistent_plain_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0005A",
+            "name": "SYNTH USER E",
+            "dob": "15/05/1995"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_06",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_06.png",
+          "category": "consistent_xml_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000106",
+            "name": "SYNTH USER F",
+            "dob": "16/05/1996"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_07",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_07.png",
+          "category": "consistent_xml_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000107",
+            "name": "SYNTH USER G",
+            "dob": "17/05/1997"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_08",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_08.png",
+          "category": "consistent_xml_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000108",
+            "name": "SYNTH USER H",
+            "dob": "18/05/1998"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_09",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_09.png",
+          "category": "consistent_xml_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000109",
+            "name": "SYNTH USER I",
+            "dob": "19/05/1999"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_10",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_10.png",
+          "category": "consistent_xml_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000110",
+            "name": "SYNTH USER J",
+            "dob": "20/05/1990"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_11",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_11.jpg",
+          "category": "consistent_compressed_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000211",
+            "name": "SYNTH USER K",
+            "dob": "21/05/1991"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_12",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_12.jpg",
+          "category": "consistent_compressed_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000212",
+            "name": "SYNTH USER L",
+            "dob": "22/05/1992"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_13",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_13.jpg",
+          "category": "consistent_compressed_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000213",
+            "name": "SYNTH USER M",
+            "dob": "23/05/1993"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_14",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_14.jpg",
+          "category": "consistent_compressed_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000214",
+            "name": "SYNTH USER N",
+            "dob": "24/05/1994"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_consistent_15",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_consistent_15.jpg",
+          "category": "consistent_compressed_qr",
+          "has_qr": true,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "900000000215",
+            "name": "SYNTH USER O",
+            "dob": "25/05/1995"
+          },
+          "expected_consistency_status": "CONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_01",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_01.png",
+          "category": "tampered_id_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000301",
+            "name": "VALID HOLDER A",
+            "dob": "11/08/1991"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_02",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_02.png",
+          "category": "tampered_id_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000302",
+            "name": "VALID HOLDER B",
+            "dob": "12/08/1992"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_03",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_03.png",
+          "category": "tampered_id_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000303",
+            "name": "VALID HOLDER C",
+            "dob": "13/08/1993"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_04",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_04.png",
+          "category": "tampered_id_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000304",
+            "name": "VALID HOLDER D",
+            "dob": "14/08/1994"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_05",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_05.png",
+          "category": "tampered_id_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000305",
+            "name": "VALID HOLDER E",
+            "dob": "15/08/1995"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_06",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_06.png",
+          "category": "tampered_name_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000306",
+            "name": "VALID HOLDER F",
+            "dob": "16/08/1996"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_07",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_07.png",
+          "category": "tampered_name_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000307",
+            "name": "VALID HOLDER G",
+            "dob": "17/08/1997"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_08",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_08.png",
+          "category": "tampered_name_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000308",
+            "name": "VALID HOLDER H",
+            "dob": "18/08/1998"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_09",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_09.png",
+          "category": "tampered_name_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000309",
+            "name": "VALID HOLDER I",
+            "dob": "19/08/1999"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_10",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_10.png",
+          "category": "tampered_name_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000310",
+            "name": "VALID HOLDER J",
+            "dob": "20/08/1990"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_11",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_11.png",
+          "category": "tampered_dob_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000311",
+            "name": "VALID HOLDER K",
+            "dob": "21/08/1991"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_12",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_12.png",
+          "category": "tampered_dob_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000312",
+            "name": "VALID HOLDER L",
+            "dob": "22/08/1992"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_13",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_13.png",
+          "category": "tampered_dob_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000313",
+            "name": "VALID HOLDER M",
+            "dob": "23/08/1993"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_14",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_14.png",
+          "category": "tampered_dob_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000314",
+            "name": "VALID HOLDER N",
+            "dob": "24/08/1994"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_tampered_15",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_tampered_15.png",
+          "category": "tampered_dob_mismatch",
+          "has_qr": true,
+          "is_tampered": true,
+          "ocr_fields": {
+            "document_number": "900000000315",
+            "name": "VALID HOLDER O",
+            "dob": "25/08/1995"
+          },
+          "expected_consistency_status": "INCONSISTENT"
+        },
+        {
+          "sample_id": "qr_absent_01",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_01.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0001Z",
+            "name": "NO QR USER 1",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_02",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_02.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0002Z",
+            "name": "NO QR USER 2",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_03",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_03.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0003Z",
+            "name": "NO QR USER 3",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_04",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_04.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0004Z",
+            "name": "NO QR USER 4",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_05",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_05.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0005Z",
+            "name": "NO QR USER 5",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_06",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_06.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0006Z",
+            "name": "NO QR USER 6",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_07",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_07.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0007Z",
+            "name": "NO QR USER 7",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_08",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_08.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0008Z",
+            "name": "NO QR USER 8",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_09",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_09.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0009Z",
+            "name": "NO QR USER 9",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        },
+        {
+          "sample_id": "qr_absent_10",
+          "file_path": "backend/evaluation/datasets/qr_cards/qr_absent_10.png",
+          "category": "no_qr",
+          "has_qr": false,
+          "is_tampered": false,
+          "ocr_fields": {
+            "document_number": "SYNPT0010Z",
+            "name": "NO QR USER 10",
+            "dob": "01/01/1990"
+          },
+          "expected_consistency_status": "NOT_PRESENT"
+        }
+      ]
+    },
+    "mrz_validation": {
+      "dataset": "mrz_validation",
+      "total": 60,
+      "records": [
+        {
+          "sample_id": "mrz_td1_01",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000018<<<<<<<<<<<<<<<\n8102117M2902119UTO<<<<<<<<<<<<\nTESTSUR01<<SYNTHA<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000001"
+          },
+          "expected_name": "SYNTHA TESTSUR01",
+          "expected_document_number": "UT0000001"
+        },
+        {
+          "sample_id": "mrz_td1_02",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000029<<<<<<<<<<<<<<<\n8203128M3003127UTO<<<<<<<<<<<<\nTESTSUR02<<SYNTHB<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000002"
+          },
+          "expected_name": "SYNTHB TESTSUR02",
+          "expected_document_number": "UT0000002"
+        },
+        {
+          "sample_id": "mrz_td1_03",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000030<<<<<<<<<<<<<<<\n8304139M3104138UTO<<<<<<<<<<<<\nTESTSUR03<<SYNTHC<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000003"
+          },
+          "expected_name": "SYNTHC TESTSUR03",
+          "expected_document_number": "UT0000003"
+        },
+        {
+          "sample_id": "mrz_td1_04",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000041<<<<<<<<<<<<<<<\n8405140M3205149UTO<<<<<<<<<<<<\nTESTSUR04<<SYNTHD<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000004"
+          },
+          "expected_name": "SYNTHD TESTSUR04",
+          "expected_document_number": "UT0000004"
+        },
+        {
+          "sample_id": "mrz_td1_05",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000052<<<<<<<<<<<<<<<\n8506151M3306150UTO<<<<<<<<<<<<\nTESTSUR05<<SYNTHE<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000005"
+          },
+          "expected_name": "SYNTHE TESTSUR05",
+          "expected_document_number": "UT0000005"
+        },
+        {
+          "sample_id": "mrz_td1_06",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000063<<<<<<<<<<<<<<<\n8607162M3407161UTO<<<<<<<<<<<<\nTESTSUR06<<SYNTHF<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000006"
+          },
+          "expected_name": "SYNTHF TESTSUR06",
+          "expected_document_number": "UT0000006"
+        },
+        {
+          "sample_id": "mrz_td1_07",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000074<<<<<<<<<<<<<<<\n8708173M3508172UTO<<<<<<<<<<<<\nTESTSUR07<<SYNTHG<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000007"
+          },
+          "expected_name": "SYNTHG TESTSUR07",
+          "expected_document_number": "UT0000007"
+        },
+        {
+          "sample_id": "mrz_td1_08",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000085<<<<<<<<<<<<<<<\n8809184M2809182UTO<<<<<<<<<<<<\nTESTSUR08<<SYNTHH<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000008"
+          },
+          "expected_name": "SYNTHH TESTSUR08",
+          "expected_document_number": "UT0000008"
+        },
+        {
+          "sample_id": "mrz_td1_09",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000096<<<<<<<<<<<<<<<\n8901192M2901190UTO<<<<<<<<<<<<\nTESTSUR09<<SYNTHI<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000009"
+          },
+          "expected_name": "SYNTHI TESTSUR09",
+          "expected_document_number": "UT0000009"
+        },
+        {
+          "sample_id": "mrz_td1_10",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "IDUTOUT00000100<<<<<<<<<<<<<<<\n9002203M3002201UTO<<<<<<<<<<<<\nTESTSUR10<<SYNTHJ<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000010"
+          },
+          "expected_name": "SYNTHJ TESTSUR10",
+          "expected_document_number": "UT0000010"
+        },
+        {
+          "sample_id": "mrz_td1_11",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "IDUTO9T00000111<<<<<<<<<<<<<<<\n9103214M3103212UTO<<<<<<<<<<<<\nTESTSUR11<<SYNTHK<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000011"
+          },
+          "expected_name": "SYNTHK TESTSUR11",
+          "expected_document_number": "9T0000011"
+        },
+        {
+          "sample_id": "mrz_td1_12",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "IDUTOUT00000122<<<<<<<<<<<<<<<\n9204295M3204223UTO<<<<<<<<<<<<\nTESTSUR12<<SYNTHL<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000012"
+          },
+          "expected_name": "SYNTHL TESTSUR12",
+          "expected_document_number": "UT0000012"
+        },
+        {
+          "sample_id": "mrz_td1_13",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "IDUTOUT00000133<<<<<<<<<<<<<<<\n9305236M3305294UTO<<<<<<<<<<<<\nTESTSUR13<<SYNTHM<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000013"
+          },
+          "expected_name": "SYNTHM TESTSUR13",
+          "expected_document_number": "UT0000013"
+        },
+        {
+          "sample_id": "mrz_td1_14",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "IDUTO9T00000144<<<<<<<<<<<<<<<\n9406247M3406245UTO<<<<<<<<<<<<\nTESTSUR14<<SYNTHN<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000014"
+          },
+          "expected_name": "SYNTHN TESTSUR14",
+          "expected_document_number": "9T0000014"
+        },
+        {
+          "sample_id": "mrz_td1_15",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "IDUTOUT00000155<<<<<<<<<<<<<<<\n9507298M3507108UTO<<<<<<<<<<<<\nTESTSUR15<<SYNTHO<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000015"
+          },
+          "expected_name": "SYNTHO TESTSUR15",
+          "expected_document_number": "UT0000015"
+        },
+        {
+          "sample_id": "mrz_td1_16",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "IDUTOUT00000166<<<<<<<<<<<<<<<\n9608269M2808198UTO<<<<<<<<<<<<\nTESTSUR16<<SYNTHP<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000016"
+          },
+          "expected_name": "SYNTHP TESTSUR16",
+          "expected_document_number": "UT0000016"
+        },
+        {
+          "sample_id": "mrz_td1_17",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "IDUTO9T00000177<<<<<<<<<<<<<<<\n9709270M2909129UTO<<<<<<<<<<<<\nTESTSUR17<<SYNTHQ<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000017"
+          },
+          "expected_name": "SYNTHQ TESTSUR17",
+          "expected_document_number": "9T0000017"
+        },
+        {
+          "sample_id": "mrz_td1_18",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "IDUTOUT00000188<<<<<<<<<<<<<<<\n9801197M3001134UTO<<<<<<<<<<<<\nTESTSUR18<<SYNTHR<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000018"
+          },
+          "expected_name": "SYNTHR TESTSUR18",
+          "expected_document_number": "UT0000018"
+        },
+        {
+          "sample_id": "mrz_td1_19",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "IDUTOUT00000199<<<<<<<<<<<<<<<\n8002114M3102195UTO<<<<<<<<<<<<\nTESTSUR19<<SYNTHS<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000019"
+          },
+          "expected_name": "SYNTHS TESTSUR19",
+          "expected_document_number": "UT0000019"
+        },
+        {
+          "sample_id": "mrz_td1_20",
+          "format": "TD1",
+          "expected_format": "ICAO_9303_TD1_ID",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "IDUTO9T00000203<<<<<<<<<<<<<<<\n8103125M3203156UTO<<<<<<<<<<<<\nTESTSUR20<<SYNTHT<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000020"
+          },
+          "expected_name": "SYNTHT TESTSUR20",
+          "expected_document_number": "9T0000020"
+        },
+        {
+          "sample_id": "mrz_td2_01",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR01<<SYNTHA<<<<<<<<<<<<<<\nUT00000018UTO8102117F2902119<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000001"
+          },
+          "expected_name": "SYNTHA TESTSUR01",
+          "expected_document_number": "UT0000001"
+        },
+        {
+          "sample_id": "mrz_td2_02",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR02<<SYNTHB<<<<<<<<<<<<<<\nUT00000029UTO8203128F3003127<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000002"
+          },
+          "expected_name": "SYNTHB TESTSUR02",
+          "expected_document_number": "UT0000002"
+        },
+        {
+          "sample_id": "mrz_td2_03",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR03<<SYNTHC<<<<<<<<<<<<<<\nUT00000030UTO8304139F3104138<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000003"
+          },
+          "expected_name": "SYNTHC TESTSUR03",
+          "expected_document_number": "UT0000003"
+        },
+        {
+          "sample_id": "mrz_td2_04",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR04<<SYNTHD<<<<<<<<<<<<<<\nUT00000041UTO8405140F3205149<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000004"
+          },
+          "expected_name": "SYNTHD TESTSUR04",
+          "expected_document_number": "UT0000004"
+        },
+        {
+          "sample_id": "mrz_td2_05",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR05<<SYNTHE<<<<<<<<<<<<<<\nUT00000052UTO8506151F3306150<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000005"
+          },
+          "expected_name": "SYNTHE TESTSUR05",
+          "expected_document_number": "UT0000005"
+        },
+        {
+          "sample_id": "mrz_td2_06",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR06<<SYNTHF<<<<<<<<<<<<<<\nUT00000063UTO8607162F3407161<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000006"
+          },
+          "expected_name": "SYNTHF TESTSUR06",
+          "expected_document_number": "UT0000006"
+        },
+        {
+          "sample_id": "mrz_td2_07",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR07<<SYNTHG<<<<<<<<<<<<<<\nUT00000074UTO8708173F3508172<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000007"
+          },
+          "expected_name": "SYNTHG TESTSUR07",
+          "expected_document_number": "UT0000007"
+        },
+        {
+          "sample_id": "mrz_td2_08",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR08<<SYNTHH<<<<<<<<<<<<<<\nUT00000085UTO8809184F2809182<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000008"
+          },
+          "expected_name": "SYNTHH TESTSUR08",
+          "expected_document_number": "UT0000008"
+        },
+        {
+          "sample_id": "mrz_td2_09",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR09<<SYNTHI<<<<<<<<<<<<<<\nUT00000096UTO8901192F2901190<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000009"
+          },
+          "expected_name": "SYNTHI TESTSUR09",
+          "expected_document_number": "UT0000009"
+        },
+        {
+          "sample_id": "mrz_td2_10",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "I<UTOTESTSUR10<<SYNTHJ<<<<<<<<<<<<<<\nUT00000100UTO9002203F3002201<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000010"
+          },
+          "expected_name": "SYNTHJ TESTSUR10",
+          "expected_document_number": "UT0000010"
+        },
+        {
+          "sample_id": "mrz_td2_11",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR11<<SYNTHK<<<<<<<<<<<<<<\n9T00000111UTO9103214F3103212<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000011"
+          },
+          "expected_name": "SYNTHK TESTSUR11",
+          "expected_document_number": "9T0000011"
+        },
+        {
+          "sample_id": "mrz_td2_12",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR12<<SYNTHL<<<<<<<<<<<<<<\nUT00000122UTO9204295F3204223<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000012"
+          },
+          "expected_name": "SYNTHL TESTSUR12",
+          "expected_document_number": "UT0000012"
+        },
+        {
+          "sample_id": "mrz_td2_13",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR13<<SYNTHM<<<<<<<<<<<<<<\nUT00000133UTO9305236F3305294<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000013"
+          },
+          "expected_name": "SYNTHM TESTSUR13",
+          "expected_document_number": "UT0000013"
+        },
+        {
+          "sample_id": "mrz_td2_14",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR14<<SYNTHN<<<<<<<<<<<<<<\n9T00000144UTO9406247F3406245<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000014"
+          },
+          "expected_name": "SYNTHN TESTSUR14",
+          "expected_document_number": "9T0000014"
+        },
+        {
+          "sample_id": "mrz_td2_15",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR15<<SYNTHO<<<<<<<<<<<<<<\nUT00000155UTO9507298F3507108<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000015"
+          },
+          "expected_name": "SYNTHO TESTSUR15",
+          "expected_document_number": "UT0000015"
+        },
+        {
+          "sample_id": "mrz_td2_16",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR16<<SYNTHP<<<<<<<<<<<<<<\nUT00000166UTO9608269F2808198<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000016"
+          },
+          "expected_name": "SYNTHP TESTSUR16",
+          "expected_document_number": "UT0000016"
+        },
+        {
+          "sample_id": "mrz_td2_17",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR17<<SYNTHQ<<<<<<<<<<<<<<\n9T00000177UTO9709270F2909129<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000017"
+          },
+          "expected_name": "SYNTHQ TESTSUR17",
+          "expected_document_number": "9T0000017"
+        },
+        {
+          "sample_id": "mrz_td2_18",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR18<<SYNTHR<<<<<<<<<<<<<<\nUT00000188UTO9801197F3001134<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000018"
+          },
+          "expected_name": "SYNTHR TESTSUR18",
+          "expected_document_number": "UT0000018"
+        },
+        {
+          "sample_id": "mrz_td2_19",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR19<<SYNTHS<<<<<<<<<<<<<<\nUT00000199UTO8002114F3102195<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000019"
+          },
+          "expected_name": "SYNTHS TESTSUR19",
+          "expected_document_number": "UT0000019"
+        },
+        {
+          "sample_id": "mrz_td2_20",
+          "format": "TD2",
+          "expected_format": "ICAO_9303_TD2",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "I<UTOTESTSUR20<<SYNTHT<<<<<<<<<<<<<<\n9T00000203UTO8103125F3203156<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000020"
+          },
+          "expected_name": "SYNTHT TESTSUR20",
+          "expected_document_number": "9T0000020"
+        },
+        {
+          "sample_id": "mrz_td3_01",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR01<<SYNTHA<<<<<<<<<<<<<<<<<<<<<<\nUT00000018UTO8102117M2902119<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000001"
+          },
+          "expected_name": "SYNTHA TESTSUR01",
+          "expected_document_number": "UT0000001"
+        },
+        {
+          "sample_id": "mrz_td3_02",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR02<<SYNTHB<<<<<<<<<<<<<<<<<<<<<<\nUT00000029UTO8203128M3003127<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000002"
+          },
+          "expected_name": "SYNTHB TESTSUR02",
+          "expected_document_number": "UT0000002"
+        },
+        {
+          "sample_id": "mrz_td3_03",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR03<<SYNTHC<<<<<<<<<<<<<<<<<<<<<<\nUT00000030UTO8304139M3104138<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000003"
+          },
+          "expected_name": "SYNTHC TESTSUR03",
+          "expected_document_number": "UT0000003"
+        },
+        {
+          "sample_id": "mrz_td3_04",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR04<<SYNTHD<<<<<<<<<<<<<<<<<<<<<<\nUT00000041UTO8405140M3205149<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000004"
+          },
+          "expected_name": "SYNTHD TESTSUR04",
+          "expected_document_number": "UT0000004"
+        },
+        {
+          "sample_id": "mrz_td3_05",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR05<<SYNTHE<<<<<<<<<<<<<<<<<<<<<<\nUT00000052UTO8506151M3306150<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000005"
+          },
+          "expected_name": "SYNTHE TESTSUR05",
+          "expected_document_number": "UT0000005"
+        },
+        {
+          "sample_id": "mrz_td3_06",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR06<<SYNTHF<<<<<<<<<<<<<<<<<<<<<<\nUT00000063UTO8607162M3407161<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000006"
+          },
+          "expected_name": "SYNTHF TESTSUR06",
+          "expected_document_number": "UT0000006"
+        },
+        {
+          "sample_id": "mrz_td3_07",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR07<<SYNTHG<<<<<<<<<<<<<<<<<<<<<<\nUT00000074UTO8708173M3508172<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000007"
+          },
+          "expected_name": "SYNTHG TESTSUR07",
+          "expected_document_number": "UT0000007"
+        },
+        {
+          "sample_id": "mrz_td3_08",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR08<<SYNTHH<<<<<<<<<<<<<<<<<<<<<<\nUT00000085UTO8809184M2809182<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000008"
+          },
+          "expected_name": "SYNTHH TESTSUR08",
+          "expected_document_number": "UT0000008"
+        },
+        {
+          "sample_id": "mrz_td3_09",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR09<<SYNTHI<<<<<<<<<<<<<<<<<<<<<<\nUT00000096UTO8901192M2901190<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000009"
+          },
+          "expected_name": "SYNTHI TESTSUR09",
+          "expected_document_number": "UT0000009"
+        },
+        {
+          "sample_id": "mrz_td3_10",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": false,
+          "category": "valid",
+          "mrz_text": "P<UTOTESTSUR10<<SYNTHJ<<<<<<<<<<<<<<<<<<<<<<\nUT00000100UTO9002203M3002201<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000010"
+          },
+          "expected_name": "SYNTHJ TESTSUR10",
+          "expected_document_number": "UT0000010"
+        },
+        {
+          "sample_id": "mrz_td3_11",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR11<<SYNTHK<<<<<<<<<<<<<<<<<<<<<<\n9T00000111UTO9103214M3103212<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000011"
+          },
+          "expected_name": "SYNTHK TESTSUR11",
+          "expected_document_number": "9T0000011"
+        },
+        {
+          "sample_id": "mrz_td3_12",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR12<<SYNTHL<<<<<<<<<<<<<<<<<<<<<<\nUT00000122UTO9204295M3204223<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000012"
+          },
+          "expected_name": "SYNTHL TESTSUR12",
+          "expected_document_number": "UT0000012"
+        },
+        {
+          "sample_id": "mrz_td3_13",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR13<<SYNTHM<<<<<<<<<<<<<<<<<<<<<<\nUT00000133UTO9305236M3305294<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000013"
+          },
+          "expected_name": "SYNTHM TESTSUR13",
+          "expected_document_number": "UT0000013"
+        },
+        {
+          "sample_id": "mrz_td3_14",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR14<<SYNTHN<<<<<<<<<<<<<<<<<<<<<<\n9T00000144UTO9406247M3406245<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000014"
+          },
+          "expected_name": "SYNTHN TESTSUR14",
+          "expected_document_number": "9T0000014"
+        },
+        {
+          "sample_id": "mrz_td3_15",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR15<<SYNTHO<<<<<<<<<<<<<<<<<<<<<<\nUT00000155UTO9507298M3507108<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000015"
+          },
+          "expected_name": "SYNTHO TESTSUR15",
+          "expected_document_number": "UT0000015"
+        },
+        {
+          "sample_id": "mrz_td3_16",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR16<<SYNTHP<<<<<<<<<<<<<<<<<<<<<<\nUT00000166UTO9608269M2808198<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000016"
+          },
+          "expected_name": "SYNTHP TESTSUR16",
+          "expected_document_number": "UT0000016"
+        },
+        {
+          "sample_id": "mrz_td3_17",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR17<<SYNTHQ<<<<<<<<<<<<<<<<<<<<<<\n9T00000177UTO9709270M2909129<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000017"
+          },
+          "expected_name": "SYNTHQ TESTSUR17",
+          "expected_document_number": "9T0000017"
+        },
+        {
+          "sample_id": "mrz_td3_18",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_dob_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR18<<SYNTHR<<<<<<<<<<<<<<<<<<<<<<\nUT00000188UTO9801197M3001134<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000018"
+          },
+          "expected_name": "SYNTHR TESTSUR18",
+          "expected_document_number": "UT0000018"
+        },
+        {
+          "sample_id": "mrz_td3_19",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_expiry_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR19<<SYNTHS<<<<<<<<<<<<<<<<<<<<<<\nUT00000199UTO8002114M3102195<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000019"
+          },
+          "expected_name": "SYNTHS TESTSUR19",
+          "expected_document_number": "UT0000019"
+        },
+        {
+          "sample_id": "mrz_td3_20",
+          "format": "TD3",
+          "expected_format": "ICAO_9303_TD3_PASSPORT",
+          "is_tampered": true,
+          "category": "altered_doc_num_stale_checksum",
+          "mrz_text": "P<UTOTESTSUR20<<SYNTHT<<<<<<<<<<<<<<<<<<<<<<\n9T00000203UTO8103125M3203156<<<<<<<<<<<<<<<<",
+          "ocr_fields": {
+            "document_number": "UT0000020"
+          },
+          "expected_name": "SYNTHT TESTSUR20",
+          "expected_document_number": "9T0000020"
+        }
+      ]
+    },
+    "ela_forensics": {
+      "dataset": "ela_forensics",
+      "generated_binary_directory": "backend/evaluation/datasets/ela_images",
+      "binary_files_committed": false,
+      "total": 50,
+      "records": [
+        {
+          "sample_id": "ela_auth_01",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_01.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_02",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_02.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_03",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_03.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_04",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_04.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_05",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_05.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_06",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_06.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_07",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_07.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_08",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_08.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_09",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_09.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_10",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_10.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_11",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_11.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_12",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_12.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_13",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_13.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_14",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_14.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_15",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_15.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_16",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_16.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_17",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_17.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_18",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_18.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_19",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_19.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_20",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_20.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_21",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_21.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_22",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_22.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_23",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_23.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_24",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_24.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_auth_25",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_auth_25.jpg",
+          "is_manipulated": false,
+          "category": "authentic_jpeg"
+        },
+        {
+          "sample_id": "ela_tampered_01",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_01.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_02",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_02.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_03",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_03.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_04",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_04.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_05",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_05.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_06",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_06.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_07",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_07.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_08",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_08.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_09",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_09.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_10",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_10.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_11",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_11.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_12",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_12.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_13",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_13.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_14",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_14.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_15",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_15.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_16",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_16.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_17",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_17.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_18",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_18.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_19",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_19.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_20",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_20.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_21",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_21.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_22",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_22.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_23",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_23.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_24",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_24.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        },
+        {
+          "sample_id": "ela_tampered_25",
+          "file_path": "backend/evaluation/datasets/ela_images/ela_tampered_25.png",
+          "is_manipulated": true,
+          "category": "spliced_local_patch"
+        }
+      ]
+    },
+    "noise_forensics": {
+      "dataset": "noise_forensics",
+      "generated_binary_directory": "backend/evaluation/datasets/noise_images",
+      "binary_files_committed": false,
+      "total": 40,
+      "records": [
+        {
+          "sample_id": "noise_auth_01",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_01.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_02",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_02.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_03",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_03.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_04",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_04.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_05",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_05.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_06",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_06.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_07",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_07.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_08",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_08.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_09",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_09.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_10",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_10.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_11",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_11.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_12",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_12.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_13",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_13.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_14",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_14.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_15",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_15.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_16",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_16.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_17",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_17.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_18",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_18.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_19",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_19.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_auth_20",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_auth_20.png",
+          "is_manipulated": false,
+          "category": "uniform_noise"
+        },
+        {
+          "sample_id": "noise_tampered_01",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_01.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_02",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_02.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_03",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_03.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_04",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_04.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_05",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_05.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_06",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_06.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_07",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_07.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_08",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_08.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_09",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_09.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_10",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_10.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_11",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_11.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_12",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_12.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_13",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_13.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_14",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_14.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_15",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_15.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_16",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_16.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_17",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_17.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_18",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_18.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_19",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_19.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        },
+        {
+          "sample_id": "noise_tampered_20",
+          "file_path": "backend/evaluation/datasets/noise_images/noise_tampered_20.png",
+          "is_manipulated": true,
+          "category": "disparate_noise_patch"
+        }
+      ]
+    },
+    "copy_move_forensics": {
+      "dataset": "copy_move_forensics",
+      "generated_binary_directory": "backend/evaluation/datasets/copymove_images",
+      "binary_files_committed": false,
+      "total": 40,
+      "records": [
+        {
+          "sample_id": "cm_auth_01",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_01.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_02",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_02.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_03",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_03.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_04",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_04.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_05",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_05.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_06",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_06.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_07",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_07.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_08",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_08.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_09",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_09.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_10",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_10.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_11",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_11.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_12",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_12.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_13",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_13.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_14",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_14.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_15",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_15.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_16",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_16.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_17",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_17.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_18",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_18.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_19",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_19.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_auth_20",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_auth_20.png",
+          "is_cloned": false,
+          "category": "distinct_features"
+        },
+        {
+          "sample_id": "cm_cloned_01",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_01.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_02",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_02.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_03",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_03.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_04",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_04.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_05",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_05.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_06",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_06.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_07",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_07.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_08",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_08.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_09",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_09.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_10",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_10.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_11",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_11.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_12",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_12.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_13",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_13.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_14",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_14.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_15",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_15.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_16",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_16.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_17",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_17.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_18",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_18.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_19",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_19.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        },
+        {
+          "sample_id": "cm_cloned_20",
+          "file_path": "backend/evaluation/datasets/copymove_images/cm_cloned_20.png",
+          "is_cloned": true,
+          "category": "cloned_patch"
+        }
+      ]
+    },
+    "cross_document": {
+      "dataset": "cross_document",
+      "total": 40,
+      "records": [
+        {
+          "sample_id": "xdoc_exact_01",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA A",
+                "dob": "11/02/1991",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0001A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA A",
+                "dob": "11/02/1991",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000001"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_02",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA B",
+                "dob": "12/03/1992",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0002A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA B",
+                "dob": "12/03/1992",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000002"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_03",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA C",
+                "dob": "13/04/1993",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0003A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA C",
+                "dob": "13/04/1993",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000003"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_04",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA D",
+                "dob": "14/05/1994",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0004A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA D",
+                "dob": "14/05/1994",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000004"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_05",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA E",
+                "dob": "15/06/1995",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0005A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA E",
+                "dob": "15/06/1995",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000005"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_06",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA F",
+                "dob": "16/07/1996",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0006A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA F",
+                "dob": "16/07/1996",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000006"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_07",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA G",
+                "dob": "17/08/1997",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0007A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA G",
+                "dob": "17/08/1997",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000007"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_08",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA H",
+                "dob": "18/09/1998",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0008A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA H",
+                "dob": "18/09/1998",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000008"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_09",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA I",
+                "dob": "19/01/1999",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0009A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA I",
+                "dob": "19/01/1999",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000009"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_exact_10",
+          "category": "exact_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "PAN CARD",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA J",
+                "dob": "20/02/1990",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNP0010A"
+              }
+            },
+            {
+              "extracted_text": "PASSPORT",
+              "structured_fields": {
+                "name": "APPLICANT ALPHA J",
+                "dob": "20/02/1990",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T1000010"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_01",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "ARJUN KUMAR B S",
+                "dob": "11/02/1991",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0001B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Arjun B.S.",
+                "dob": "11/02/1991",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1001"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_02",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "PRIYA NAIR M K",
+                "dob": "12/03/1992",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0002B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Priya M.K.",
+                "dob": "12/03/1992",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1002"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_03",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "VIKRAM RAO T",
+                "dob": "13/04/1993",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0003B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Vikram T.",
+                "dob": "13/04/1993",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1003"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_04",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "ANANYA DEVI R",
+                "dob": "14/05/1994",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0004B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Ananya R.",
+                "dob": "14/05/1994",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1004"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_05",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "ROHAN SHARMA K P",
+                "dob": "15/06/1995",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0005B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Rohan K.P.",
+                "dob": "15/06/1995",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1005"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_06",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "MEERA MENON S",
+                "dob": "16/07/1996",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0006B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Meera S.",
+                "dob": "16/07/1996",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1006"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_07",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "KARTHIK RAJAN V",
+                "dob": "17/08/1997",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0007B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Karthik V.",
+                "dob": "17/08/1997",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1007"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_08",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "DIVYA IYER N",
+                "dob": "18/09/1998",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0008B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Divya N.",
+                "dob": "18/09/1998",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1008"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_09",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "SIDDHARTH PATEL R",
+                "dob": "19/01/1999",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0009B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Siddharth R.",
+                "dob": "19/01/1999",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1009"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_initial_variant_10",
+          "category": "initial_variant_match",
+          "is_mismatch": false,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "KAVYA VERMA P S",
+                "dob": "20/02/1990",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNV0010B"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "Kavya P.S.",
+                "dob": "20/02/1990",
+                "document_type_hint": "NATIONAL_ID_AADHAAR",
+                "document_number": "9000 0000 1010"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_name_mismatch_01",
+          "category": "name_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "SYNTHETIC PERSON 1",
+                "dob": "11/04/1991",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNM0001C"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "UNRELATED INDIVIDUAL 21",
+                "dob": "11/04/1991",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T2000001"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_name_mismatch_02",
+          "category": "name_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "SYNTHETIC PERSON 2",
+                "dob": "12/04/1992",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNM0002C"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "UNRELATED INDIVIDUAL 22",
+                "dob": "12/04/1992",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T2000002"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_name_mismatch_03",
+          "category": "name_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "SYNTHETIC PERSON 3",
+                "dob": "13/04/1993",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNM0003C"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "UNRELATED INDIVIDUAL 23",
+                "dob": "13/04/1993",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T2000003"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_name_mismatch_04",
+          "category": "name_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "SYNTHETIC PERSON 4",
+                "dob": "14/04/1994",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNM0004C"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "UNRELATED INDIVIDUAL 24",
+                "dob": "14/04/1994",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T2000004"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_name_mismatch_05",
+          "category": "name_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "SYNTHETIC PERSON 5",
+                "dob": "15/04/1995",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNM0005C"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "UNRELATED INDIVIDUAL 25",
+                "dob": "15/04/1995",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T2000005"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_name_mismatch_06",
+          "category": "name_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "SYNTHETIC PERSON 6",
+                "dob": "16/04/1996",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNM0006C"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "UNRELATED INDIVIDUAL 26",
+                "dob": "16/04/1996",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T2000006"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_name_mismatch_07",
+          "category": "name_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "SYNTHETIC PERSON 7",
+                "dob": "17/04/1997",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNM0007C"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "UNRELATED INDIVIDUAL 27",
+                "dob": "17/04/1997",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T2000007"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_dob_mismatch_01",
+          "category": "dob_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT A",
+                "dob": "12/05/1981",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYND0001D"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT A",
+                "dob": "20/09/1991",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T3000001"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_dob_mismatch_02",
+          "category": "dob_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT B",
+                "dob": "12/05/1982",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYND0002D"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT B",
+                "dob": "20/09/1992",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T3000002"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_dob_mismatch_03",
+          "category": "dob_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT C",
+                "dob": "12/05/1983",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYND0003D"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT C",
+                "dob": "20/09/1993",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T3000003"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_dob_mismatch_04",
+          "category": "dob_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT D",
+                "dob": "12/05/1984",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYND0004D"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT D",
+                "dob": "20/09/1994",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T3000004"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_dob_mismatch_05",
+          "category": "dob_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT E",
+                "dob": "12/05/1985",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYND0005D"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT E",
+                "dob": "20/09/1995",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T3000005"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_dob_mismatch_06",
+          "category": "dob_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT F",
+                "dob": "12/05/1986",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYND0006D"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT F",
+                "dob": "20/09/1996",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T3000006"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_dob_mismatch_07",
+          "category": "dob_mismatch",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT G",
+                "dob": "12/05/1987",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYND0007D"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "CONFLICT SUBJECT G",
+                "dob": "20/09/1997",
+                "document_type_hint": "PASSPORT",
+                "document_number": "T3000007"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_same_type_id_mismatch_01",
+          "category": "same_type_id_conflict",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE A",
+                "dob": "15/06/1991",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNA0001E"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE A",
+                "dob": "15/06/1991",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNB0011F"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_same_type_id_mismatch_02",
+          "category": "same_type_id_conflict",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE B",
+                "dob": "15/06/1992",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNA0002E"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE B",
+                "dob": "15/06/1992",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNB0012F"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_same_type_id_mismatch_03",
+          "category": "same_type_id_conflict",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE C",
+                "dob": "15/06/1993",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNA0003E"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE C",
+                "dob": "15/06/1993",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNB0013F"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_same_type_id_mismatch_04",
+          "category": "same_type_id_conflict",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE D",
+                "dob": "15/06/1994",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNA0004E"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE D",
+                "dob": "15/06/1994",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNB0014F"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_same_type_id_mismatch_05",
+          "category": "same_type_id_conflict",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE E",
+                "dob": "15/06/1995",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNA0005E"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE E",
+                "dob": "15/06/1995",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNB0015F"
+              }
+            }
+          ]
+        },
+        {
+          "sample_id": "xdoc_same_type_id_mismatch_06",
+          "category": "same_type_id_conflict",
+          "is_mismatch": true,
+          "docs": [
+            {
+              "extracted_text": "DOC1",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE F",
+                "dob": "15/06/1996",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNA0006E"
+              }
+            },
+            {
+              "extracted_text": "DOC2",
+              "structured_fields": {
+                "name": "DUPLICATE ID CASE F",
+                "dob": "15/06/1996",
+                "document_type_hint": "TAX_IDENTITY_PAN",
+                "document_number": "SYNB0016F"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "risk_engine": {
+      "dataset": "risk_engine",
+      "total": 40,
+      "records": [
+        {
+          "sample_id": "risk_clean_01",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 5.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 91.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 1",
+                "document_number": "SYNP0001A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_02",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 6.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 2",
+                "document_number": "SYNP0002A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_03",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 7.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 89.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 3",
+                "document_number": "SYNP0003A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_04",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 4.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 88.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 4",
+                "document_number": "SYNP0004A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_05",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 5.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 92.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 5",
+                "document_number": "SYNP0005A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_06",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 6.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 91.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 6",
+                "document_number": "SYNP0006A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_07",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 7.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 7",
+                "document_number": "SYNP0007A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_08",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 4.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 89.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 8",
+                "document_number": "SYNP0008A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_09",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 5.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 88.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 9",
+                "document_number": "SYNP0009A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_10",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 6.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 92.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 10",
+                "document_number": "SYNP0010A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_11",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 7.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 91.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 11",
+                "document_number": "SYNP0011A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_12",
+          "category": "clean_multi_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 4.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 12",
+                "document_number": "SYNP0012A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 88.0,
+            "confidence": 88.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_13",
+          "category": "clean_single_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 5.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 89.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 13",
+                "document_number": "SYNP0013A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 85.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false,
+              "checksum_valid": null
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_14",
+          "category": "clean_single_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 6.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 88.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 14",
+                "document_number": "SYNP0014A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 85.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false,
+              "checksum_valid": null
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_15",
+          "category": "clean_single_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 7.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 92.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 15",
+                "document_number": "SYNP0015A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 85.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false,
+              "checksum_valid": null
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_16",
+          "category": "clean_single_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 4.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 91.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 16",
+                "document_number": "SYNP0016A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 85.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false,
+              "checksum_valid": null
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_17",
+          "category": "clean_single_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 5.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 17",
+                "document_number": "SYNP0017A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 85.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false,
+              "checksum_valid": null
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_18",
+          "category": "clean_single_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 6.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 89.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 18",
+                "document_number": "SYNP0018A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 85.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false,
+              "checksum_valid": null
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_19",
+          "category": "clean_single_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 7.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 88.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 19",
+                "document_number": "SYNP0019A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 85.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false,
+              "checksum_valid": null
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_clean_20",
+          "category": "clean_single_doc",
+          "is_fraudulent": false,
+          "forensics_results": [
+            {
+              "ela_score": 4.5,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_variance": 1.8,
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 92.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH USER 20",
+                "document_number": "SYNP0020A"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 85.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false,
+              "checksum_valid": null
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_01",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 39.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_02",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 40.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_03",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 41.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_04",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 42.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_05",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 43.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_06",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 44.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_07",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 45.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_08",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 46.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_09",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 47.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_multi_fraud_10",
+          "category": "multi_pillar_fraud",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 48.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_variance": 14.0,
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 3
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 40.0,
+              "engine_used": "TESSERACT_OCR",
+              "structured_fields": {}
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 24.0,
+            "confidence": 76.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "ID mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "HIGH_SYNTHETIC_RISK",
+            "confidence": 78.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_1_01_tampered_ela_clones_clean_biometric",
+          "category": "single_pillar_stress_tampered_ela_clones_clean_biometric",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 30.0,
+              "noise_variance": 11.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 4
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 86.0,
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_1_02_qr_inconsistent_clean_pixels",
+          "category": "single_pillar_stress_qr_inconsistent_clean_pixels",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 5.0,
+              "noise_variance": 2.0,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 85.0,
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_1_03_mrz_forged_clean_pixels",
+          "category": "single_pillar_stress_mrz_forged_clean_pixels",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 5.0,
+              "noise_variance": 2.0,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_1_04_biometric_mismatch_only",
+          "category": "single_pillar_stress_biometric_mismatch_only",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 5.0,
+              "noise_variance": 2.0,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 18.0,
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_1_05_cross_doc_mismatch_only",
+          "category": "single_pillar_stress_cross_doc_mismatch_only",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 5.0,
+              "noise_variance": 2.0,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 84.0,
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "DOB mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_2_01_tampered_ela_clones_clean_biometric",
+          "category": "single_pillar_stress_tampered_ela_clones_clean_biometric",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 30.0,
+              "noise_variance": 11.0,
+              "ela_anomaly_detected": "ANOMALOUS_TAMPERING_INDICATOR",
+              "noise_status": "HIGH_NOISE_INCONSISTENCY",
+              "copy_move_clones_found": 4
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 86.0,
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_2_02_qr_inconsistent_clean_pixels",
+          "category": "single_pillar_stress_qr_inconsistent_clean_pixels",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 5.0,
+              "noise_variance": 2.0,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 85.0,
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "INCONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_2_03_mrz_forged_clean_pixels",
+          "category": "single_pillar_stress_mrz_forged_clean_pixels",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 5.0,
+              "noise_variance": 2.0,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "SINGLE_FACE_ISOLATED",
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "NOT_PRESENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "SINGLE_DOCUMENT_ONLY",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_2_04_biometric_mismatch_only",
+          "category": "single_pillar_stress_biometric_mismatch_only",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 5.0,
+              "noise_variance": 2.0,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "NO_MATCH",
+            "similarity_score": 18.0,
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": true,
+              "checksum_valid": true
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "CONSISTENT_MATCH",
+            "discrepancies": []
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        },
+        {
+          "sample_id": "risk_stress_2_05_cross_doc_mismatch_only",
+          "category": "single_pillar_stress_cross_doc_mismatch_only",
+          "is_fraudulent": true,
+          "forensics_results": [
+            {
+              "ela_score": 5.0,
+              "noise_variance": 2.0,
+              "ela_anomaly_detected": "NORMAL_AUTHENTIC",
+              "noise_status": "UNIFORM_NOISE_FLOOR",
+              "copy_move_clones_found": 0
+            }
+          ],
+          "ocr_results": [
+            {
+              "ocr_confidence": 90.0,
+              "engine_used": "PYPDF_NATIVE_STREAM",
+              "structured_fields": {
+                "name": "SYNTH STRESS",
+                "document_number": "SYNS0001Z"
+              }
+            }
+          ],
+          "face_analysis": {
+            "match_status": "MATCH",
+            "similarity_score": 84.0,
+            "confidence": 80.0
+          },
+          "qr_mrz_analysis": {
+            "qr_analysis": {
+              "consistency_status": "CONSISTENT"
+            },
+            "mrz_analysis": {
+              "mrz_detected": false
+            }
+          },
+          "cross_doc_analysis": {
+            "cross_check_status": "MISMATCH_DETECTED",
+            "discrepancies": [
+              "DOB mismatch"
+            ]
+          },
+          "synthetic_analysis": {
+            "synthetic_risk": "LOW_SYNTHETIC_RISK",
+            "confidence": 82.0
+          }
+        }
+      ]
+    }
+  }
+}
