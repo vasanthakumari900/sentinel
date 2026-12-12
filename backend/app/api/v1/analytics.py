@@ -69,6 +69,15 @@ async def get_analytics_summary(
             )
         )
     ).scalar() or 0
+    inconclusive_cases = (
+        await db.execute(
+            select(func.count(ScreeningCase.case_id)).where(
+                case_scope,
+                ScreeningCase.status == "COMPLETED",
+                ScreeningCase.final_risk_level == "INCONCLUSIVE",
+            )
+        )
+    ).scalar() or 0
 
     allowed_case_ids = select(ScreeningCase.case_id).where(case_scope)
     total_documents = (
@@ -107,6 +116,7 @@ async def get_analytics_summary(
         "total_cases": total_cases,
         "processed_cases": processed_cases,
         "pending_cases": pending_cases,
+        "inconclusive_cases": inconclusive_cases,
         "high_risk_cases": high_risk_cases,
         "total_documents": total_documents,
         "total_ledger_records": total_ledger_records,
@@ -116,6 +126,8 @@ async def get_analytics_summary(
             "REQUIRES_REVIEW": review_cases,
             "SUSPICIOUS": suspicious_cases,
             "HIGH_FRAUD_RISK": high_risk_cases,
+            "INCONCLUSIVE": inconclusive_cases,
+            "PENDING": pending_cases,
         },
         "document_type_distribution": doc_types,
         "has_data": total_cases > 0,

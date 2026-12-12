@@ -9,6 +9,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_client_ip, require_role, verify_case_access
 from app.core.config import settings
 from app.core.crypto import crypto_service
+from app.core.logging_utils import PIIRedactionFilter
 from app.database.session import get_db
 from app.models.analysis import CaseAnalysis, DocumentForensic, OCRResult
 from app.models.blockchain import BlockchainRecord
@@ -32,7 +33,62 @@ from app.services.security.audit_service import audit_service
 from app.services.storage.storage_service import storage_service
 
 logger = logging.getLogger("sentinel.screening")
+if not any(isinstance(f, PIIRedactionFilter) for f in logger.filters):
+    logger.addFilter(PIIRedactionFilter())
 router = APIRouter(prefix="/screening", tags=["Screening & AI Pipeline"])
+
+_QR_STATUS_PRIORITY = {
+    "INCONSISTENT": 5,
+    "CODE_UNREADABLE": 4,
+    "INCONCLUSIVE": 3,
+    "INCONCLUSIVE_FORMAT": 3,
+    "CONSISTENT": 2,
+    "NOT_PRESENT": 1,
+}
+
+
+def _select_worst_case_qr(per_doc_qr: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Selects deterministic summary QR status without letting later docs mask unreadable/inconsistent QRs."""
+    if not per_doc_qr:
+        return {"detected": False, "consistency_status": "NOT_PRESENT"}
+    return max(
+        per_doc_qr,
+        key=lambda q: (
+            _QR_STATUS_PRIORITY.get(str(q.get("consistency_status") or "NOT_PRESENT").upper(), 3),
+            1 if q.get("applicable_for_doc_type") else 0,
+            1 if q.get("detected") else 0,
+        ),
+    )
+
+
+def _select_worst_case_mrz(per_doc_mrz: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Selects deterministic summary MRZ status with severity precedence regardless of document upload order."""
+    if not per_doc_mrz:
+        return {
+            "mrz_detected": False,
+            "checksum_valid": None,
+            "ocr_consistency_status": "NOT_PRESENT",
+            "document_authenticity_verified": False,
+        }
+
+    def _mrz_rank(m: Dict[str, Any]) -> tuple:
+        detected = bool(m.get("mrz_detected"))
+        chk = m.get("checksum_valid")
+        struct_ok = bool(m.get("structure_valid", False))
+        ocr_st = str(m.get("ocr_consistency_status") or "NOT_PRESENT").upper()
+        if detected and (chk is False or not struct_ok):
+            tier = 5
+        elif detected and (ocr_st == "MISMATCH" or bool(m.get("discrepancies_with_ocr"))):
+            tier = 4
+        elif detected and (ocr_st == "INCONCLUSIVE" or chk is None):
+            tier = 3
+        elif detected and chk is True and ocr_st == "CONSISTENT":
+            tier = 2
+        else:
+            tier = 1
+        return (tier, 1 if m.get("applicable_for_doc_type") else 0, 1 if detected else 0)
+
+    return max(per_doc_mrz, key=_mrz_rank)
 
 
 def _run_document_pipeline(
@@ -42,9 +98,11 @@ def _run_document_pipeline(
     ela_threshold: float,
     noise_threshold: float,
     preferred_ocr: str,
+    require_selfie: bool = False,
 ) -> Dict[str, Any]:
     """Executes CPU-bound CV/OCR/Forensics pipeline in a worker thread."""
     per_doc_results: List[Dict[str, Any]] = []
+    non_selfie_docs: List[Dict[str, Any]] = []
     processed_doc_forensics: List[Dict[str, Any]] = []
     processed_doc_ocrs: List[Dict[str, Any]] = []
     id_doc_images = []
@@ -63,17 +121,26 @@ def _run_document_pipeline(
             ela_threshold=ela_threshold,
             noise_threshold=noise_threshold,
         )
-        processed_doc_forensics.append(forensic_out)
 
         if is_selfie:
             selfie_images.append(img_bgr)
             ocr_out = {
-                "available": True,
+                "available": False,
                 "engine_used": "SKIPPED_SELFIE",
+                "analysis_state": "NOT_APPLICABLE",
                 "extracted_text": "",
-                "ocr_confidence": 100.0,
+                "ocr_confidence": None,
+                "extraction_confidence": None,
+                "confidence_type": "NONE",
+                "calibrated_probability": False,
+                "authenticity_verified": False,
+                "pdf_stream_extracted": False,
+                "extraction_scope": "NOT_APPLICABLE_SELFIE_CAPTURE",
                 "structured_fields": {},
+                "character_count": 0,
                 "bounding_boxes": [],
+                "errors": [],
+                "status_note": "OCR skipped: live selfie portrait capture does not undergo identity document text extraction.",
             }
             classified_type = "LIVE_SELFIE"
         else:
@@ -84,11 +151,41 @@ def _run_document_pipeline(
                 is_pdf=is_pdf,
                 preferred_engine=preferred_ocr,
             )
-            processed_doc_ocrs.append(ocr_out)
             classification = document_classifier.classify(
                 ocr_out["extracted_text"], ocr_out["structured_fields"]
             )
             classified_type = classification["document_type"]
+            ocr_out = {
+                **ocr_out,
+                "document_id": item["document_id"],
+                "doc_type": classified_type,
+                "quality_meta": quality_meta,
+            }
+            processed_doc_ocrs.append(ocr_out)
+            doc_forensic_meta = {
+                **forensic_out,
+                "document_id": item["document_id"],
+                "doc_type": classified_type,
+                "quality_meta": quality_meta,
+            }
+            non_selfie_docs.append(
+                {
+                    "document_id": item["document_id"],
+                    "doc_type": classified_type,
+                    "img_bgr": img_bgr,
+                    "ocr_out": ocr_out,
+                }
+            )
+            processed_doc_forensics.append(doc_forensic_meta)
+        if is_selfie:
+            processed_doc_forensics.append(
+                {
+                    **forensic_out,
+                    "document_id": item["document_id"],
+                    "doc_type": classified_type,
+                    "quality_meta": quality_meta,
+                }
+            )
 
         per_doc_results.append(
             {
@@ -100,6 +197,7 @@ def _run_document_pipeline(
             }
         )
 
+    selfie_uploaded = len(selfie_images) > 0
     primary_id_img = id_doc_images[0][0] if id_doc_images else (selfie_images[0] if selfie_images else None)
     secondary_face_img = selfie_images[0] if selfie_images else (id_doc_images[1][0] if len(id_doc_images) > 1 else None)
 
@@ -108,28 +206,160 @@ def _run_document_pipeline(
             primary_id_img, secondary_face_img, similarity_threshold=face_threshold
         )
     else:
-        face_out = {"match_status": "INCONCLUSIVE", "confidence": 0.0}
+        face_out = face_service.compare_faces(
+            None, secondary_face_img, similarity_threshold=face_threshold
+        )
 
-    synth_target = selfie_images[0] if selfie_images else primary_id_img
-    if synth_target is not None:
-        synthetic_out = synthetic_service.analyze_synthetic_artifacts(synth_target)
+    face_out["selfie_uploaded"] = selfie_uploaded
+    face_out["selfie_required"] = bool(require_selfie)
+    if selfie_uploaded:
+        face_out["screening_mode"] = "SELFIE_VERIFICATION"
+    elif require_selfie:
+        face_out["screening_mode"] = "SELFIE_REQUIRED_MISSING"
+        if face_out.get("match_status") in ("SINGLE_FACE_ISOLATED", None):
+            face_out["details"] = "Live selfie is required by screening workflow but was not uploaded."
     else:
-        synthetic_out = {"synthetic_risk": "UNCONFIGURED", "confidence": 0.0}
+        face_out["screening_mode"] = "DOCUMENT_ONLY"
 
-    # Check QR across all identity documents, prioritizing any inconsistent or detected result
-    qr_out: Dict[str, Any] = {"detected": False, "consistency_status": "NOT_PRESENT"}
-    for idx, (doc_img, _) in enumerate(id_doc_images):
-        ocr_fields = processed_doc_ocrs[idx].get("structured_fields", {}) if idx < len(processed_doc_ocrs) else {}
-        candidate_qr = qr_service.decode_and_validate(doc_img, ocr_fields)
-        if candidate_qr.get("detected"):
-            qr_out = candidate_qr
-            if candidate_qr.get("consistency_status") == "INCONSISTENT":
-                break
+    if selfie_uploaded:
+        synthetic_out = synthetic_service.analyze_synthetic_artifacts(selfie_images[0])
+        synthetic_out["applicable"] = True
+        synthetic_out["selfie_uploaded"] = True
+        synthetic_out["selfie_required"] = bool(require_selfie)
+    else:
+        synth_reason = (
+            "Synthetic portrait analysis skipped: live selfie required by workflow but not provided."
+            if require_selfie
+            else "Synthetic portrait analysis skipped: document-only screening without live selfie."
+        )
+        synthetic_out = synthetic_service.build_status_result(
+            analysis_state="NOT_APPLICABLE",
+            reason=synth_reason,
+        )
+        synthetic_out.update(
+            {
+                "analysis_state": "NOT_PRESENT" if require_selfie else "NOT_APPLICABLE",
+                "status": "MISSING_REQUIRED_SELFIE" if require_selfie else "NOT_APPLICABLE_NO_SELFIE",
+                "applicable": False,
+                "selfie_uploaded": False,
+                "selfie_required": bool(require_selfie),
+                "confidence": None,
+                "azimuthal_variance": None,
+                "high_freq_ratio": None,
+                "status_text": (
+                    "Spectral Analysis NOT_PRESENT (Required Selfie Missing)"
+                    if require_selfie
+                    else "Spectral Analysis NOT_APPLICABLE"
+                ),
+                "model_info": "Portrait spectral check skipped (no LIVE_SELFIE uploaded)",
+            }
+        )
 
-    full_text = "\n".join(o.get("extracted_text", "") for o in processed_doc_ocrs)
-    first_ocr_fields = processed_doc_ocrs[0].get("structured_fields", {}) if processed_doc_ocrs else {}
-    mrz_out = mrz_service.find_and_parse_mrz(full_text, first_ocr_fields)
-    qr_mrz_combined = {"qr_analysis": qr_out, "mrz_analysis": mrz_out}
+    # Document-specific QR and MRZ verification preserving every uploaded document's individual outcome
+    per_document_qr: List[Dict[str, Any]] = []
+    per_document_mrz: List[Dict[str, Any]] = []
+    for doc_idx, doc_entry in enumerate(non_selfie_docs):
+        doc_id = doc_entry["document_id"]
+        doc_type = doc_entry["doc_type"]
+        doc_img = doc_entry["img_bgr"]
+        doc_text = doc_entry["ocr_out"].get("extracted_text", "") or ""
+        doc_ocr_fields = dict(doc_entry["ocr_out"].get("structured_fields") or {})
+        if not doc_ocr_fields.get("document_type_hint") and doc_type in (
+            "NATIONAL_ID_AADHAAR",
+            "TAX_IDENTITY_PAN",
+            "PASSPORT",
+        ):
+            doc_ocr_fields["document_type_hint"] = doc_type
+
+        qr_required = False
+        if doc_type == "PASSPORT":
+            qr_res: Dict[str, Any] = {
+                "detected": False,
+                "payload_decoded": False,
+                "code_type": "NONE",
+                "payload_format": "NONE",
+                "structure_valid": False,
+                "cryptographic_verification": "NOT_APPLICABLE",
+                "decoded_text": None,
+                "payload_preview_redacted": True,
+                "consistency_status": "NOT_PRESENT",
+                "matched_fields": [],
+                "mismatched_fields": [],
+                "verification_details": {"uid_status": "NOT_APPLICABLE", "decode_stage": "skipped_for_doc_type"},
+                "notes": "QR validation is not required for PASSPORT document type.",
+                "disclaimer": "Local consistency validation only. Parsing XML or barcode payloads does not establish cryptographic authenticity.",
+            }
+            qr_applicable = False
+        else:
+            qr_res = qr_service.decode_and_validate(doc_img, doc_ocr_fields)
+            if doc_type == "TAX_IDENTITY_PAN" and not qr_res.get("payload_decoded"):
+                # Optional PAN QR: do not penalize non-QR PAN cards for spurious finder geometry
+                qr_res = {
+                    **qr_res,
+                    "detected": False,
+                    "code_type": "NONE",
+                    "payload_format": "NONE",
+                    "consistency_status": "NOT_PRESENT",
+                    "notes": "No readable QR code present; QR validation is conditional for PAN documents.",
+                }
+            # QR applicability is conditional on presence/detection rather than mandatory for all Aadhaar crops
+            qr_applicable = bool(qr_res.get("detected")) or bool(qr_res.get("payload_decoded"))
+
+        per_document_qr.append(
+            {
+                **qr_res,
+                "document_id": doc_id,
+                "doc_index": doc_idx,
+                "doc_type": doc_type,
+                "qr_required": qr_required,
+                "applicable_for_doc_type": qr_applicable,
+                "qr_applicability_policy": "CONDITIONAL_ON_PRESENCE" if doc_type != "PASSPORT" else "NOT_REQUIRED",
+            }
+        )
+
+        mrz_required = doc_type == "PASSPORT"
+        has_mrz_candidate = any(
+            "<" in ln and len(ln.strip().replace(" ", "")) >= 28 for ln in doc_text.split("\n")
+        )
+        if doc_type in ("PASSPORT", "UNKNOWN / REQUIRES REVIEW", "DRIVING_LICENCE") or has_mrz_candidate:
+            mrz_res = mrz_service.find_and_parse_mrz(doc_text, doc_ocr_fields)
+            mrz_applicable = mrz_required or bool(mrz_res.get("mrz_detected"))
+        else:
+            mrz_res = {
+                "mrz_detected": False,
+                "mrz_format": None,
+                "structure_valid": False,
+                "mrz_raw_lines": [],
+                "checksum_valid": None,
+                "ocr_consistency_status": "NOT_PRESENT",
+                "document_authenticity_verified": False,
+                "verification_scope": "NOT_APPLICABLE_FOR_DOCUMENT_TYPE",
+                "field_comparisons": {},
+                "parsed_fields": {},
+                "discrepancies_with_ocr": [],
+                "notes": f"Passport MRZ validation is not required for {doc_type} document type.",
+            }
+            mrz_applicable = False
+
+        per_document_mrz.append(
+            {
+                **mrz_res,
+                "document_id": doc_id,
+                "doc_index": doc_idx,
+                "doc_type": doc_type,
+                "mrz_required": mrz_required,
+                "applicable_for_doc_type": mrz_applicable,
+            }
+        )
+
+    qr_out = dict(_select_worst_case_qr(per_document_qr))
+    mrz_out = dict(_select_worst_case_mrz(per_document_mrz))
+    qr_mrz_combined = {
+        "qr_analysis": qr_out,
+        "mrz_analysis": mrz_out,
+        "per_document_qr": per_document_qr,
+        "per_document_mrz": per_document_mrz,
+    }
 
     cross_out = cross_doc_service.reconcile_documents(processed_doc_ocrs)
     risk_out = risk_engine.calculate_trust_score(
@@ -155,6 +385,7 @@ def _run_document_pipeline(
 async def process_screening_case(
     case_id: str,
     request: Request,
+    require_selfie: bool = False,
     current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
     db: AsyncSession = Depends(get_db),
 ):
@@ -215,6 +446,7 @@ async def process_screening_case(
             ela_thresh,
             noise_thresh,
             preferred_ocr,
+            require_selfie,
         )
 
         # Idempotent replacement of prior per-document & case analysis records
@@ -240,16 +472,42 @@ async def process_screening_case(
                 await db.delete(doc.forensic_result)
             await db.flush()
 
+            extracted_text_val = ocr_out.get("extracted_text", "")
+            inferred_state = (
+                "EXECUTED"
+                if extracted_text_val
+                else ("NOT_CONFIGURED" if not ocr_out.get("available", True) else "EXECUTED_NO_TEXT")
+            )
+            ocr_state = str(ocr_out.get("analysis_state") or inferred_state)
+            unexecuted_ocr = (
+                ocr_out.get("engine_used") == "SKIPPED_SELFIE"
+                or ocr_state in ("NOT_APPLICABLE", "NOT_CONFIGURED", "EXECUTION_ERROR", "NOT_PRESENT")
+            )
+            ocr_raw_conf = None if unexecuted_ocr else ocr_out.get("ocr_confidence")
+            ocr_extract_conf = None if unexecuted_ocr else ocr_out.get("extraction_confidence", ocr_raw_conf)
+
             db.add(
                 OCRResult(
                     document_id=doc.document_id,
-                    extracted_text=ocr_out.get("extracted_text", ""),
+                    extracted_text=extracted_text_val,
                     structured_fields=ocr_out.get("structured_fields", {}),
-                    ocr_confidence=ocr_out.get("ocr_confidence", 0.0),
+                    ocr_confidence=ocr_raw_conf,
                     processing_metadata={
                         "engine": ocr_out.get("engine_used"),
                         "boxes": ocr_out.get("bounding_boxes", []),
                         "errors": ocr_out.get("errors", []),
+                        "confidence_type": ocr_out.get("confidence_type", "NONE"),
+                        "extraction_scope": ocr_out.get(
+                            "extraction_scope",
+                            "NOT_APPLICABLE_SELFIE_CAPTURE"
+                            if doc.doc_type == "LIVE_SELFIE"
+                            else "TEXT_EXTRACTION_ONLY_NOT_AUTHENTICITY_PROOF",
+                        ),
+                        "calibrated_probability": bool(ocr_out.get("calibrated_probability", False)),
+                        "analysis_state": ocr_state,
+                        "pdf_stream_extracted": bool(ocr_out.get("pdf_stream_extracted", False)),
+                        "status_note": ocr_out.get("status_note"),
+                        "extraction_confidence": ocr_extract_conf,
                     },
                 )
             )
@@ -262,6 +520,19 @@ async def process_screening_case(
                     noise_variance=forensic_out["noise_variance"],
                     noise_status=forensic_out["noise_status"],
                     copy_move_clones_found=forensic_out["copy_move_clones_found"],
+                    compression_artifacts={
+                        "analysis_executed": forensic_out.get("analysis_executed", True),
+                        "error": forensic_out.get("error"),
+                        "calibrated_probability": bool(forensic_out.get("calibrated_probability", False)),
+                        "authenticity_verified": bool(forensic_out.get("authenticity_verified", False)),
+                        "ela_calibrated": bool(forensic_out.get("ela_calibrated", False)),
+                        "ela_scoring_eligible": bool(forensic_out.get("ela_scoring_eligible", True)),
+                        "noise_calibrated": bool(forensic_out.get("noise_calibrated", False)),
+                        "noise_scoring_eligible": bool(forensic_out.get("noise_scoring_eligible", False)),
+                        "copy_move_calibrated": bool(forensic_out.get("copy_move_calibrated", False)),
+                        "copy_move_scoring_eligible": bool(forensic_out.get("copy_move_scoring_eligible", False)),
+                        "diagnostic_signals": forensic_out.get("diagnostic_signals", {}),
+                    },
                     suspicious_regions=forensic_out["suspicious_regions"],
                     blur_score=quality_meta["laplacian_blur_score"],
                     image_quality=quality_meta["quality_status"],

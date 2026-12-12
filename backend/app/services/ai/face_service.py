@@ -67,34 +67,63 @@ class FaceService:
 
     def compare_faces(
         self,
-        doc_image_bgr: np.ndarray,
+        doc_image_bgr: Optional[np.ndarray],
         secondary_image_bgr: Optional[np.ndarray] = None,
         similarity_threshold: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """Detects faces and computes cosine similarity between document photo and live selfie."""
+        """
+        Detects face regions via Haar cascades and computes uncalibrated HOG + grayscale
+        cosine similarity. Never establishes calibrated biometric identity proof.
+        """
         threshold = similarity_threshold if similarity_threshold is not None else settings.FACE_SIMILARITY_THRESHOLD
-        doc_faces = self.detect_faces(doc_image_bgr)
 
         result: Dict[str, Any] = {
-            "face_detected_document": len(doc_faces) > 0,
-            "document_face_count": len(doc_faces),
-            "document_face_boxes": doc_faces,
+            "face_detected_document": False,
+            "document_face_count": 0,
+            "document_face_boxes": [],
             "face_detected_secondary": False,
             "similarity_score": None,
             "match_status": "INCONCLUSIVE",
-            "confidence": 0.0,
+            "analysis_state": "NOT_APPLICABLE",
+            "confidence": None,
+            "calibrated": False,
+            "calibrated_probability": False,
+            "biometric_identity_verified": False,
+            "method": "OPENCV_HAAR_HOG_GRAYSCALE_UNCALIBRATED",
+            "verification_scope": "UNCALIBRATED_HEURISTIC_SIMILARITY_ONLY",
             "details": "",
         }
 
-        if len(doc_faces) == 0:
-            result["match_status"] = "FACE_NOT_DETECTED"
-            result["details"] = "No human face was detected within the document image."
+        if (
+            doc_image_bgr is None
+            or not isinstance(doc_image_bgr, np.ndarray)
+            or doc_image_bgr.size == 0
+            or doc_image_bgr.ndim not in (2, 3)
+        ):
+            result["details"] = "Primary image missing or invalid for facial comparison (NOT_APPLICABLE)."
             return result
 
-        if secondary_image_bgr is None:
+        doc_faces = self.detect_faces(doc_image_bgr)
+        result["face_detected_document"] = len(doc_faces) > 0
+        result["document_face_count"] = len(doc_faces)
+        result["document_face_boxes"] = doc_faces
+
+        if len(doc_faces) == 0:
+            result["match_status"] = "FACE_NOT_DETECTED"
+            result["analysis_state"] = "EXECUTED_NO_FACE_DETECTED"
+            result["details"] = "No human face region detected in primary document image."
+            return result
+
+        if (
+            secondary_image_bgr is None
+            or not isinstance(secondary_image_bgr, np.ndarray)
+            or secondary_image_bgr.size == 0
+        ):
             result["match_status"] = "SINGLE_FACE_ISOLATED"
-            result["confidence"] = 85.0
-            result["details"] = "Document photo detected. Provide a secondary photo or live capture for 1:1 biometric comparison."
+            result["analysis_state"] = "PARTIAL_SINGLE_FACE"
+            result["details"] = (
+                "Document face region isolated; uncalibrated 1:1 comparison was not executed without a secondary portrait."
+            )
             return result
 
         secondary_faces = self.detect_faces(secondary_image_bgr)
@@ -102,7 +131,8 @@ class FaceService:
 
         if len(secondary_faces) == 0:
             result["match_status"] = "FACE_NOT_DETECTED_IN_SECONDARY"
-            result["details"] = "Face detected in document, but no face was found in the comparison selfie/secondary image."
+            result["analysis_state"] = "EXECUTED_NO_FACE_IN_SECONDARY"
+            result["details"] = "Face detected in document, but no face region detected in comparison capture."
             return result
 
         df = doc_faces[0]
@@ -112,7 +142,8 @@ class FaceService:
 
         if doc_crop.size == 0 or sec_crop.size == 0:
             result["match_status"] = "INCONCLUSIVE"
-            result["details"] = "Invalid crop dimensions."
+            result["analysis_state"] = "NOT_APPLICABLE"
+            result["details"] = "Invalid face crop dimensions."
             return result
 
         emb1 = self.extract_face_embedding(doc_crop)
@@ -121,22 +152,27 @@ class FaceService:
         cosine_sim = float(np.dot(emb1, emb2) / (np.linalg.norm(emb1) * np.linalg.norm(emb2) + 1e-7))
         normalized_sim = max(0.0, min(1.0, (cosine_sim + 1.0) / 2.0))
         result["similarity_score"] = round(normalized_sim * 100.0, 1)
+        result["analysis_state"] = "EXECUTED"
 
         strong_cutoff = max(0.65, threshold + 0.08)
         possible_cutoff = max(0.45, threshold - 0.08)
 
         if normalized_sim >= strong_cutoff:
             result["match_status"] = "MATCH"
-            result["confidence"] = round(normalized_sim * 100.0, 1)
-            result["details"] = f"Strong biometric facial consistency verified ({result['similarity_score']}% similarity)."
+            result["details"] = (
+                f"Uncalibrated HOG/grayscale similarity met cutoff (raw score {result['similarity_score']}/100); "
+                "does NOT constitute calibrated biometric verification."
+            )
         elif normalized_sim >= possible_cutoff:
             result["match_status"] = "POSSIBLE_MATCH"
-            result["confidence"] = round(normalized_sim * 100.0, 1)
-            result["details"] = f"Moderate facial consistency ({result['similarity_score']}% similarity). Human review recommended."
+            result["details"] = (
+                f"Borderline uncalibrated HOG/grayscale similarity (raw score {result['similarity_score']}/100). Human review advised."
+            )
         else:
             result["match_status"] = "NO_MATCH"
-            result["confidence"] = round((1.0 - normalized_sim) * 100.0, 1)
-            result["details"] = f"Facial discrepancy detected ({result['similarity_score']}% similarity). Potential identity mismatch."
+            result["details"] = (
+                f"Uncalibrated HOG/grayscale similarity fell below cutoff (raw score {result['similarity_score']}/100). Potential mismatch indicator."
+            )
 
         return result
 

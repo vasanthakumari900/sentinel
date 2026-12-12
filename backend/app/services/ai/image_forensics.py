@@ -9,6 +9,20 @@ from app.services.storage.storage_service import storage_service
 
 logger = logging.getLogger("sentinel.forensics")
 
+ELA_NO_ANOMALY_STATUS = "NO_ELA_ANOMALY_DETECTED"
+LEGACY_ELA_STATUS_MAP = {
+    "NORMAL_AUTHENTIC": ELA_NO_ANOMALY_STATUS,
+    "NORMAL": ELA_NO_ANOMALY_STATUS,
+}
+
+
+def normalize_ela_status(status: Optional[str]) -> str:
+    """Normalizes legacy ELA status labels (e.g. NORMAL_AUTHENTIC) for backward compatibility."""
+    if not status:
+        return ELA_NO_ANOMALY_STATUS
+    upper = str(status).strip().upper()
+    return LEGACY_ELA_STATUS_MAP.get(upper, upper)
+
 
 class ImageForensicEngine:
     @staticmethod
@@ -50,11 +64,11 @@ class ImageForensicEngine:
         elif ela_mean > threshold or ela_max > 60.0:
             status = "SUSPICIOUS_RECOMPRESSION"
         else:
-            status = "NORMAL_AUTHENTIC"
+            status = ELA_NO_ANOMALY_STATUS
 
         # Identify highest localized ELA variance tiles for visual overlay
         ela_regions: List[Dict[str, Any]] = []
-        if status != "NORMAL_AUTHENTIC":
+        if status != ELA_NO_ANOMALY_STATUS:
             h, w = diff.shape[:2]
             tile = max(32, min(h, w) // 8)
             tile_scores = []
@@ -187,6 +201,41 @@ class ImageForensicEngine:
             "suspicious_regions": all_suspicious_regions,
             "analysis_executed": cm_error is None,
             "error": cm_error,
+            "calibrated_probability": False,
+            "authenticity_verified": False,
+            "ela_calibrated": False,
+            "ela_scoring_eligible": True,
+            "noise_calibrated": False,
+            "noise_scoring_eligible": False,
+            "copy_move_calibrated": False,
+            "copy_move_scoring_eligible": False,
+            "diagnostic_signals": {
+                "ela": {
+                    "status": ela_status,
+                    "calibrated": False,
+                    "scoring_eligible": True,
+                    "proves_authenticity": False,
+                    "interpretation": (
+                        "No ELA recompression anomaly detected; absence of anomaly does NOT prove authenticity."
+                        if normalize_ela_status(ela_status) == ELA_NO_ANOMALY_STATUS
+                        else f"ELA heuristic flagged {ela_status}."
+                    ),
+                },
+                "noise_inconsistency": {
+                    "status": noise_status,
+                    "calibrated": False,
+                    "scoring_eligible": False,
+                    "recommended_weight": 0.0,
+                    "diagnostic_only": True,
+                },
+                "copy_move_orb": {
+                    "clones_found": clone_count,
+                    "calibrated": False,
+                    "scoring_eligible": False,
+                    "recommended_weight": 0.0,
+                    "diagnostic_only": True,
+                },
+            },
         }
 
 

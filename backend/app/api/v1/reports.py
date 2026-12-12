@@ -78,6 +78,10 @@ async def download_case_report(
     analysis_dict = {
         "trust_score": case.trust_score,
         "final_risk_level": case.final_risk_level,
+        "face_analysis": case.analysis.face_analysis or {},
+        "qr_mrz_analysis": case.analysis.qr_mrz_analysis or {},
+        "cross_document_analysis": case.analysis.cross_document_analysis or {},
+        "synthetic_media_analysis": case.analysis.synthetic_media_analysis or {},
         "risk_breakdown": case.analysis.risk_breakdown or {},
     }
 

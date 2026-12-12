@@ -1,13 +1,13 @@
 from datetime import datetime
 from typing import Optional, Dict, Any, List
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class OCRData(BaseModel):
     extracted_text: str
-    structured_fields: Dict[str, Any] = {}
-    ocr_confidence: float = 0.0
-    processing_metadata: Dict[str, Any] = {}
+    structured_fields: Dict[str, Any] = Field(default_factory=dict)
+    ocr_confidence: Optional[float] = None
+    processing_metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
 class ForensicData(BaseModel):
@@ -27,16 +27,16 @@ class FaceData(BaseModel):
     face_detected_secondary: bool = False
     similarity_score: Optional[float] = None
     match_status: str = "INCONCLUSIVE"
-    confidence: float = 0.0
-    bounding_boxes: List[Dict[str, int]] = []
+    confidence: Optional[float] = None
+    bounding_boxes: List[Dict[str, int]] = Field(default_factory=list)
     notes: Optional[str] = None
 
 
 class SyntheticMediaData(BaseModel):
     fft_power_anomaly: float = 0.0
-    synthetic_risk: str = "LOW"
-    confidence: float = 0.0
-    spectral_features: Dict[str, Any] = {}
+    synthetic_risk: str = "UNCONFIGURED"
+    confidence: Optional[float] = None
+    spectral_features: Dict[str, Any] = Field(default_factory=dict)
     status_explanation: str = ""
 
 
@@ -57,26 +57,40 @@ class RiskPillar(BaseModel):
     score: float
     status: str
     evidence: str
-    confidence: float
+    confidence: Optional[float] = None
+
+    model_config = ConfigDict(extra="allow")
 
 
 class RiskBreakdown(BaseModel):
-    pillars: List[RiskPillar]
-    final_trust_score: float
+    pillars: List[RiskPillar] = Field(default_factory=list)
+    final_trust_score: Optional[float] = None
+    identity_trust_score: Optional[float] = None
+    calibrated_probability: Optional[bool] = None
+    authenticity_assurance_level: Optional[str] = None
+    insufficient_evidence: Optional[bool] = None
+    insufficient_usable_evidence: Optional[bool] = None
+    insufficient_for_assurance: Optional[bool] = None
+    evidence_sufficiency_state: Optional[str] = None
+    evidence_state_reason: Optional[str] = None
+    score_dimensions: Optional[Dict[str, Any]] = None
+    evidence_checks: List[Dict[str, Any]] = Field(default_factory=list)
     risk_level: str
     summary: str
-    contributing_factors: List[str]
+    contributing_factors: List[str] = Field(default_factory=list)
+
+    model_config = ConfigDict(extra="allow")
 
 
 class AnalysisResponse(BaseModel):
     case_id: str
-    trust_score: float
+    trust_score: Optional[float] = None
     final_risk_level: str
-    face_analysis: Dict[str, Any] = {}
-    qr_mrz_analysis: Dict[str, Any] = {}
-    cross_document_analysis: Dict[str, Any] = {}
-    synthetic_media_analysis: Dict[str, Any] = {}
-    risk_breakdown: Dict[str, Any] = {}
+    face_analysis: Dict[str, Any] = Field(default_factory=dict)
+    qr_mrz_analysis: Dict[str, Any] = Field(default_factory=dict)
+    cross_document_analysis: Dict[str, Any] = Field(default_factory=dict)
+    synthetic_media_analysis: Dict[str, Any] = Field(default_factory=dict)
+    risk_breakdown: Dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

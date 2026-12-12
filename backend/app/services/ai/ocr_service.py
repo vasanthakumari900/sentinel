@@ -154,21 +154,44 @@ class OCRService:
         avg_confidence = float(np.mean(confidences)) if confidences else 0.0
         structured_fields = self._parse_structured_fields(extracted_text)
         available = bool(extracted_text) or (_HAS_EASYOCR or _HAS_PYTESSERACT)
+        is_native_pdf_stream = engine_used in ("PYPDF_NATIVE_STREAM", "PYMUPDF_NATIVE_STREAM")
 
-        if extracted_text:
-            status_note = "OCR executed successfully."
+        if extracted_text and is_native_pdf_stream:
+            confidence_type = "NATIVE_PDF_STREAM_READABILITY"
+            analysis_state = "EXECUTED"
+            status_note = (
+                "Native PDF text stream extracted (stream readability metric only; "
+                "does NOT prove identity or document authenticity)."
+            )
+        elif extracted_text:
+            confidence_type = "OCR_ENGINE_TOKEN_SCORE_UNCALIBRATED"
+            analysis_state = "EXECUTED"
+            status_note = "OCR text extraction executed (token readability indicator only; uncalibrated)."
         elif not _HAS_EASYOCR and not _HAS_PYTESSERACT:
+            confidence_type = "NONE"
+            analysis_state = "NOT_CONFIGURED"
             status_note = "OCR engine not available. Install EasyOCR or Tesseract OCR for image text extraction."
         elif errors:
+            confidence_type = "NONE"
+            analysis_state = "EXECUTION_ERROR"
             status_note = f"OCR engine error encountered ({'; '.join(errors)})."
         else:
+            confidence_type = "NONE"
+            analysis_state = "EXECUTED_NO_TEXT"
             status_note = "OCR executed on file, but no legible text was detected in the document."
 
         return {
             "available": available,
             "engine_used": engine_used,
+            "analysis_state": analysis_state,
             "extracted_text": extracted_text,
             "ocr_confidence": round(avg_confidence, 2),
+            "extraction_confidence": round(avg_confidence, 2),
+            "confidence_type": confidence_type,
+            "calibrated_probability": False,
+            "authenticity_verified": False,
+            "pdf_stream_extracted": is_native_pdf_stream,
+            "extraction_scope": "TEXT_EXTRACTION_ONLY_NOT_AUTHENTICITY_PROOF",
             "structured_fields": structured_fields,
             "character_count": len(extracted_text),
             "bounding_boxes": boxes[:30],
