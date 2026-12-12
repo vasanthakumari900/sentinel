@@ -2,7 +2,7 @@ import asyncio
 import logging
 import os
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -91,6 +91,64 @@ def _select_worst_case_mrz(per_doc_mrz: List[Dict[str, Any]]) -> Dict[str, Any]:
     return max(per_doc_mrz, key=_mrz_rank)
 
 
+def _build_consent_blocked_face_result(
+    *,
+    require_selfie: bool,
+    has_docs: bool,
+    has_selfie_doc: bool,
+) -> Dict[str, Any]:
+    """Builds non-fabricated unavailable face telemetry when biometric consent is absent/denied."""
+    screening_mode = (
+        "CONSENT_REQUIRED"
+        if has_selfie_doc
+        else ("SELFIE_REQUIRED_MISSING" if require_selfie else "DOCUMENT_ONLY")
+    )
+    if not has_docs:
+        return {
+            "face_detected_document": False,
+            "document_face_count": 0,
+            "document_face_boxes": [],
+            "face_detected_secondary": False,
+            "similarity_score": None,
+            "match_status": "INCONCLUSIVE",
+            "analysis_state": "NOT_APPLICABLE",
+            "confidence": None,
+            "calibrated": False,
+            "calibrated_probability": False,
+            "biometric_identity_verified": False,
+            "biometric_consent_granted": False,
+            "biometric_processing_blocked": True,
+            "method": "BLOCKED_NO_BIOMETRIC_CONSENT",
+            "verification_scope": "BIOMETRIC_PROCESSING_SKIPPED_NO_CONSENT",
+            "selfie_uploaded": False,
+            "selfie_required": bool(require_selfie),
+            "screening_mode": screening_mode,
+            "details": "Primary image missing or invalid for facial comparison (NOT_APPLICABLE).",
+        }
+
+    return {
+        "face_detected_document": False,
+        "document_face_count": 0,
+        "document_face_boxes": [],
+        "face_detected_secondary": False,
+        "similarity_score": None,
+        "match_status": "CONSENT_REQUIRED",
+        "analysis_state": "CONSENT_REQUIRED",
+        "confidence": None,
+        "calibrated": False,
+        "calibrated_probability": False,
+        "biometric_identity_verified": False,
+        "biometric_consent_granted": False,
+        "biometric_processing_blocked": True,
+        "method": "BLOCKED_NO_BIOMETRIC_CONSENT",
+        "verification_scope": "BIOMETRIC_PROCESSING_SKIPPED_NO_CONSENT",
+        "selfie_uploaded": False,
+        "selfie_required": bool(require_selfie),
+        "screening_mode": screening_mode,
+        "details": "Biometric facial comparison blocked: explicit case biometric consent has not been granted.",
+    }
+
+
 def _run_document_pipeline(
     doc_payloads: List[Dict[str, Any]],
     case_id: str,
@@ -99,31 +157,26 @@ def _run_document_pipeline(
     noise_threshold: float,
     preferred_ocr: str,
     require_selfie: bool = False,
+    biometric_consent_granted: bool = False,
 ) -> Dict[str, Any]:
     """Executes CPU-bound CV/OCR/Forensics pipeline in a worker thread."""
+    consent_granted = bool(biometric_consent_granted)
     per_doc_results: List[Dict[str, Any]] = []
     non_selfie_docs: List[Dict[str, Any]] = []
     processed_doc_forensics: List[Dict[str, Any]] = []
     processed_doc_ocrs: List[Dict[str, Any]] = []
     id_doc_images = []
     selfie_images = []
+    has_selfie_doc = False
 
     for item in doc_payloads:
         file_bytes = item["file_bytes"]
         is_pdf = item["mime_type"] == "application/pdf"
-        is_selfie = item["doc_type"] == "LIVE_SELFIE"
-
-        img_bgr, _ = preprocessor.load_image_from_bytes_or_path(file_bytes, item["mime_type"])
-        quality_meta = preprocessor.analyze_quality(img_bgr)
-        forensic_out = forensic_engine.analyze_document(
-            img_bgr,
-            case_id,
-            ela_threshold=ela_threshold,
-            noise_threshold=noise_threshold,
-        )
+        is_selfie = str(item.get("doc_type") or "").strip().upper() == "LIVE_SELFIE"
 
         if is_selfie:
-            selfie_images.append(img_bgr)
+            has_selfie_doc = True
+            classified_type = "LIVE_SELFIE"
             ocr_out = {
                 "available": False,
                 "engine_used": "SKIPPED_SELFIE",
@@ -140,10 +193,65 @@ def _run_document_pipeline(
                 "character_count": 0,
                 "bounding_boxes": [],
                 "errors": [],
-                "status_note": "OCR skipped: live selfie portrait capture does not undergo identity document text extraction.",
+                "status_note": (
+                    "OCR and biometric extraction skipped: explicit case biometric consent is not granted."
+                    if not consent_granted
+                    else "OCR skipped: live selfie portrait capture does not undergo identity document text extraction."
+                ),
             }
-            classified_type = "LIVE_SELFIE"
+            if consent_granted:
+                img_bgr, _ = preprocessor.load_image_from_bytes_or_path(file_bytes, item["mime_type"])
+                quality_meta = preprocessor.analyze_quality(img_bgr)
+                forensic_out = forensic_engine.analyze_document(
+                    img_bgr,
+                    case_id,
+                    ela_threshold=ela_threshold,
+                    noise_threshold=noise_threshold,
+                )
+                selfie_images.append(img_bgr)
+                processed_doc_forensics.append(
+                    {
+                        **forensic_out,
+                        "document_id": item["document_id"],
+                        "doc_type": classified_type,
+                        "quality_meta": quality_meta,
+                    }
+                )
+            else:
+                # Fail closed: do not decode or analyze selfie portrait when consent is absent/withdrawn
+                quality_meta = {
+                    "laplacian_blur_score": None,
+                    "quality_status": "NOT_APPLICABLE",
+                }
+                forensic_out = {
+                    "ela_score": None,
+                    "ela_anomaly_detected": "CONSENT_REQUIRED",
+                    "ela_heatmap_path": None,
+                    "noise_variance": None,
+                    "noise_status": "NOT_APPLICABLE",
+                    "copy_move_clones_found": None,
+                    "suspicious_regions": [],
+                    "analysis_executed": False,
+                    "error": "Biometric selfie analysis blocked without explicit biometric consent.",
+                    "calibrated_probability": False,
+                    "authenticity_verified": False,
+                    "ela_calibrated": False,
+                    "ela_scoring_eligible": False,
+                    "noise_calibrated": False,
+                    "noise_scoring_eligible": False,
+                    "copy_move_calibrated": False,
+                    "copy_move_scoring_eligible": False,
+                    "diagnostic_signals": {},
+                }
         else:
+            img_bgr, _ = preprocessor.load_image_from_bytes_or_path(file_bytes, item["mime_type"])
+            quality_meta = preprocessor.analyze_quality(img_bgr)
+            forensic_out = forensic_engine.analyze_document(
+                img_bgr,
+                case_id,
+                ela_threshold=ela_threshold,
+                noise_threshold=noise_threshold,
+            )
             id_doc_images.append((img_bgr, item))
             ocr_out = ocr_service.extract_text(
                 img_bgr,
@@ -177,15 +285,6 @@ def _run_document_pipeline(
                 }
             )
             processed_doc_forensics.append(doc_forensic_meta)
-        if is_selfie:
-            processed_doc_forensics.append(
-                {
-                    **forensic_out,
-                    "document_id": item["document_id"],
-                    "doc_type": classified_type,
-                    "quality_meta": quality_meta,
-                }
-            )
 
         per_doc_results.append(
             {
@@ -197,35 +296,68 @@ def _run_document_pipeline(
             }
         )
 
-    selfie_uploaded = len(selfie_images) > 0
-    primary_id_img = id_doc_images[0][0] if id_doc_images else (selfie_images[0] if selfie_images else None)
-    secondary_face_img = selfie_images[0] if selfie_images else (id_doc_images[1][0] if len(id_doc_images) > 1 else None)
+    selfie_uploaded = consent_granted and len(selfie_images) > 0
 
-    if primary_id_img is not None:
-        face_out = face_service.compare_faces(
-            primary_id_img, secondary_face_img, similarity_threshold=face_threshold
+    if not consent_granted:
+        face_out = _build_consent_blocked_face_result(
+            require_selfie=require_selfie,
+            has_docs=len(doc_payloads) > 0,
+            has_selfie_doc=has_selfie_doc,
         )
     else:
-        face_out = face_service.compare_faces(
-            None, secondary_face_img, similarity_threshold=face_threshold
-        )
+        primary_id_img = id_doc_images[0][0] if id_doc_images else (selfie_images[0] if selfie_images else None)
+        secondary_face_img = selfie_images[0] if selfie_images else (id_doc_images[1][0] if len(id_doc_images) > 1 else None)
 
-    face_out["selfie_uploaded"] = selfie_uploaded
-    face_out["selfie_required"] = bool(require_selfie)
-    if selfie_uploaded:
-        face_out["screening_mode"] = "SELFIE_VERIFICATION"
-    elif require_selfie:
-        face_out["screening_mode"] = "SELFIE_REQUIRED_MISSING"
-        if face_out.get("match_status") in ("SINGLE_FACE_ISOLATED", None):
-            face_out["details"] = "Live selfie is required by screening workflow but was not uploaded."
-    else:
-        face_out["screening_mode"] = "DOCUMENT_ONLY"
+        if primary_id_img is not None:
+            face_out = face_service.compare_faces(
+                primary_id_img, secondary_face_img, similarity_threshold=face_threshold
+            )
+        else:
+            face_out = face_service.compare_faces(
+                None, secondary_face_img, similarity_threshold=face_threshold
+            )
 
-    if selfie_uploaded:
+        face_out["biometric_consent_granted"] = True
+        face_out["biometric_processing_blocked"] = False
+        face_out["selfie_uploaded"] = selfie_uploaded
+        face_out["selfie_required"] = bool(require_selfie)
+        if selfie_uploaded:
+            face_out["screening_mode"] = "SELFIE_VERIFICATION"
+        elif require_selfie:
+            face_out["screening_mode"] = "SELFIE_REQUIRED_MISSING"
+            if face_out.get("match_status") in ("SINGLE_FACE_ISOLATED", None):
+                face_out["details"] = "Live selfie is required by screening workflow but was not uploaded."
+        else:
+            face_out["screening_mode"] = "DOCUMENT_ONLY"
+
+    if consent_granted and selfie_uploaded:
         synthetic_out = synthetic_service.analyze_synthetic_artifacts(selfie_images[0])
         synthetic_out["applicable"] = True
         synthetic_out["selfie_uploaded"] = True
         synthetic_out["selfie_required"] = bool(require_selfie)
+        synthetic_out["biometric_consent_granted"] = True
+        synthetic_out["biometric_processing_blocked"] = False
+    elif not consent_granted and has_selfie_doc:
+        synthetic_out = synthetic_service.build_status_result(
+            analysis_state="CONSENT_REQUIRED",
+            reason="Synthetic portrait analysis blocked: explicit case biometric consent has not been granted.",
+        )
+        synthetic_out.update(
+            {
+                "analysis_state": "CONSENT_REQUIRED",
+                "status": "CONSENT_REQUIRED",
+                "applicable": False,
+                "selfie_uploaded": False,
+                "selfie_required": bool(require_selfie),
+                "biometric_consent_granted": False,
+                "biometric_processing_blocked": True,
+                "confidence": None,
+                "azimuthal_variance": None,
+                "high_freq_ratio": None,
+                "status_text": "Spectral Analysis CONSENT_REQUIRED (Biometric Consent Not Granted)",
+                "model_info": "Portrait spectral check skipped (biometric consent not granted)",
+            }
+        )
     else:
         synth_reason = (
             "Synthetic portrait analysis skipped: live selfie required by workflow but not provided."
@@ -243,6 +375,8 @@ def _run_document_pipeline(
                 "applicable": False,
                 "selfie_uploaded": False,
                 "selfie_required": bool(require_selfie),
+                "biometric_consent_granted": consent_granted,
+                "biometric_processing_blocked": not consent_granted,
                 "confidence": None,
                 "azimuthal_variance": None,
                 "high_freq_ratio": None,
@@ -412,6 +546,28 @@ async def process_screening_case(
     if not active_docs:
         raise HTTPException(status_code=410, detail="All case evidence documents have expired and been securely deleted.")
 
+    consent_granted = bool(case.biometric_consent_granted)
+    has_selfie_docs = any(str(d.doc_type or "").strip().upper() == "LIVE_SELFIE" for d in active_docs)
+    has_non_selfie_docs = any(str(d.doc_type or "").strip().upper() != "LIVE_SELFIE" for d in active_docs)
+
+    if has_selfie_docs and not consent_granted and not has_non_selfie_docs:
+        await audit_service.log_event(
+            db,
+            action="BIOMETRIC_PROCESSING_DENIED",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            user_role=current_user.role,
+            resource=case.case_id,
+            status="DENIED",
+            ip_address=get_client_ip(request),
+            details=f"Denied biometric screening for selfie-only case {case.case_id}: biometric consent not granted.",
+            commit=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Biometric consent has not been granted for this screening case. Biometric selfie processing is denied.",
+        )
+
     case.status = "PROCESSING"
     await db.commit()
 
@@ -438,6 +594,44 @@ async def process_screening_case(
                 }
             )
 
+        # Recheck persisted case biometric consent immediately before pipeline execution
+        fresh_consent_res = await db.execute(
+            select(ScreeningCase.biometric_consent_granted).where(ScreeningCase.case_id == case_id)
+        )
+        consent_granted = bool(fresh_consent_res.scalar())
+
+        if has_selfie_docs and not consent_granted and not has_non_selfie_docs:
+            await audit_service.log_event(
+                db,
+                action="BIOMETRIC_PROCESSING_DENIED",
+                user_id=current_user.id,
+                user_name=current_user.name,
+                user_role=current_user.role,
+                resource=case.case_id,
+                status="DENIED",
+                ip_address=get_client_ip(request),
+                details=f"Denied biometric screening for selfie-only case {case.case_id}: consent absent at processing check.",
+                commit=True,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Biometric consent has not been granted for this screening case. Biometric selfie processing is denied.",
+            )
+
+        if not consent_granted and has_selfie_docs:
+            await audit_service.log_event(
+                db,
+                action="BIOMETRIC_PROCESSING_BLOCKED",
+                user_id=current_user.id,
+                user_name=current_user.name,
+                user_role=current_user.role,
+                resource=case.case_id,
+                status="DENIED",
+                ip_address=get_client_ip(request),
+                details=f"Blocked selfie biometric and synthetic analysis for case {case.case_id}: biometric consent not granted.",
+                commit=True,
+            )
+
         pipeline_out = await asyncio.to_thread(
             _run_document_pipeline,
             doc_payloads,
@@ -447,6 +641,7 @@ async def process_screening_case(
             noise_thresh,
             preferred_ocr,
             require_selfie,
+            consent_granted,
         )
 
         # Idempotent replacement of prior per-document & case analysis records

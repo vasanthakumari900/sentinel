@@ -10,6 +10,16 @@ from app.models.blockchain import BlockchainRecord
 
 _GENESIS_HASH = "0" * 64
 
+EXACT_MATCH_MESSAGE = (
+    "The uploaded file SHA-256 fingerprint matches a previously ingested file recorded "
+    "in the internal integrity ledger. This does not establish document authenticity, "
+    "issuer authenticity, or identity validity."
+)
+NO_RECORD_MESSAGE = (
+    "No matching SHA-256 fingerprint was found in the internal integrity ledger. "
+    "Absence of a prior ingestion record does not establish whether a document is genuine or altered."
+)
+
 
 def _canonical_block_payload(
     block_index: int,
@@ -30,7 +40,13 @@ class BlockchainLedgerService:
 
     @staticmethod
     def is_web3_ready() -> bool:
+        """Reports whether external Web3 dependencies and config are present (external tx broadcast is not implemented)."""
         return bool(settings.BLOCKCHAIN_RPC_URL and settings.BLOCKCHAIN_PRIVATE_KEY and importlib.util.find_spec("web3"))
+
+    @staticmethod
+    def is_external_anchoring_implemented() -> bool:
+        """External blockchain transaction broadcasting/anchoring is not implemented in this version."""
+        return False
 
     @staticmethod
     async def record_document_hash(
@@ -41,7 +57,14 @@ class BlockchainLedgerService:
         commit: bool = True,
     ) -> BlockchainRecord:
         """
-        Records document cryptographic fingerprint on a sequential, hash-chained ledger.
+        Records an ingested document's SHA-256 fingerprint in an internal sequential database hash chain.
+
+        Primitives:
+        - `document_hash`: SHA-256 hex digest of raw uploaded file bytes.
+        - `record_hash`: keyed HMAC-SHA256 sequential link (currently sharing `AUDIT_HMAC_KEY` V1 context for
+          backward compatibility with historical records; see Stage 4B.5A migration plan for V2 separation).
+        - `tx_hash`: SHA-256 hex digest of the canonical block payload formatted with `0x` prefix as an internal
+          entry reference identifier (NOT an external blockchain transaction hash).
         """
         latest_stmt = select(BlockchainRecord).order_by(
             desc(BlockchainRecord.block_index), desc(BlockchainRecord.timestamp)
@@ -58,9 +81,10 @@ class BlockchainLedgerService:
             block_index, prev_hash, ts_iso, case_reference, document_id, document_hash
         )
         record_hash = crypto_service.compute_chain_hmac(canonical)
+        # Internal SHA-256 canonical block reference identifier (not broadcast externally)
         tx_hash = f"0x{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"
 
-        network = "SENTINEL_INTERNAL_CRYPTO_LEDGER"
+        network = "SENTINEL_INTERNAL_HASH_CHAIN"
         record = BlockchainRecord(
             block_index=block_index,
             document_id=document_id,
@@ -85,7 +109,7 @@ class BlockchainLedgerService:
 
     @staticmethod
     async def verify_hash_integrity(db: AsyncSession, sha256_hash: str) -> Dict[str, Any]:
-        """Verifies document hash against previously recorded ledger entries."""
+        """Checks whether a file SHA-256 fingerprint matches a previously ingested internal ledger entry."""
         stmt = (
             select(BlockchainRecord)
             .where(BlockchainRecord.document_hash == sha256_hash.lower())
@@ -97,7 +121,7 @@ class BlockchainLedgerService:
         if record:
             return {
                 "status": "EXACT_MATCH",
-                "message": "Document integrity cryptographically confirmed. Matches original screening record exactly.",
+                "message": EXACT_MATCH_MESSAGE,
                 "record": {
                     "id": record.id,
                     "block_index": record.block_index,
@@ -117,10 +141,7 @@ class BlockchainLedgerService:
 
         return {
             "status": "NO_PREVIOUS_RECORD",
-            "message": (
-                "No cryptographic record matching this SHA-256 fingerprint was found in the ledger. "
-                "(This indicates the document has not been previously registered or screened; do not treat as fraud)."
-            ),
+            "message": NO_RECORD_MESSAGE,
             "record": None,
         }
 
@@ -176,7 +197,10 @@ class BlockchainLedgerService:
         return {
             "valid": True,
             "checked_blocks": len(records),
-            "message": f"All {len(records)} ledger blocks passed sequential cryptographic verification.",
+            "message": (
+                f"All {len(records)} internal ledger entries passed sequential HMAC-SHA256 "
+                "chain verification (internal database integrity only; not externally anchored)."
+            ),
         }
 
 

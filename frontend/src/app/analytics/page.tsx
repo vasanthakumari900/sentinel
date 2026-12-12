@@ -3,26 +3,219 @@
 import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { apiRequest } from "@/lib/api";
+import { formatNullableNumber, formatVerificationStatus } from "@/lib/statusDisplay";
 import { AnalyticsSummary } from "@/lib/types";
-import { ShieldAlert, FileText } from "lucide-react";
+import { ShieldAlert, FileText, Info, AlertTriangle, Clock, ShieldCheck } from "lucide-react";
 
 export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadStats() {
+      setLoadError(null);
       try {
         const res = await apiRequest<AnalyticsSummary>("/api/v1/analytics/summary");
-        setData(res);
+        setData(res ?? null);
       } catch (e) {
         console.error("Failed to load analytics", e);
+        setData(null);
+        setLoadError(e instanceof Error ? e.message : "Failed to load analytics summary.");
       } finally {
         setLoading(false);
       }
     }
     loadStats();
   }, []);
+
+  const hasSummary = data !== null;
+  const totalCases = hasSummary && typeof data.total_cases === "number" ? data.total_cases : null;
+  const processedCases =
+    hasSummary && typeof data.processed_cases === "number" ? data.processed_cases : null;
+  const pendingQueueCases =
+    hasSummary && typeof data.pending_cases === "number" ? data.pending_cases : null;
+  const scoredCases =
+    hasSummary && typeof data.scored_cases === "number" && Number.isFinite(data.scored_cases)
+      ? Math.max(0, data.scored_cases)
+      : null;
+
+  const hasStatusDist =
+    hasSummary && data.status_distribution !== undefined && data.status_distribution !== null;
+  const completedLifecycleCases =
+    processedCases ??
+    (hasStatusDist && typeof data.status_distribution?.COMPLETED === "number"
+      ? data.status_distribution.COMPLETED
+      : null);
+  const queuedPendingCases = hasSummary
+    ? typeof data.queued_pending_cases === "number" && Number.isFinite(data.queued_pending_cases)
+      ? Math.max(0, data.queued_pending_cases)
+      : hasStatusDist && typeof data.status_distribution?.PENDING === "number"
+      ? Math.max(0, data.status_distribution.PENDING)
+      : null
+    : null;
+  const processingCases = hasSummary
+    ? typeof data.processing_cases === "number" && Number.isFinite(data.processing_cases)
+      ? Math.max(0, data.processing_cases)
+      : hasStatusDist && typeof data.status_distribution?.PROCESSING === "number"
+      ? Math.max(0, data.status_distribution.PROCESSING)
+      : null
+    : null;
+  const failedCases = hasSummary
+    ? typeof data.failed_cases === "number" && Number.isFinite(data.failed_cases)
+      ? Math.max(0, data.failed_cases)
+      : hasStatusDist && typeof data.status_distribution?.FAILED === "number"
+      ? Math.max(0, data.status_distribution.FAILED)
+      : totalCases !== null && processedCases !== null && pendingQueueCases !== null
+      ? Math.max(0, totalCases - processedCases - pendingQueueCases)
+      : null
+    : null;
+  const otherStatusCases =
+    hasStatusDist && typeof data.status_distribution?.OTHER === "number"
+      ? Math.max(0, data.status_distribution.OTHER)
+      : 0;
+  const lifecycleTotal = hasStatusDist
+    ? Object.values(data.status_distribution || {}).reduce(
+        (acc, v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? acc + v : acc),
+        0
+      )
+    : totalCases;
+
+  const rawInconclusive = hasSummary
+    ? data.inconclusive_cases ?? data.risk_distribution?.INCONCLUSIVE ?? 0
+    : null;
+  const inconclusiveCases =
+    typeof rawInconclusive === "number" && Number.isFinite(rawInconclusive)
+      ? Math.max(0, rawInconclusive)
+      : null;
+  const highRiskCases =
+    hasSummary && typeof data.high_risk_cases === "number" ? data.high_risk_cases : null;
+  const totalLedgerRecords =
+    hasSummary && typeof data.total_ledger_records === "number" ? data.total_ledger_records : null;
+
+  const rawAvgScore = hasSummary ? data.average_trust_score : null;
+  const validAvgScore =
+    typeof rawAvgScore === "number" &&
+    Number.isFinite(rawAvgScore) &&
+    rawAvgScore >= 0 &&
+    rawAvgScore <= 100
+      ? rawAvgScore
+      : null;
+  const avgScoreDisplay =
+    !hasSummary ||
+    processedCases === null ||
+    processedCases === 0 ||
+    scoredCases === 0 ||
+    validAvgScore === null
+      ? "N/A"
+      : formatNullableNumber(validAvgScore, "", "N/A");
+
+  let highRiskRateDisplay = "N/A";
+  let highRiskSubtext = "Telemetry unavailable due to API error";
+  if (hasSummary) {
+    if (processedCases === null || processedCases === 0 || highRiskCases === null) {
+      highRiskRateDisplay = "N/A";
+      highRiskSubtext = "No completed screenings recorded";
+    } else if (highRiskCases > processedCases) {
+      highRiskRateDisplay = "N/A";
+      highRiskSubtext = `Unavailable: reported ${highRiskCases} flagged exceeds ${processedCases} completed case(s)`;
+    } else {
+      highRiskRateDisplay = `${Math.min(100, Math.round((highRiskCases / processedCases) * 100))}%`;
+      highRiskSubtext = `${highRiskCases} of ${processedCases} completed case(s) • ${inconclusiveCases ?? 0} inconclusive`;
+    }
+  }
+
+  const lowRiskCount = hasSummary ? Math.max(0, data.risk_distribution?.LOW_RISK ?? 0) : 0;
+  const reviewCount = hasSummary ? Math.max(0, data.risk_distribution?.REQUIRES_REVIEW ?? 0) : 0;
+  const suspiciousCount = hasSummary ? Math.max(0, data.risk_distribution?.SUSPICIOUS ?? 0) : 0;
+  const highRiskDistCount = hasSummary ? Math.max(0, data.risk_distribution?.HIGH_FRAUD_RISK ?? 0) : 0;
+  const safeInconclusiveCount = inconclusiveCases ?? 0;
+
+  const extraDistSum =
+    hasSummary && data.risk_distribution
+      ? Object.entries(data.risk_distribution).reduce((acc, [key, val]) => {
+          const upper = key.toUpperCase();
+          if (
+            ["LOW_RISK", "REQUIRES_REVIEW", "SUSPICIOUS", "HIGH_FRAUD_RISK", "INCONCLUSIVE", "PENDING"].includes(
+              upper
+            )
+          ) {
+            return acc;
+          }
+          return typeof val === "number" && Number.isFinite(val) && val > 0 ? acc + val : acc;
+        }, 0)
+      : 0;
+
+  const knownOutcomeSum =
+    lowRiskCount + reviewCount + suspiciousCount + highRiskDistCount + safeInconclusiveCount;
+  const unclassifiedCompletedCount =
+    hasSummary && processedCases !== null
+      ? Math.max(extraDistSum, Math.max(0, processedCases - knownOutcomeSum))
+      : 0;
+  const completedOutcomeSum = knownOutcomeSum + unclassifiedCompletedCount;
+  const staleRiskLeakCount =
+    hasSummary && processedCases !== null ? Math.max(0, completedOutcomeSum - processedCases) : 0;
+
+  const outcomeCategories = [
+    {
+      key: "LOW_RISK",
+      label: "LOW INDICATIVE RISK",
+      note: "Local consistency without issuer provenance proof",
+      count: lowRiskCount,
+      barColor: "bg-white",
+    },
+    {
+      key: "REQUIRES_REVIEW",
+      label: "REQUIRES REVIEW",
+      note: "Manual inspection or missing independent evidence",
+      count: reviewCount,
+      barColor: "bg-zinc-400",
+    },
+    {
+      key: "SUSPICIOUS",
+      label: "SUSPICIOUS",
+      note: "Contradiction or elevated anomaly cap applied",
+      count: suspiciousCount,
+      barColor: "bg-zinc-600",
+    },
+    {
+      key: "HIGH_FRAUD_RISK",
+      label: "HIGH FRAUD RISK",
+      note: "Confirmed multiple contradictions or severe markers",
+      count: highRiskDistCount,
+      barColor: "bg-red-500",
+    },
+    {
+      key: "INCONCLUSIVE",
+      label: "INCONCLUSIVE",
+      note: "Insufficient or unreadable baseline evidence",
+      count: safeInconclusiveCount,
+      barColor: "bg-amber-400/80",
+    },
+    ...(unclassifiedCompletedCount > 0
+      ? [
+          {
+            key: "OTHER_UNCLASSIFIED",
+            label: "OTHER / UNCLASSIFIED",
+            note: "Completed screening(s) with unrecognized or legacy classification",
+            count: unclassifiedCompletedCount,
+            barColor: "bg-zinc-500",
+          },
+        ]
+      : []),
+  ];
+
+  const completedHeaderLabel = loading
+    ? "..."
+    : !hasSummary
+    ? "N/A"
+    : staleRiskLeakCount > 0
+    ? `${completedOutcomeSum} categorized (${processedCases ?? 0} completed)`
+    : `${completedOutcomeSum} completed`;
+
+  const queueTotalCount = hasSummary
+    ? Math.max(0, data.risk_distribution?.PENDING ?? pendingQueueCases ?? 0)
+    : 0;
 
   return (
     <AppShell>
@@ -32,80 +225,112 @@ export default function AnalyticsPage() {
             STATISTICAL INTELLIGENCE
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">
-            Fraud Risk & Screening Analytics
+            Screening Outcomes &amp; Evidence Analytics
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Real-time analytics computed strictly from live database records.
+            Telemetry computed strictly from recorded backend cases. Numeric scores are non-probabilistic technical assessment indices.
           </p>
         </div>
 
+        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
+          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+          <span>
+            Technical Trust Scores do not represent calibrated fraud or authenticity probabilities, and LOW INDICATIVE RISK outcomes never establish issuer-verified identity authenticity on their own.
+          </span>
+        </div>
+
+        {loadError && (
+          <div className="p-4 rounded-xl bg-red-950/30 border border-red-800/60 flex items-center space-x-3 text-xs font-mono text-red-200">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>Unable to load analytics summary: {loadError}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
-            <div className="text-xs font-mono text-zinc-400">AVERAGE IDENTITY TRUST SCORE</div>
+            <div className="text-xs font-mono text-zinc-400">MEAN TECHNICAL TRUST SCORE</div>
             <div className="text-3xl font-black font-mono text-white mt-2">
-              {loading ? "..." : data?.average_trust_score ?? 0}{" "}
-              <span className="text-sm font-normal text-zinc-500">/ 100</span>
+              {loading ? "..." : avgScoreDisplay}{" "}
+              {!loading && avgScoreDisplay !== "N/A" && (
+                <span className="text-sm font-normal text-zinc-500">/ 100</span>
+              )}
             </div>
             <div className="text-[11px] text-zinc-500 font-mono mt-1">
-              Based on {data?.processed_cases || 0} completed screenings
-            </div>
-          </div>
-
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
-            <div className="text-xs font-mono text-zinc-400">HIGH FRAUD DETECTION RATE</div>
-            <div className="text-3xl font-black font-mono text-white mt-2">
               {loading
-                ? "..."
-                : data && data.total_cases > 0
-                ? `${Math.round(((data.high_risk_cases || 0) / data.total_cases) * 100)}%`
-                : "0%"}
-            </div>
-            <div className="text-[11px] text-zinc-500 font-mono mt-1">
-              {data?.high_risk_cases || 0} severe risk alerts
+                ? "Loading telemetry..."
+                : !hasSummary
+                ? "Telemetry unavailable due to API error"
+                : processedCases === null || processedCases === 0
+                ? "Unavailable until at least one screening completes"
+                : scoredCases === 0 || validAvgScore === null
+                ? "No scored completed screenings available"
+                : scoredCases !== null
+                ? `Mean across ${scoredCases} scored of ${processedCases} completed screening(s) • Non-probabilistic`
+                : `Mean across ${processedCases} completed screening(s) • Non-probabilistic`}
             </div>
           </div>
 
           <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
-            <div className="text-xs font-mono text-zinc-400">BLOCKCHAIN PROOFS MINTED</div>
+            <div className="text-xs font-mono text-zinc-400">HIGH FRAUD RISK SHARE</div>
             <div className="text-3xl font-black font-mono text-white mt-2">
-              {loading ? "..." : data?.total_ledger_records ?? 0}
+              {loading ? "..." : highRiskRateDisplay}
             </div>
-            <div className="text-[11px] text-zinc-500 font-mono mt-1">Immutable cryptographic records</div>
+            <div className="text-[11px] text-zinc-500 font-mono mt-1">
+              {loading ? "Loading telemetry..." : highRiskSubtext}
+            </div>
+          </div>
+
+          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
+            <div className="text-xs font-mono text-zinc-400">INTERNAL INTEGRITY LEDGER</div>
+            <div className="text-3xl font-black font-mono text-white mt-2">
+              {loading ? "..." : formatNullableNumber(totalLedgerRecords)}
+            </div>
+            <div className="text-[11px] text-zinc-500 font-mono mt-1">
+              {loading
+                ? "Loading ledger count..."
+                : hasSummary
+                ? `Hash-chained case integrity records across ${formatNullableNumber(totalCases)} total case(s)`
+                : "Integrity ledger telemetry unavailable"}
+            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
-            <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
-              <ShieldAlert className="w-4 h-4 text-zinc-300" />
-              <span>CASES BY RISK CATEGORY</span>
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
+                <ShieldAlert className="w-4 h-4 text-zinc-300" />
+                <span>COMPLETED OUTCOME CLASSIFICATION</span>
+              </h3>
+              <span className="text-[10px] font-mono text-zinc-500 text-right">
+                {completedHeaderLabel}
+              </span>
+            </div>
 
-            {data && data.total_cases > 0 ? (
-              <div className="space-y-3 pt-2">
-                {[
-                  { label: "LOW RISK (80-100)", count: data.risk_distribution?.LOW_RISK || 0, barColor: "bg-white" },
-                  { label: "REQUIRES REVIEW (60-79)", count: data.risk_distribution?.REQUIRES_REVIEW || 0, barColor: "bg-zinc-400" },
-                  { label: "SUSPICIOUS (40-59)", count: data.risk_distribution?.SUSPICIOUS || 0, barColor: "bg-zinc-600" },
-                  { label: "HIGH FRAUD RISK (0-39)", count: data.risk_distribution?.HIGH_FRAUD_RISK || 0, barColor: "bg-zinc-700 border border-zinc-500" },
-                  {
-                    label: "INCONCLUSIVE / PENDING",
-                    count: Math.max(
-                      data.risk_distribution?.INCONCLUSIVE || 0,
-                      data.total_cases -
-                        ((data.risk_distribution?.LOW_RISK || 0) +
-                          (data.risk_distribution?.REQUIRES_REVIEW || 0) +
-                          (data.risk_distribution?.SUSPICIOUS || 0) +
-                          (data.risk_distribution?.HIGH_FRAUD_RISK || 0))
-                    ),
-                    barColor: "bg-amber-400/70",
-                  },
-                ].map((item, idx) => {
-                  const pct = Math.round((item.count / data.total_cases) * 100);
+            {loading ? (
+              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+                Loading outcome classifications...
+              </div>
+            ) : !hasSummary ? (
+              <div className="py-8 px-4 rounded bg-red-950/20 border border-red-900/40 text-center text-xs font-mono text-red-200/80">
+                Completed outcome distribution unavailable because the analytics summary API request failed.
+              </div>
+            ) : completedOutcomeSum > 0 ? (
+              <div className="space-y-3 pt-1">
+                <div className="text-[11px] font-mono text-zinc-500">
+                  {staleRiskLeakCount > 0
+                    ? `Proportions reconciled across ${completedOutcomeSum} risk-classified case(s) (${processedCases ?? 0} completed + ${staleRiskLeakCount} non-completed with retained prior risk label). INCONCLUSIVE remains separate from PENDING.`
+                    : "Proportions reconciled over completed screenings only; INCONCLUSIVE is reported independently from PENDING cases."}
+                </div>
+                {outcomeCategories.map((item) => {
+                  const pct =
+                    completedOutcomeSum > 0
+                      ? Math.min(100, Math.round((item.count / completedOutcomeSum) * 100))
+                      : 0;
                   return (
-                    <div key={idx} className="space-y-1">
+                    <div key={item.key} className="space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-zinc-400">{item.label}</span>
+                        <span className="text-zinc-300">{item.label}</span>
                         <span className="text-white font-bold">
                           {item.count} ({pct}%)
                         </span>
@@ -113,15 +338,158 @@ export default function AnalyticsPage() {
                       <div className="w-full h-2.5 bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden">
                         <div className={`h-full ${item.barColor}`} style={{ width: `${pct}%` }} />
                       </div>
+                      <div className="text-[10px] font-mono text-zinc-500">{item.note}</div>
                     </div>
                   );
                 })}
+                <div className="flex justify-between text-[11px] font-mono text-zinc-400 pt-2 border-t border-zinc-900">
+                  <span>DISPLAYED CLASSIFICATION TOTAL</span>
+                  <span className="text-white font-bold">{completedOutcomeSum}</span>
+                </div>
+                {staleRiskLeakCount > 0 && (
+                  <div className="p-2.5 rounded bg-amber-950/30 border border-amber-700/50 text-[10px] font-mono text-amber-200">
+                    Notice: {staleRiskLeakCount} non-completed case(s) retain a prior risk label in `/api/v1/analytics/summary` without per-category attribution and also appear in Workflow Lifecycle totals.
+                  </div>
+                )}
               </div>
             ) : (
               <div className="py-8 text-center text-xs font-mono text-zinc-500">
-                No database records available yet.
+                {(totalCases ?? 0) > 0
+                  ? "No completed screening outcomes recorded yet; cases are still awaiting completion."
+                  : "No database records available yet."}
               </div>
             )}
+          </div>
+
+          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
+                <Clock className="w-4 h-4 text-zinc-300" />
+                <span>WORKFLOW QUEUE &amp; LIFECYCLE TOTALS</span>
+              </h3>
+              <span className="text-[10px] font-mono text-zinc-500">
+                {loading ? "..." : formatNullableNumber(lifecycleTotal, " total", "N/A")}
+              </span>
+            </div>
+
+            {loading ? (
+              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+                Loading workflow lifecycle totals...
+              </div>
+            ) : !hasSummary ? (
+              <div className="py-8 px-4 rounded bg-red-950/20 border border-red-900/40 text-center text-xs font-mono text-red-200/80">
+                Workflow queue telemetry unavailable because the analytics summary API request failed.
+              </div>
+            ) : (lifecycleTotal ?? 0) > 0 ? (
+              <div className="space-y-3 pt-1">
+                {(queuedPendingCases !== null && processingCases !== null
+                  ? [
+                      {
+                        label: "COMPLETED (INCLUDES INCONCLUSIVE)",
+                        count: completedLifecycleCases ?? 0,
+                        barColor: "bg-white",
+                        note: `${inconclusiveCases ?? 0} completed outcome(s) marked INCONCLUSIVE`,
+                      },
+                      {
+                        label: "PENDING",
+                        count: queuedPendingCases,
+                        barColor: "bg-zinc-400",
+                        note: "Queued cases awaiting worker pickup",
+                      },
+                      {
+                        label: "PROCESSING",
+                        count: processingCases,
+                        barColor: "bg-sky-400/80",
+                        note: "Active cases currently executing in pipeline",
+                      },
+                      {
+                        label: "FAILED",
+                        count: failedCases ?? 0,
+                        barColor: "bg-red-500/80",
+                        note: "Terminated pipeline errors (excluded from completed risk counts)",
+                      },
+                      ...(otherStatusCases > 0
+                        ? [
+                            {
+                              label: "OTHER STATUS",
+                              count: otherStatusCases,
+                              barColor: "bg-zinc-500",
+                              note: "Other unrecognized lifecycle state",
+                            },
+                          ]
+                        : []),
+                    ]
+                  : [
+                      {
+                        label: "COMPLETED (INCLUDES INCONCLUSIVE)",
+                        count: completedLifecycleCases ?? 0,
+                        barColor: "bg-white",
+                        note: `${inconclusiveCases ?? 0} completed outcome(s) marked INCONCLUSIVE`,
+                      },
+                      {
+                        label: "PENDING / PROCESSING QUEUE",
+                        count: queueTotalCount,
+                        barColor: "bg-sky-400/70",
+                        note: "Legacy summary payload aggregates PENDING and PROCESSING together",
+                      },
+                      ...(failedCases !== null && failedCases > 0
+                        ? [
+                            {
+                              label: "FAILED / OTHER NON-COMPLETED",
+                              count: failedCases,
+                              barColor: "bg-red-500/80",
+                              note: "Cases in total count neither completed nor in active queue",
+                            },
+                          ]
+                        : []),
+                    ]
+                ).map((item, idx) => {
+                  const denom = lifecycleTotal ?? 0;
+                  const pct =
+                    denom > 0 ? Math.min(100, Math.round((item.count / denom) * 100)) : 0;
+                  return (
+                    <div key={idx} className="space-y-1">
+                      <div className="flex justify-between text-xs font-mono">
+                        <span className="text-zinc-300">{item.label}</span>
+                        <span className="text-white font-bold">
+                          {item.count} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden">
+                        <div className={`h-full ${item.barColor}`} style={{ width: `${pct}%` }} />
+                      </div>
+                      <div className="text-[10px] font-mono text-zinc-500">{item.note}</div>
+                    </div>
+                  );
+                })}
+                <div className="flex justify-between text-[11px] font-mono text-zinc-400 pt-2 border-t border-zinc-900">
+                  <span>DISPLAYED LIFECYCLE TOTAL</span>
+                  <span className="text-white font-bold">{lifecycleTotal ?? 0}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+                No case lifecycle records available yet.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+            <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
+              <ShieldCheck className="w-4 h-4 text-zinc-300" />
+              <span>EVIDENCE ASSURANCE &amp; SUFFICIENCY ANALYTICS</span>
+            </h3>
+            <div className="p-4 rounded bg-zinc-900/50 border border-zinc-800 space-y-2 text-xs font-mono">
+              <div className="text-amber-200 font-bold">AGGREGATE COUNTS UNAVAILABLE IN SUMMARY API</div>
+              <p className="text-zinc-400 text-[11px] leading-relaxed">
+                The current summary endpoint does not return aggregate distributions for `authenticity_assurance_level` or `evidence_sufficiency_state`. Unreported metrics are shown as unavailable rather than estimated or defaulted to zero.
+              </p>
+              <p className="text-zinc-500 text-[11px]">
+                Inspect individual Case Dossiers or recent cases on the Dashboard for per-case assurance levels and evidence sufficiency breakdowns.
+              </p>
+            </div>
           </div>
 
           <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
@@ -130,14 +498,24 @@ export default function AnalyticsPage() {
               <span>DOCUMENT CLASSIFICATION VOLUMES</span>
             </h3>
 
-            {data && data.document_type_distribution && Object.keys(data.document_type_distribution).length > 0 ? (
+            {loading ? (
+              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+                Loading document volumes...
+              </div>
+            ) : !hasSummary ? (
+              <div className="py-8 px-4 rounded bg-red-950/20 border border-red-900/40 text-center text-xs font-mono text-red-200/80">
+                Document classification telemetry unavailable because the analytics summary API request failed.
+              </div>
+            ) : data.document_type_distribution && Object.keys(data.document_type_distribution).length > 0 ? (
               <div className="space-y-3 pt-2">
                 {Object.entries(data.document_type_distribution).map(([type, count], idx) => {
-                  const pct = data.total_documents > 0 ? Math.round((count / data.total_documents) * 100) : 0;
+                  const totalDocs = data.total_documents > 0 ? data.total_documents : 0;
+                  const pct =
+                    totalDocs > 0 ? Math.min(100, Math.round((count / totalDocs) * 100)) : 0;
                   return (
                     <div key={idx} className="space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-zinc-400">{type.replace(/_/g, " ")}</span>
+                        <span className="text-zinc-400">{formatVerificationStatus(type)}</span>
                         <span className="text-white font-bold">
                           {count} ({pct}%)
                         </span>

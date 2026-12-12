@@ -27,10 +27,10 @@ export default function Sidebar() {
     { label: "DASHBOARD", href: "/dashboard", icon: LayoutDashboard, show: true },
     { label: "NEW SCREENING", href: "/screening/new", icon: PlusCircle, show: isInvestigator },
     { label: "SCREENING HISTORY", href: "/history", icon: History, show: true },
-    { label: "DOCUMENT VERIFICATION", href: "/verify", icon: FileCheck2, show: true },
+    { label: "INTEGRITY HASH CHECK", href: "/verify", icon: FileCheck2, show: true },
     { label: "AI FORENSICS", href: "/forensics", icon: Microscope, show: true },
     { label: "FRAUD RISK & ANALYTICS", href: "/analytics", icon: BarChart3, show: true },
-    { label: "BLOCKCHAIN LEDGER", href: "/ledger", icon: Blocks, show: true },
+    { label: "INTEGRITY LEDGER", href: "/ledger", icon: Blocks, show: true },
     { label: "AUDIT LOGS", href: "/audit", icon: ScrollText, show: isAdmin },
     { label: "SECURITY & SETTINGS", href: "/settings", icon: Settings, show: true },
   ];

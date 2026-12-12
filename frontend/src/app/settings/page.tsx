@@ -137,7 +137,7 @@ export default function SettingsPage() {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
-            ACCOUNT SECURITY & SYSTEM CALIBRATION
+            ACCOUNT SECURITY &amp; HEURISTIC THRESHOLDS
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">Security & Platform Settings</h1>
         </div>
@@ -290,12 +290,14 @@ export default function SettingsPage() {
             <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Sliders className="w-4 h-4 text-zinc-300" />
-                <span>FORENSIC DETECTION THRESHOLDS (ADMINISTRATION)</span>
+                <span>HEURISTIC &amp; DIAGNOSTIC DETECTION THRESHOLDS (ADMINISTRATION)</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-zinc-400 uppercase mb-1">BIOMETRIC FACE SIMILARITY CUTOFF</label>
+                  <label className="block text-zinc-400 uppercase mb-1">
+                    UNCALIBRATED HOG FACE SIMILARITY CUTOFF
+                  </label>
                   <input
                     type="number"
                     step="0.01"
@@ -305,6 +307,9 @@ export default function SettingsPage() {
                     onChange={(e) => setFaceThreshold(e.target.value)}
                     className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
                   />
+                  <p className="text-[10px] text-zinc-500 mt-1">
+                    Applies to uncalibrated HOG/grayscale cosine similarity heuristic only; not calibrated biometric verification.
+                  </p>
                 </div>
 
                 <div>
@@ -318,10 +323,15 @@ export default function SettingsPage() {
                     onChange={(e) => setElaThreshold(e.target.value)}
                     className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
                   />
+                  <p className="text-[10px] text-zinc-500 mt-1">
+                    Uncalibrated JPEG recompression variance heuristic cutoff.
+                  </p>
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 uppercase mb-1">GRID NOISE DISPARITY CUTOFF</label>
+                  <label className="block text-zinc-400 uppercase mb-1">
+                    GRID NOISE DISPARITY CUTOFF (DIAGNOSTIC ONLY)
+                  </label>
                   <input
                     type="number"
                     step="0.5"
@@ -331,6 +341,9 @@ export default function SettingsPage() {
                     onChange={(e) => setNoiseThreshold(e.target.value)}
                     className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
                   />
+                  <p className="text-[10px] text-zinc-500 mt-1">
+                    Diagnostic telemetry only — scoring weight 0.0 (excluded from Identity Trust Score).
+                  </p>
                 </div>
 
                 <div>
@@ -351,15 +364,18 @@ export default function SettingsPage() {
             <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Database className="w-4 h-4 text-zinc-300" />
-                <span>BLOCKCHAIN INTEGRITY RPC ENDPOINT</span>
+                <span>INTEGRITY LEDGER RPC ENDPOINT (OPTIONAL)</span>
               </div>
               <input
                 type="text"
                 value={blockchainRpc}
                 onChange={(e) => setBlockchainRpc(e.target.value)}
-                placeholder="Leave blank for internal sequential HMAC-SHA256 ledger"
+                placeholder="Leave blank for internal sequential SHA-256 hash-chain ledger"
                 className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
               />
+              <p className="text-[10px] text-zinc-500">
+                When left blank, document fingerprints are stored in the internal sequential SHA-256 hash-chain ledger (distinct from the HMAC-SHA256 system audit log).
+              </p>
             </div>
 
             <div className="flex justify-end">

@@ -12,8 +12,9 @@ from app.schemas.blockchain import BlockchainRecordResponse, IntegrityVerifyRequ
 from app.services.blockchain.ledger_service import ledger_service
 from app.services.security.audit_service import audit_service
 from app.services.security.file_validator import calculate_sha256, read_upload_bounded
+from app.services.security.pii_redactor import sanitize_audit_text
 
-router = APIRouter(prefix="/blockchain", tags=["Blockchain & Integrity Ledger"])
+router = APIRouter(prefix="/blockchain", tags=["Internal Integrity Ledger"])
 
 
 @router.get("/records", response_model=List[BlockchainRecordResponse])
@@ -109,24 +110,47 @@ async def verify_ledger_chain(
 
 @router.get("/status")
 async def get_blockchain_status(current_user: User = Depends(get_current_user)):
-    rpc_configured = bool(settings.BLOCKCHAIN_RPC_URL)
-    web3_ready = ledger_service.is_web3_ready()
-    if rpc_configured and not web3_ready:
-        ledger_type = "RPC_CONFIGURED_DRIVER_MISSING"
-        notes = "External RPC URL set, but web3 driver or signing key is not configured. Operating internal HMAC-chained ledger."
-    elif web3_ready:
-        ledger_type = "ETHEREUM_COMPATIBLE_RPC"
-        notes = "Connected to external blockchain RPC configuration."
+    raw_rpc_url = (settings.BLOCKCHAIN_RPC_URL or "").strip()
+    rpc_configured = bool(raw_rpc_url)
+    external_implemented = ledger_service.is_external_anchoring_implemented()
+    ledger_type = "SENTINEL_INTERNAL_HASH_CHAIN"
+
+    if rpc_configured and not external_implemented:
+        notes = (
+            "External RPC URL is configured, but external blockchain anchoring and transaction "
+            "broadcasting are NOT IMPLEMENTED in this version. Entries are written only to the "
+            "internal database SHA-256 / HMAC-SHA256 hash chain (NOT ANCHORED externally)."
+        )
+    elif external_implemented:
+        notes = "External anchoring implementation available; inspect per-record store status for confirmation."
     else:
-        ledger_type = "SENTINEL_HASH_CHAINED_CRYPTO_LEDGER"
-        notes = "Operating in internal sequential HMAC-SHA256 hash-chained cryptographic ledger mode."
+        notes = (
+            "Operating internal sequential database integrity ledger. No external blockchain RPC is "
+            "configured and external anchoring is NOT IMPLEMENTED."
+        )
+
+    safe_rpc_endpoint = sanitize_audit_text(raw_rpc_url, max_len=300) if rpc_configured else "INTERNAL_DB_ONLY"
 
     return {
         "status": "ONLINE",
         "ledger_type": ledger_type,
         "rpc_configured": rpc_configured,
-        "rpc_endpoint": settings.BLOCKCHAIN_RPC_URL if rpc_configured else "LOCAL_EMBEDDED",
+        "rpc_endpoint": safe_rpc_endpoint,
         "contract_address": settings.BLOCKCHAIN_CONTRACT_ADDRESS,
-        "cryptographic_algorithm": "SHA-256 fingerprints with sequential HMAC-SHA256 hash chaining",
+        "external_anchoring_implemented": external_implemented,
+        "external_anchoring_status": "NOT_IMPLEMENTED" if not external_implemented else "AVAILABLE",
+        "external_tx_created": False,
+        "anchoring_mode": "INTERNAL_DB_HASH_CHAIN_ONLY",
+        "cryptographic_algorithm": (
+            "SHA-256 file byte fingerprints + HMAC-SHA256 sequential record chain "
+            "+ SHA-256 canonical block reference identifiers"
+        ),
+        "fingerprint_algorithm": "SHA-256 (uploaded file bytes)",
+        "record_chain_algorithm": "HMAC-SHA256 sequential link chain",
+        "tx_reference_algorithm": "SHA-256 canonical payload digest (internal reference only, not external tx)",
+        "audit_chain_separation": (
+            "Separate tables/chains (blockchain_records vs audit_logs); V1 shared AUDIT_HMAC_KEY "
+            "derivation preserved for historical record compatibility"
+        ),
         "notes": notes,
     }

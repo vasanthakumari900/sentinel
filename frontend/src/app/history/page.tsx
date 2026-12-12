@@ -5,9 +5,14 @@ import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiRequest, downloadProtectedFile, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { getCaseBadgeMeta } from "@/lib/statusDisplay";
+import {
+  formatNullableNumber,
+  getAssuranceDisplayMeta,
+  getGaugeDisplayMeta,
+  getSufficiencyStateLabel,
+} from "@/lib/statusDisplay";
 import { ScreeningCaseItem } from "@/lib/types";
-import { Search, Trash2 } from "lucide-react";
+import { Info, Search, Trash2 } from "lucide-react";
 
 async function fetchCasesList(
   search: string,
@@ -67,7 +72,11 @@ export default function HistoryPage() {
   }, [search, riskFilter, statusFilter]);
 
   const handleDelete = async (caseId: string) => {
-    if (!confirm(`Are you sure you want to permanently delete case ${caseId}? All encrypted evidence files will be removed.`)) {
+    if (
+      !confirm(
+        `Delete screening case ${caseId}? Unless protected by an authorized legal hold, this removes the case and attached evidence artifacts from active API access under backend retention and cryptographic-erasure policies (audit logs remain retained; physical media erasure on SSD/cloud storage cannot be guaranteed).`
+      )
+    ) {
       return;
     }
     try {
@@ -90,9 +99,64 @@ export default function HistoryPage() {
     }
   };
 
-  const getRiskBadge = (level?: string | null) => {
-    const { label, badgeClass } = getCaseBadgeMeta(level);
-    return <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${badgeClass}`}>{label}</span>;
+  const getStatusAndOutcomeCell = (caseItem: ScreeningCaseItem) => {
+    const workflowStatus = (caseItem.status || "").trim().toUpperCase();
+    const riskLevel = (caseItem.final_risk_level || "").trim().toUpperCase();
+
+    if (workflowStatus === "FAILED") {
+      return (
+        <div className="space-y-1">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-red-950/60 text-red-300 border-red-700/60">
+            FAILED
+          </span>
+          <div className="text-[10px] font-mono text-zinc-500">Pipeline execution error</div>
+        </div>
+      );
+    }
+
+    if (workflowStatus === "PROCESSING") {
+      return (
+        <div className="space-y-1">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-sky-300 border-sky-700/60">
+            PROCESSING
+          </span>
+          <div className="text-[10px] font-mono text-zinc-500">Analysis in progress</div>
+        </div>
+      );
+    }
+
+    if (workflowStatus === "PENDING" || !riskLevel || riskLevel === "PENDING") {
+      return (
+        <div className="space-y-1">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-zinc-400 border-zinc-800">
+            PENDING
+          </span>
+          <div className="text-[10px] font-mono text-zinc-500">Awaiting execution</div>
+        </div>
+      );
+    }
+
+    const rb = caseItem.analysis?.risk_breakdown;
+    const resolvedScore =
+      caseItem.trust_score ?? rb?.identity_trust_score ?? rb?.final_trust_score ?? null;
+    const meta = getGaugeDisplayMeta(resolvedScore, caseItem.final_risk_level, {
+      authenticityAssuranceLevel: rb?.authenticity_assurance_level,
+      insufficientUsableEvidence: rb?.insufficient_usable_evidence,
+      insufficientEvidence: rb?.insufficient_evidence,
+      insufficientForAssurance: rb?.insufficient_for_assurance,
+      evidenceSufficiencyState: rb?.evidence_sufficiency_state,
+    });
+
+    return (
+      <div className="space-y-1">
+        <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${meta.tableBadgeStyle}`}>
+          {meta.label}
+        </span>
+        <div className="text-[10px] font-mono text-zinc-500">
+          Workflow: {workflowStatus || "COMPLETED"}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -100,9 +164,16 @@ export default function HistoryPage() {
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
-            IMMUTABLE ARCHIVE & INVESTIGATION LOGS
+            CASE ARCHIVE &amp; SCREENING LOGS
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">Screening History</h1>
+        </div>
+
+        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
+          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+          <span>
+            Identity Trust Scores are non-probabilistic technical assessment indices, not calibrated fraud or authenticity probabilities. A LOW INDICATIVE RISK classification reflects local consistency checks only and never proves cryptographic issuer authenticity without validated signature verification.
+          </span>
         </div>
 
         {actionError && (
@@ -131,7 +202,7 @@ export default function HistoryPage() {
               className="bg-black border border-zinc-800 text-zinc-300 rounded px-2.5 py-1.5 outline-none"
             >
               <option value="">ALL RISK LEVELS</option>
-              <option value="LOW_RISK">LOW RISK</option>
+              <option value="LOW_RISK">LOW INDICATIVE RISK</option>
               <option value="REQUIRES_REVIEW">REQUIRES REVIEW</option>
               <option value="INCONCLUSIVE">INCONCLUSIVE</option>
               <option value="SUSPICIOUS">SUSPICIOUS</option>
@@ -167,58 +238,133 @@ export default function HistoryPage() {
               <table className="w-full text-left text-xs font-mono">
                 <thead>
                   <tr className="border-b border-zinc-800 text-zinc-400">
-                    <th className="pb-3">CASE ID</th>
-                    <th className="pb-3">TITLE</th>
-                    <th className="pb-3">TIMESTAMP</th>
-                    <th className="pb-3">DOCUMENTS</th>
-                    <th className="pb-3">TRUST SCORE</th>
-                    <th className="pb-3">RISK LEVEL</th>
+                    <th className="pb-3 pr-3">CASE ID</th>
+                    <th className="pb-3 pr-3">TITLE</th>
+                    <th className="pb-3 pr-3">TIMESTAMP</th>
+                    <th className="pb-3 pr-3">DOCUMENTS</th>
+                    <th className="pb-3 pr-3">TECHNICAL SCORE</th>
+                    <th className="pb-3 pr-3">ASSURANCE &amp; EVIDENCE</th>
+                    <th className="pb-3 pr-3">STATUS / OUTCOME</th>
                     <th className="pb-3 text-right">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/80">
-                  {cases.map((c) => (
-                    <tr key={c.case_id} className="hover:bg-zinc-900/60 transition">
-                      <td className="py-3 font-semibold text-white">{c.case_id}</td>
-                      <td className="py-3 text-zinc-300 truncate max-w-[160px]">{c.title || "Untitled"}</td>
-                      <td className="py-3 text-zinc-400">{new Date(c.created_at).toLocaleString()}</td>
-                      <td className="py-3 text-zinc-400">{c.documents?.length || 0} file(s)</td>
-                      <td className="py-3">
-                        {c.trust_score !== null ? (
-                          <span className="font-bold text-white">{c.trust_score}/100</span>
-                        ) : (
-                          <span className="text-zinc-500">-</span>
-                        )}
-                      </td>
-                      <td className="py-3">{getRiskBadge(c.final_risk_level)}</td>
-                      <td className="py-3 text-right space-x-2">
-                        <Link
-                          href={`/screening/${c.case_id}`}
-                          className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 text-[11px] transition"
-                        >
-                          DOSSIER
-                        </Link>
-                        {c.status === "COMPLETED" && (
-                          <button
-                            onClick={() => handlePdfDownload(c.case_id)}
-                            className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-[11px] transition"
-                            title="Download Encrypted PDF"
+                  {cases.map((c) => {
+                    const workflowStatus = (c.status || "").trim().toUpperCase();
+                    const isNonCompletedWorkflow =
+                      workflowStatus === "FAILED" ||
+                      workflowStatus === "PROCESSING" ||
+                      workflowStatus === "PENDING";
+                    const rb = c.analysis?.risk_breakdown;
+                    const resolvedScore =
+                      c.trust_score ?? rb?.identity_trust_score ?? rb?.final_trust_score ?? null;
+                    const hasScore =
+                      !isNonCompletedWorkflow &&
+                      typeof resolvedScore === "number" &&
+                      Number.isFinite(resolvedScore) &&
+                      resolvedScore >= 0 &&
+                      resolvedScore <= 100;
+                    const assuranceMeta = !isNonCompletedWorkflow
+                      ? rb?.authenticity_assurance_level
+                        ? getAssuranceDisplayMeta(rb.authenticity_assurance_level)
+                        : rb || workflowStatus === "COMPLETED"
+                        ? getAssuranceDisplayMeta(null)
+                        : null
+                      : null;
+                    const hasUsableEvidenceGap =
+                      rb?.insufficient_usable_evidence === true || rb?.insufficient_evidence === true;
+                    const hasAssuranceGap = rb?.insufficient_for_assurance === true;
+
+                    return (
+                      <tr key={c.case_id} className="hover:bg-zinc-900/60 transition">
+                        <td className="py-3 pr-3 font-semibold text-white whitespace-nowrap">{c.case_id}</td>
+                        <td className="py-3 pr-3 text-zinc-300 truncate max-w-[160px]">{c.title || "Untitled"}</td>
+                        <td className="py-3 pr-3 text-zinc-400 whitespace-nowrap">
+                          {new Date(c.created_at).toLocaleString()}
+                        </td>
+                        <td className="py-3 pr-3 text-zinc-400 whitespace-nowrap">
+                          {c.documents?.length ?? 0} file(s)
+                        </td>
+                        <td className="py-3 pr-3 whitespace-nowrap">
+                          {hasScore ? (
+                            <div>
+                              <span className="font-bold text-white">
+                                {formatNullableNumber(resolvedScore, "/100", "N/A")}
+                              </span>
+                              <div className="text-[10px] text-zinc-500">Technical index</div>
+                            </div>
+                          ) : (
+                            <div>
+                              <span className="text-zinc-400 font-semibold">N/A</span>
+                              <div className="text-[10px] text-zinc-500">
+                                {workflowStatus === "FAILED"
+                                  ? "Failed run"
+                                  : isNonCompletedWorkflow
+                                  ? "Not completed"
+                                  : "Not scored"}
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 pr-3">
+                          {assuranceMeta ? (
+                            <div className="space-y-1">
+                              <span
+                                className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold ${assuranceMeta.badgeStyle}`}
+                              >
+                                {assuranceMeta.label}
+                              </span>
+                              {rb?.evidence_sufficiency_state && (
+                                <div className="text-[10px] text-zinc-400">
+                                  {getSufficiencyStateLabel(rb.evidence_sufficiency_state)}
+                                </div>
+                              )}
+                              {hasUsableEvidenceGap ? (
+                                <div className="text-[10px] text-amber-300">
+                                  Insufficient usable baseline evidence
+                                </div>
+                              ) : hasAssuranceGap ? (
+                                <div className="text-[10px] text-amber-200/80">
+                                  Insufficient for independent assurance
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <span className="text-zinc-500">
+                              {isNonCompletedWorkflow ? "N/A" : "NOT AVAILABLE"}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 pr-3">{getStatusAndOutcomeCell(c)}</td>
+                        <td className="py-3 text-right space-x-2 whitespace-nowrap">
+                          <Link
+                            href={`/screening/${c.case_id}`}
+                            className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 text-[11px] transition"
                           >
-                            PDF
-                          </button>
-                        )}
-                        {(isAdmin || isInvestigator) && (
-                          <button
-                            onClick={() => handleDelete(c.case_id)}
-                            className="px-2 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 text-[11px] transition"
-                            title="Delete Case"
-                          >
-                            <Trash2 className="w-3 h-3 inline" />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                            DOSSIER
+                          </Link>
+                          {c.status === "COMPLETED" && (
+                            <button
+                              onClick={() => handlePdfDownload(c.case_id)}
+                              className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-[11px] transition"
+                              title="Download Encrypted PDF"
+                            >
+                              PDF
+                            </button>
+                          )}
+                          {(isAdmin || isInvestigator) && (
+                            <button
+                              onClick={() => handleDelete(c.case_id)}
+                              className="px-2 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 text-[11px] transition"
+                              title="Delete Case"
+                            >
+                              <Trash2 className="w-3 h-3 inline" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

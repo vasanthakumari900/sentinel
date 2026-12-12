@@ -2,44 +2,45 @@
 
 import React from "react";
 import AppShell from "@/components/AppShell";
+import { Info } from "lucide-react";
 
 export default function ForensicsHubPage() {
   const technologies = [
     {
       title: "Error Level Analysis (ELA)",
-      badge: "Pixel-Difference Variance",
-      desc: "Re-compresses evidence at 90% JPEG quality to compute absolute difference matrices. Digital alterations, text splicing, and inserted seals exhibit starkly elevated error rates due to differing compression histories.",
+      badge: "Uncalibrated Recompression Heuristic",
+      desc: "Re-compresses evidence at 90% JPEG quality to measure pixel-difference variance across compression blocks. Used as an uncalibrated visual screening heuristic; neither elevated variance nor an absence of ELA anomalies constitutes proof of manipulation or document authenticity.",
       formula: "Δ = |I_original - I_recompressed| × Scale",
     },
     {
       title: "Noise Inconsistency Analysis",
-      badge: "Spatial Sensor Noise",
-      desc: "Partitions document into a sliding 32×32 grid to evaluate high-frequency noise variance. Images spliced from disparate camera sensors or online generators demonstrate discontinuous noise standard deviations across tiles.",
+      badge: "Diagnostic Telemetry (Weight 0.0)",
+      desc: "Diagnostic telemetry only — scoring weight 0.0. Partitions an image into a sliding 32×32 grid to inspect high-frequency residual variance. Retained purely for analyst inspection and excluded from the Identity Trust Score until calibrated.",
       formula: "σ_noise = std(I - MedianBlur(I, 3))",
     },
     {
       title: "Copy-Move & Cloning Detection",
-      badge: "ORB Keypoint Matching",
-      desc: "Extracts scale and rotation-invariant feature descriptors. Evaluates intra-image spatial distances to detect cloned stamps, duplicated signatures, and replicated date digits with high precision.",
+      badge: "Diagnostic Telemetry (Weight 0.0)",
+      desc: "Diagnostic telemetry only — scoring weight 0.0. Extracts ORB feature descriptors and inspects intra-image keypoint distances for candidate visual duplication signals. Results are uncalibrated diagnostic telemetry only and do not contribute points to the Identity Trust Score.",
       formula: "Matches = BFMatcher(ORB_descriptors, k=2)",
     },
     {
       title: "2D Fast Fourier Transform (FFT) Spectrum",
-      badge: "Generative Grid Artifacts",
-      desc: "Analyzes 2D spatial frequency power distributions. Transposed convolutions in GAN and diffusion face generators leave characteristic periodic spikes in high-frequency azimuthal bands.",
+      badge: "Uncalibrated Spectral Heuristic",
+      desc: "Uncalibrated heuristic indicator analyzing 2D spatial frequency power distributions and azimuthal variance on consented selfie portraits. Spectral spikes are heuristic indicators only — not calibrated probabilities, deepfake proof, or active ONNX classification unless configured and executed.",
       formula: "F(u,v) = ∬ f(x,y) e^(-j2π(ux+vy)) dx dy",
     },
     {
       title: "ICAO Doc 9303 MRZ Checksums",
-      badge: "Modulus 10 Weights [7, 3, 1]",
-      desc: "Cryptographic validation of passport and travel document machine-readable zones (TD1, TD2, TD3). Verifies check digits against document numbers, birth dates, and expiration dates.",
+      badge: "Non-Cryptographic Syntax Check",
+      desc: "ICAO Doc 9303 check-digit syntax validation (non-cryptographic). Verifies modulus-10 check digits for travel-document formats (TD1, TD2, TD3) across document numbers, birth dates, and expiration dates. Valid check digits confirm syntactic consistency only and do not establish document authenticity or ICAO Passive Authentication.",
       formula: "CheckDigit = (∑ CharVal(c_i) × Weight(i % 3)) mod 10",
     },
     {
       title: "Cross-Document Token Reconciler",
-      badge: "Entity Discrepancy Matching",
-      desc: "Normalizes Indian name variations, abbreviations, and initials (e.g. 'THARUN B S' vs 'Tharun B.S.') using Jaccard token intersections and SequenceMatcher algorithms.",
-      formula: "Similarity = max(Jaccard(tokens), SequenceRatio(s1, s2))",
+      badge: "Local OCR Consistency Check",
+      desc: "Normalizes extracted names, dates of birth, and document identifiers across submitted documents to surface internal contradictions. OCR text agreement reflects local text consistency only and does not prove issuer authenticity or document genuineness.",
+      formula: "Agreement = strict_id_match ∧ normalized_date_match ∧ token_reconcile(OCR)",
     },
   ];
 
@@ -48,12 +49,19 @@ export default function ForensicsHubPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
-            FORENSIC RESEARCH & ALGORITHMIC ARCHITECTURE
+            FORENSIC RESEARCH &amp; INSPECTION METHODOLOGY
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">AI Document Forensics Hub</h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Technical overview of the algorithmic inspection engines powering SENTINEL ID.
+            Technical overview of heuristic, syntactic, and diagnostic inspection layers in SENTINEL ID.
           </p>
+        </div>
+
+        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
+          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+          <span>
+            Heuristic and syntactic checks support screening review and consistency triage only. Noise Inconsistency and ORB Copy-Move carry scoring weight 0.0 (diagnostic telemetry only), and none of these standalone modules verify cryptographic issuer signatures.
+          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

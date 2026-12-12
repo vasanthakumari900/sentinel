@@ -4,7 +4,7 @@ import React, { useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { VerifyHashResult } from "@/lib/types";
-import { Upload, Search, CheckCircle2, HelpCircle } from "lucide-react";
+import { Upload, Search, CheckCircle2, HelpCircle, Info } from "lucide-react";
 
 export default function DocumentVerificationPage() {
   const [hashInput, setHashInput] = useState("");
@@ -59,14 +59,21 @@ export default function DocumentVerificationPage() {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="border-b border-zinc-800 pb-4">
           <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
-            CRYPTOGRAPHIC AUDIT & INTEGRITY CHECK
+            INTERNAL FILE-HASH LOOKUP &amp; INGESTION CHECK
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">
-            Verify Previously Screened Document
+            Check File Fingerprint in Internal Ledger
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Validate whether a document is genuine and unaltered against the cryptographic blockchain ledger.
+            Check whether an exact file SHA-256 fingerprint exists in the system&apos;s internal integrity ledger from a previous screening intake.
           </p>
+        </div>
+
+        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
+          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+          <span>
+            A matching hash confirms prior ingestion of the same file bytes only. It does not establish document authenticity, issuer authenticity, or identity validity.
+          </span>
         </div>
 
         {errorMsg && (
@@ -119,7 +126,7 @@ export default function DocumentVerificationPage() {
               ) : (
                 <>
                   <Search className="w-4 h-4" />
-                  <span>QUERY BLOCKCHAIN LEDGER</span>
+                  <span>CHECK INTERNAL INTEGRITY LEDGER</span>
                 </>
               )}
             </button>
@@ -128,14 +135,21 @@ export default function DocumentVerificationPage() {
 
         {result && (
           <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
-            <div className="text-xs font-mono text-zinc-400 uppercase tracking-wider">VERIFICATION OUTCOME</div>
+            <div className="text-xs font-mono text-zinc-400 uppercase tracking-wider">INTERNAL LEDGER LOOKUP RESULT</div>
 
             {result.status === "EXACT_MATCH" && (
               <div className="p-4 rounded-lg bg-zinc-900 border border-zinc-700 text-white flex items-start space-x-3">
                 <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-white" />
-                <div className="font-mono text-xs space-y-1">
-                  <div className="font-bold text-sm text-white">EXACT CRYPTOGRAPHIC MATCH</div>
-                  <div className="text-zinc-300">{result.message}</div>
+                <div className="font-mono text-xs space-y-1.5">
+                  <div className="font-bold text-sm text-white">
+                    EXACT FILE HASH MATCH (PRIOR INGESTION FOUND)
+                  </div>
+                  <div className="text-zinc-300 leading-relaxed">
+                    This exact SHA-256 byte fingerprint was previously recorded in the internal integrity ledger.
+                  </div>
+                  <div className="text-amber-200/90 leading-relaxed">
+                    A matching hash confirms prior ingestion of the same file bytes only. It does not establish document authenticity, issuer authenticity, or identity validity.
+                  </div>
                 </div>
               </div>
             )}
@@ -144,25 +158,27 @@ export default function DocumentVerificationPage() {
               <div className="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 text-zinc-300 flex items-start space-x-3">
                 <HelpCircle className="w-5 h-5 shrink-0 mt-0.5 text-zinc-400" />
                 <div className="font-mono text-xs space-y-1">
-                  <div className="font-bold text-sm text-white">NO PREVIOUS RECORD LOCATED</div>
-                  <div className="text-zinc-400 leading-relaxed">{result.message}</div>
+                  <div className="font-bold text-sm text-white">NO PRIOR INGESTION RECORD LOCATED</div>
+                  <div className="text-zinc-400 leading-relaxed">
+                    No matching SHA-256 file fingerprint exists in the internal integrity ledger for these exact bytes.
+                  </div>
                 </div>
               </div>
             )}
 
             {result.record && (
               <div className="p-4 rounded-lg bg-black border border-zinc-800 space-y-2 font-mono text-xs">
-                <div className="text-white font-bold mb-2">IMMUTABLE LEDGER RECORD:</div>
+                <div className="text-white font-bold mb-2">INTERNAL INTEGRITY LEDGER RECORD:</div>
                 <div className="flex justify-between">
                   <span className="text-zinc-500">CASE REFERENCE:</span>
                   <span className="text-white">{result.record.case_reference}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">BLOCK NUMBER:</span>
-                  <span className="text-white">#{result.record.block_index ?? result.record.block_number}</span>
+                  <span className="text-zinc-500">LEDGER ENTRY INDEX:</span>
+                  <span className="text-white">#{result.record.block_index ?? result.record.block_number ?? "N/A"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">NETWORK:</span>
+                  <span className="text-zinc-500">LEDGER STORE:</span>
                   <span className="text-zinc-300">{result.record.network}</span>
                 </div>
                 <div className="flex justify-between">
@@ -170,8 +186,8 @@ export default function DocumentVerificationPage() {
                   <span className="text-white">{new Date(result.record.timestamp).toUTCString()}</span>
                 </div>
                 <div className="flex justify-between items-center pt-1 border-t border-zinc-800">
-                  <span className="text-zinc-500">TRANSACTION HASH:</span>
-                  <span className="text-zinc-300 truncate max-w-xs">{result.record.tx_hash}</span>
+                  <span className="text-zinc-500">CHAIN ENTRY REFERENCE:</span>
+                  <span className="text-zinc-300 truncate max-w-xs">{result.record.tx_hash || "N/A"}</span>
                 </div>
               </div>
             )}

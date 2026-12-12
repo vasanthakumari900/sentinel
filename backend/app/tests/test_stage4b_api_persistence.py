@@ -71,6 +71,7 @@ def test_pipeline_unexecuted_analysis_uses_null_not_artificial_confidence():
         22.0,
         "AUTO_SELECT",
         require_selfie=True,
+        biometric_consent_granted=True,
     )
     selfie_ocr = out_selfie_only["per_doc_results"][0]["ocr_out"]
     assert selfie_ocr["available"] is False

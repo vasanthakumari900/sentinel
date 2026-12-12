@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { ScreeningCaseItem } from "@/lib/types";
-import { Upload, Camera, Trash2, Play, Fingerprint, FileText, AlertCircle } from "lucide-react";
+import { Upload, Camera, Trash2, Play, Fingerprint, FileText, AlertCircle, Info, ShieldCheck } from "lucide-react";
+
+const ALLOWED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".pdf"];
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 
 interface UploadItem {
   file: File;
@@ -17,11 +20,13 @@ interface UploadItem {
 export default function NewScreeningPage() {
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
+  const [requireSelfie, setRequireSelfie] = useState(false);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentStep, setCurrentStep] = useState("");
   const [pipelineProgress, setPipelineProgress] = useState(0);
   const [showBiometricConsent, setShowBiometricConsent] = useState(false);
+  const [consentTrigger, setConsentTrigger] = useState<"camera" | "pipeline">("camera");
   const [consentGranted, setConsentGranted] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -37,24 +42,60 @@ export default function NewScreeningPage() {
     return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
   };
 
+  const validateCandidateFile = (file: File): string | null => {
+    const lowerName = file.name.toLowerCase();
+    const dotIdx = lowerName.lastIndexOf(".");
+    const ext = dotIdx >= 0 ? lowerName.slice(dotIdx) : "";
+    if (!ALLOWED_EXTENSIONS.includes(ext)) {
+      return `Unsupported file format for "${file.name}". Allowed: JPG, JPEG, PNG, WEBP, PDF.`;
+    }
+    if (file.size <= 0) {
+      return `File "${file.name}" is empty (0 bytes).`;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return `File "${file.name}" exceeds the 15MB per-file upload limit.`;
+    }
+    return null;
+  };
+
   const handleFilesSelected = async (files: FileList | null) => {
     if (!files) return;
     setErrorMsg("");
 
     const newItems: UploadItem[] = [];
+    const validationErrors: string[] = [];
+    let acceptedOffset = 0;
+
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
+      const fileError = validateCandidateFile(file);
+      if (fileError) {
+        validationErrors.push(fileError);
+        continue;
+      }
+
       const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : "";
       const sha256 = await computeSHA256(file);
+      const isFirstDocument = uploads.length === 0 && acceptedOffset === 0;
+      acceptedOffset += 1;
+
       newItems.push({
         file,
         preview,
         sha256,
-        docType: uploads.length === 0 && i === 0 ? "PRIMARY_IDENTITY" : "SUPPORTING_DOCUMENT",
+        docType: isFirstDocument ? "PRIMARY_IDENTITY" : "SUPPORTING_DOCUMENT",
       });
     }
 
-    setUploads((prev) => [...prev, ...newItems]);
+    if (newItems.length > 0) {
+      setUploads((prev) => [...prev, ...newItems]);
+    }
+    if (validationErrors.length > 0) {
+      setErrorMsg(validationErrors.join(" "));
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const removeUpload = (index: number) => {
@@ -77,6 +118,7 @@ export default function NewScreeningPage() {
   const startCamera = async (bypassConsentCheck = false) => {
     setErrorMsg("");
     if (!consentGranted && !bypassConsentCheck) {
+      setConsentTrigger("camera");
       setShowBiometricConsent(true);
       return;
     }
@@ -112,15 +154,19 @@ export default function NewScreeningPage() {
     stopCameraStream();
   };
 
-  const executePipeline = async () => {
+  const hasSelfieUpload = uploads.some((u) => u.docType === "LIVE_SELFIE");
+  const hasDocumentUpload = uploads.some((u) => u.docType !== "LIVE_SELFIE");
+
+  const runScreeningSubmission = async (biometricConsentConfirmed: boolean) => {
     setErrorMsg("");
     if (uploads.length === 0) {
       setErrorMsg("Please upload at least one identity document.");
       return;
     }
-    const hasSelfie = uploads.some((u) => u.docType === "LIVE_SELFIE");
-    if (hasSelfie && !consentGranted) {
-      setShowBiometricConsent(true);
+    if (!hasDocumentUpload) {
+      setErrorMsg(
+        "Please upload at least one identity document (Primary Identity, Aadhaar, PAN, Passport, or Driving Licence) before executing the screening pipeline."
+      );
       return;
     }
 
@@ -134,7 +180,7 @@ export default function NewScreeningPage() {
         body: JSON.stringify({
           title: title || `Screening Case ${new Date().toISOString().slice(0, 10)}`,
           notes,
-          biometric_consent_granted: consentGranted,
+          biometric_consent_granted: biometricConsentConfirmed,
         }),
       });
 
@@ -142,7 +188,7 @@ export default function NewScreeningPage() {
 
       for (let i = 0; i < uploads.length; i++) {
         setCurrentStep(`Validating, Encrypting & Securing Evidence File ${i + 1} of ${uploads.length}...`);
-        setPipelineProgress(25 + i * 15);
+        setPipelineProgress(25 + Math.round(((i + 1) / uploads.length) * 40));
 
         const formData = new FormData();
         formData.append("case_id", caseId);
@@ -155,10 +201,16 @@ export default function NewScreeningPage() {
         });
       }
 
-      setCurrentStep("Running Neural OCR, ELA Forensics, Face Matching & Hash-Chained Ledger...");
+      setCurrentStep(
+        "Running OCR Extraction, Forensic ELA/Diagnostics, Conditional QR/MRZ & Consistency Checks..."
+      );
       setPipelineProgress(75);
 
-      await apiRequest(`/api/v1/screening/process/${caseId}`, {
+      const processEndpoint = requireSelfie
+        ? `/api/v1/screening/process/${caseId}?require_selfie=true`
+        : `/api/v1/screening/process/${caseId}`;
+
+      await apiRequest(processEndpoint, {
         method: "POST",
       });
 
@@ -174,6 +226,26 @@ export default function NewScreeningPage() {
     }
   };
 
+  const executePipeline = async () => {
+    setErrorMsg("");
+    if (uploads.length === 0) {
+      setErrorMsg("Please upload at least one identity document.");
+      return;
+    }
+    if (!hasDocumentUpload) {
+      setErrorMsg(
+        "Please attach at least one identity document (Primary Identity, Aadhaar, PAN, Passport, or Driving Licence) before executing the screening pipeline."
+      );
+      return;
+    }
+    if (hasSelfieUpload && !consentGranted) {
+      setConsentTrigger("pipeline");
+      setShowBiometricConsent(true);
+      return;
+    }
+    await runScreeningSubmission(consentGranted);
+  };
+
   return (
     <AppShell>
       <div className="max-w-5xl mx-auto space-y-6">
@@ -183,19 +255,29 @@ export default function NewScreeningPage() {
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">Initiate New Screening Case</h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Upload identity documents (Aadhaar, PAN, Passport, Driving Licence) and optional live facial photo for multi-layer forensic analysis.
+            Upload identity documents (Aadhaar, PAN, Passport, Driving Licence) and an optional live facial photo for multi-layer evidence screening.
+          </p>
+        </div>
+
+        <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2 text-xs font-mono">
+          <div className="flex items-center space-x-2 text-zinc-200 font-bold">
+            <Info className="w-4 h-4 text-zinc-400 shrink-0" />
+            <span>VERIFICATION SCOPE &amp; TECHNICAL LIMITATIONS</span>
+          </div>
+          <p className="text-[11px] text-zinc-400 leading-relaxed">
+            QR payload checks and ICAO MRZ check digits evaluate syntactic structure and local OCR consistency only; they do not establish cryptographic issuer authenticity. Image forensics (ELA/Noise/ORB), OCR extraction confidence, HOG facial similarity, and FFT spectral checks are uncalibrated diagnostic signals, and the resulting numeric score is a non-probabilistic technical assessment index rather than a guarantee of identity authenticity.
           </p>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-white flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="p-3 rounded-lg bg-red-950/30 border border-red-800/60 text-xs font-mono text-red-200 flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
-          <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">CASE METADATA</h3>
+          <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">CASE METADATA &amp; WORKFLOW MODE</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-mono text-zinc-400 uppercase mb-1">
@@ -205,7 +287,7 @@ export default function NewScreeningPage() {
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Border Checkpoint Intake - Terminal 3"
+                placeholder="e.g., Intake Review - Applicant Reference"
                 className="w-full bg-black border border-zinc-800 focus:border-white rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none font-mono"
               />
             </div>
@@ -217,25 +299,56 @@ export default function NewScreeningPage() {
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g., Primary identity validation protocol"
+                placeholder="e.g., Document-only intake or selfie-corroborated workflow"
                 className="w-full bg-black border border-zinc-800 focus:border-white rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none font-mono"
               />
             </div>
           </div>
+
+          <div className="pt-2 border-t border-zinc-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label className="inline-flex items-start space-x-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={requireSelfie}
+                onChange={(e) => setRequireSelfie(e.target.checked)}
+                className="mt-0.5 rounded border-zinc-700 bg-black text-white focus:ring-0"
+              />
+              <span className="text-xs font-mono text-zinc-300">
+                Require Live Selfie Check for this screening workflow
+                <span className="block text-[11px] text-zinc-500 font-normal mt-0.5">
+                  Optional by default: document-only screenings remain valid without a selfie and are not penalized for omitting biometric upload.
+                </span>
+              </span>
+            </label>
+            <span className="text-[10px] font-mono px-2 py-1 rounded border border-zinc-800 bg-zinc-900 text-zinc-300 shrink-0">
+              MODE: {requireSelfie ? "SELFIE REQUIRED" : "DOCUMENT-ONLY (SELFIE OPTIONAL)"}
+            </span>
+          </div>
+
+          {requireSelfie && !hasSelfieUpload && (
+            <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-700/50 text-[11px] font-mono text-amber-200">
+              Live selfie is marked required by this workflow option. Attach or capture a LIVE SELFIE image below, or uncheck to run a document-only screening. Submitting without one will mark facial evidence as missing required signal.
+            </div>
+          )}
         </div>
 
         <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-              EVIDENCE INGESTION (JPG, PNG, WEBP, PDF)
+              EVIDENCE INGESTION (.JPG, .JPEG, .PNG, .WEBP, .PDF)
             </h3>
-            <span className="text-[11px] font-mono text-zinc-500">
-              Max 15MB per file • AES-256-GCM Encrypted Storage
+            <span className="text-[11px] font-mono text-zinc-400">
+              Max 15MB per file • Up to 8000px / 25MP • AES-256-GCM Encrypted Storage
             </span>
           </div>
 
           <div
             onClick={() => fileInputRef.current?.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              void handleFilesSelected(e.dataTransfer.files);
+            }}
             className="border-2 border-dashed border-zinc-800 hover:border-zinc-500 rounded-xl p-8 text-center cursor-pointer transition bg-black group"
           >
             <input
@@ -243,7 +356,7 @@ export default function NewScreeningPage() {
               ref={fileInputRef}
               multiple
               accept=".jpg,.jpeg,.png,.webp,.pdf"
-              onChange={(e) => handleFilesSelected(e.target.files)}
+              onChange={(e) => void handleFilesSelected(e.target.files)}
               className="hidden"
             />
             <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-700 group-hover:border-white flex items-center justify-center mx-auto text-white mb-3 transition">
@@ -252,18 +365,25 @@ export default function NewScreeningPage() {
             <p className="text-xs font-mono text-white font-bold">
               CLICK OR DRAG EVIDENCE FILES HERE TO ATTACH
             </p>
-            <p className="text-[11px] text-zinc-500 font-mono mt-1">
-              Supports multiple documents for automated cross-document reconciliation
+            <p className="text-[11px] text-zinc-400 font-mono mt-1">
+              Supported document types: Aadhaar, PAN, Passport, Driving Licence (plus optional Live Selfie)
+            </p>
+            <p className="text-[10px] text-zinc-500 font-mono mt-1">
+              Document-specific rules apply automatically; multiple documents enable local cross-document field reconciliation.
             </p>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center space-x-2 text-[11px] font-mono text-zinc-500">
+              <ShieldCheck className="w-3.5 h-3.5 text-zinc-400" />
+              <span>All files are sanitized and stored encrypted with SHA-256 integrity hashing.</span>
+            </div>
             <button
               onClick={() => startCamera()}
               className="flex items-center space-x-2 px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono text-zinc-200 transition"
             >
               <Camera className="w-3.5 h-3.5 text-zinc-400" />
-              <span>LIVE CAMERA SELFIE CAPTURE</span>
+              <span>LIVE CAMERA SELFIE CAPTURE (OPTIONAL)</span>
             </button>
           </div>
 
@@ -292,7 +412,7 @@ export default function NewScreeningPage() {
           <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
             <div className="flex items-center justify-between text-xs font-mono text-white font-bold">
               <span>ATTACHED EVIDENCE QUEUE ({uploads.length})</span>
-              <span className="text-zinc-500 font-normal">REAL SHA-256 CALCULATED</span>
+              <span className="text-zinc-500 font-normal">CLIENT SHA-256 COMPUTED</span>
             </div>
 
             <div className="divide-y divide-zinc-900">
@@ -310,7 +430,7 @@ export default function NewScreeningPage() {
                     <div className="overflow-hidden font-mono text-xs">
                       <div className="text-white font-semibold truncate">{item.file.name}</div>
                       <div className="text-[10px] text-zinc-400 flex items-center space-x-2">
-                        <span>{Math.round(item.file.size / 1024)} KB</span>
+                        <span>{Math.max(1, Math.round(item.file.size / 1024))} KB</span>
                         <span>•</span>
                         <span className="text-zinc-400 truncate max-w-[240px]">SHA: {item.sha256}</span>
                       </div>
@@ -328,8 +448,12 @@ export default function NewScreeningPage() {
                       }}
                       className="bg-zinc-900 border border-zinc-700 text-zinc-300 text-[11px] font-mono rounded px-2 py-1 outline-none"
                     >
-                      <option value="PRIMARY_IDENTITY">PRIMARY IDENTITY</option>
-                      <option value="SUPPORTING_DOCUMENT">SUPPORTING DOC</option>
+                      <option value="PRIMARY_IDENTITY">PRIMARY IDENTITY (AUTO-CLASSIFY)</option>
+                      <option value="SUPPORTING_DOCUMENT">SUPPORTING DOC (AUTO-CLASSIFY)</option>
+                      <option value="AADHAAR">AADHAAR</option>
+                      <option value="PAN">PAN CARD</option>
+                      <option value="PASSPORT">PASSPORT</option>
+                      <option value="DRIVING_LICENCE">DRIVING LICENCE</option>
                       <option value="LIVE_SELFIE">LIVE SELFIE</option>
                     </select>
 
@@ -351,7 +475,7 @@ export default function NewScreeningPage() {
             <div className="flex items-center justify-between text-xs font-mono text-white">
               <span className="font-bold flex items-center space-x-2">
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>EXECUTING REAL MULTI-LAYER PIPELINE</span>
+                <span>EXECUTING EVIDENCE SCREENING PIPELINE</span>
               </span>
               <span>{pipelineProgress}%</span>
             </div>
@@ -374,7 +498,7 @@ export default function NewScreeningPage() {
             className="w-full py-4 rounded-xl bg-white hover:bg-zinc-200 text-black font-mono font-black text-xs tracking-wider uppercase shadow-xl transition disabled:opacity-50 flex items-center justify-center space-x-2"
           >
             <Play className="w-4 h-4 fill-black" />
-            <span>EXECUTE AI FORENSIC SCREENING PIPELINE</span>
+            <span>EXECUTE EVIDENCE SCREENING PIPELINE</span>
           </button>
         )}
 
@@ -386,7 +510,7 @@ export default function NewScreeningPage() {
                 <h3 className="font-mono font-bold text-base text-white">BIOMETRIC CONSENT PROTOCOL</h3>
               </div>
               <p className="text-xs text-zinc-300 leading-relaxed font-sans">
-                Biometric facial captures are processed strictly for 1:1 identity consistency verification and spectral artifact detection, stored encrypted at rest, and never shared or used for external model training.
+                Biometric facial captures are processed strictly for local 1:1 visual similarity heuristic comparison and uncalibrated spectral artifact checks, stored encrypted at rest, and never shared or used for external model training.
               </p>
               <div className="pt-2 flex justify-end space-x-3 text-xs font-mono">
                 <button
@@ -399,11 +523,15 @@ export default function NewScreeningPage() {
                   onClick={() => {
                     setConsentGranted(true);
                     setShowBiometricConsent(false);
-                    startCamera(true);
+                    if (consentTrigger === "camera") {
+                      void startCamera(true);
+                    } else {
+                      void runScreeningSubmission(true);
+                    }
                   }}
                   className="px-4 py-1.5 rounded bg-white text-black font-bold"
                 >
-                  I CONSENT & PROCEED
+                  I CONSENT &amp; PROCEED
                 </button>
               </div>
             </div>

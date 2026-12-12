@@ -1,7 +1,7 @@
 import os
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_client_ip, get_current_user, require_role, verify_case_access
@@ -54,6 +54,24 @@ async def upload_document(
     normalized_type = doc_type.strip().upper()
     if normalized_type not in _ALLOWED_DOC_TYPES:
         normalized_type = "OTHER"
+
+    if normalized_type == "LIVE_SELFIE" and not bool(case.biometric_consent_granted):
+        await audit_service.log_event(
+            db,
+            action="BIOMETRIC_UPLOAD_DENIED",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            user_role=current_user.role,
+            resource=case.case_id,
+            status="DENIED",
+            ip_address=get_client_ip(request),
+            details=f"Rejected LIVE_SELFIE upload for case {case.case_id}: explicit biometric consent not granted.",
+            commit=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Biometric consent has not been granted for this screening case. Grant biometric consent before uploading a live selfie.",
+        )
 
     content, mime_type, sha256_hash, file_size, safe_filename = await validate_uploaded_file(file)
     active_key_id = crypto_service.active_key_id()

@@ -2,6 +2,38 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+_MISSING = object()
+_TRUE_STRINGS = frozenset({"true", "1"})
+_FALSE_STRINGS = frozenset({"false", "0"})
+
+
+def _parse_strict_is_deleted(value: Any) -> bool:
+    """Strictly parse `is_deleted` without treating null or arbitrary strings as active/deleted."""
+    if value is None:
+        raise ValueError("Document 'is_deleted' status cannot be null; deletion state is unknown.")
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        if value in (0, 1):
+            return bool(value)
+        raise ValueError("Invalid integer for 'is_deleted'; expected 0 or 1.")
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in _TRUE_STRINGS:
+            return True
+        if normalized in _FALSE_STRINGS:
+            return False
+        raise ValueError("Invalid boolean string for 'is_deleted'; expected 'true', 'false', '1', or '0'.")
+    raise ValueError(f"Unsupported type '{type(value).__name__}' for 'is_deleted'.")
+
+
+def _is_document_deleted(doc: Any) -> bool:
+    """Resolve whether a document dict or ORM object is soft-deleted, defaulting missing attributes to False."""
+    raw = doc.get("is_deleted", _MISSING) if isinstance(doc, dict) else getattr(doc, "is_deleted", _MISSING)
+    if raw is _MISSING:
+        return False
+    return _parse_strict_is_deleted(raw)
+
 
 class OCRResultResponse(BaseModel):
     id: str
@@ -130,6 +162,11 @@ class DocumentResponse(BaseModel):
     ocr_result: Optional[OCRResultResponse] = None
     forensic_result: Optional[DocumentForensicResponse] = None
 
+    @field_validator("is_deleted", mode="before")
+    @classmethod
+    def _validate_is_deleted(cls, value: Any) -> bool:
+        return _parse_strict_is_deleted(value)
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -157,8 +194,73 @@ class CaseResponse(BaseModel):
     retention_expires_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
-    documents: List[DocumentResponse] = []
+    documents: List[DocumentResponse] = Field(default_factory=list)
+    active_document_count: int = Field(default=0, ge=0)
+    deleted_document_count: int = Field(default=0, ge=0)
     analysis: Optional[CaseAnalysisResponse] = None
+
+    @field_validator("active_document_count", "deleted_document_count", mode="before")
+    @classmethod
+    def _reject_invalid_count_types(cls, value: Any) -> Any:
+        if value is None or isinstance(value, bool):
+            raise ValueError("Document counts must be non-negative integers.")
+        return value
+
+    @model_validator(mode="before")
+    @classmethod
+    def _filter_active_documents(cls, value: Any) -> Any:
+        if value is None:
+            return value
+        if isinstance(value, dict):
+            raw_field = value.get("documents")
+            if raw_field is None:
+                raw_docs: List[Any] = []
+            elif isinstance(raw_field, (list, tuple)):
+                raw_docs = list(raw_field)
+            else:
+                # Preserve non-sequence input so Pydantic emits a standard list validation error.
+                return value
+
+            active_docs = [d for d in raw_docs if not _is_document_deleted(d)]
+            deleted_in_payload = len(raw_docs) - len(active_docs)
+            out = dict(value)
+            out["documents"] = active_docs
+            out["active_document_count"] = len(active_docs)
+            if deleted_in_payload > 0:
+                # Never trust stale or client-supplied deleted counts when deleted docs exist in payload.
+                out["deleted_document_count"] = deleted_in_payload
+            elif "deleted_document_count" not in out:
+                out["deleted_document_count"] = 0
+            return out
+
+        if hasattr(value, "documents"):
+            raw_docs = list(getattr(value, "documents") or [])
+            active_docs = [d for d in raw_docs if not _is_document_deleted(d)]
+            deleted_count = len(raw_docs) - len(active_docs)
+            # Materialize a snapshot dict so SQLAlchemy ORM relationships are never mutated in-session.
+            return {
+                "case_id": value.case_id,
+                "title": value.title,
+                "created_by": value.created_by,
+                "assigned_to": value.assigned_to,
+                "status": value.status,
+                "final_risk_level": value.final_risk_level,
+                "trust_score": value.trust_score,
+                "summary_notes": value.summary_notes,
+                "biometric_consent_granted": value.biometric_consent_granted,
+                "biometric_consent_at": value.biometric_consent_at,
+                "legal_hold": value.legal_hold,
+                "legal_hold_reason": value.legal_hold_reason,
+                "legal_hold_at": value.legal_hold_at,
+                "retention_expires_at": value.retention_expires_at,
+                "created_at": value.created_at,
+                "updated_at": value.updated_at,
+                "documents": active_docs,
+                "active_document_count": len(active_docs),
+                "deleted_document_count": deleted_count,
+                "analysis": value.analysis,
+            }
+        return value
 
     model_config = ConfigDict(from_attributes=True)
 

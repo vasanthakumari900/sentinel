@@ -347,11 +347,19 @@ async def test_deleted_case_and_document_pii_scrubbed_and_api_access_blocked(
     assert (await client.get(f"/api/v1/reports/{case_id}/download", headers=admin_headers)).status_code == 410
     assert (await client.post(f"/api/v1/screening/process/{case_id}", headers=admin_headers)).status_code == 410
 
-    # Deleted OCR row removed & parent case PII fields scrubbed
+    # Deleted OCR row removed, DB tombstone scrubbed, & deleted doc excluded from normal CaseResponse
     ocr_count = (
         await db_session.execute(text("SELECT COUNT(*) FROM ocr_results WHERE document_id = :d"), {"d": doc_id})
     ).scalar()
     assert ocr_count == 0
+    doc_scrub_row = (
+        await db_session.execute(
+            text("SELECT original_filename, is_deleted FROM documents WHERE document_id = :d"), {"d": doc_id}
+        )
+    ).first()
+    assert doc_scrub_row is not None
+    assert doc_scrub_row[0] == "[DELETED]"
+    assert bool(doc_scrub_row[1]) is True
 
     case_view = await client.get(f"/api/v1/cases/{case_id}", headers=admin_headers)
     assert case_view.status_code == 200
@@ -361,7 +369,8 @@ async def test_deleted_case_and_document_pii_scrubbed_and_api_access_blocked(
     assert case_json["analysis"]["face_analysis"] == {}
     assert case_json["analysis"]["qr_mrz_analysis"] == {}
     assert case_json["analysis"]["cross_document_analysis"] == {}
-    assert case_json["documents"][0]["ocr_result"] is None
-    assert case_json["documents"][0]["original_filename"] == "[DELETED]"
+    assert case_json["documents"] == []
+    assert case_json["active_document_count"] == 0
+    assert case_json["deleted_document_count"] == 1
 
     assert (await client.delete(f"/api/v1/cases/{case_id}", headers=admin_headers)).status_code == 200

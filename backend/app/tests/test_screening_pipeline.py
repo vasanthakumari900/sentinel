@@ -372,7 +372,7 @@ def test_pipeline_selfie_required_vs_optional_and_skips_id_card_synthetic_fft(mo
     assert req_missing["face_out"]["selfie_uploaded"] is False
     assert req_missing["face_out"]["screening_mode"] == "SELFIE_REQUIRED_MISSING"
 
-    # 3. With LIVE_SELFIE uploaded: runs synthetic FFT strictly on the selfie image
+    # 3. With LIVE_SELFIE uploaded and explicit biometric consent: runs synthetic FFT strictly on the selfie image
     with_selfie = screening_module._run_document_pipeline(
         [
             {"document_id": "doc-id", "doc_type": "PRIMARY_IDENTITY", "mime_type": "image/png", "file_bytes": id_bytes},
@@ -384,6 +384,7 @@ def test_pipeline_selfie_required_vs_optional_and_skips_id_card_synthetic_fft(mo
         22.0,
         "AUTO_SELECT",
         require_selfie=True,
+        biometric_consent_granted=True,
     )
     assert len(fft_calls) == 1
     assert fft_calls[0][:2] == (320, 320)

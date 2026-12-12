@@ -25,7 +25,7 @@ export default function Navbar() {
           <Activity className="w-3.5 h-3.5 text-white" />
           <span className="font-mono text-white font-bold tracking-wider">SENTINEL-SYSTEM-01</span>
           <span className="text-zinc-700">|</span>
-          <span className="hidden sm:inline font-mono text-[11px] text-zinc-400">STATUS: ACTIVE & VERIFIED</span>
+          <span className="hidden sm:inline font-mono text-[11px] text-zinc-400">STATUS: SYSTEM ONLINE</span>
         </div>
       </div>
 
