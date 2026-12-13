@@ -10,12 +10,14 @@ from app.core.config import settings
 from app.core.logging_utils import PIIRedactionFilter
 from app.models.analysis import CaseAnalysis, DocumentForensic, OCRResult
 from app.models.case import ScreeningCase
+from app.models.consent import BiometricConsentStatus, BiometricErasureStatus
 from app.models.document import Document
 from app.models.report import ReportArtifact
 from app.models.retention_job import SchedulerLock
 from app.models.system_setting import SystemSetting
 from app.models.user import User
 from app.services.security.audit_service import audit_service
+from app.services.security.consent_service import _is_selfie_doc, consent_service
 from app.services.security.pii_redactor import sanitize_exception_message, sanitize_log_value
 from app.services.storage.storage_service import storage_service
 
@@ -592,6 +594,62 @@ class RetentionService:
                     commit=True,
                 )
 
+        # Dispose deferred biometric artifacts for WITHDRAWN cases once legal holds release or retries are needed.
+        # PENDING covers cases repaired at startup; PARTIAL_FAILURE keeps the retry path; SUSPENDED_LEGAL_HOLD
+        # covers cases whose hold may have been released. Legal holds are re-evaluated before any deletion.
+        withdrawn_disposal_results: List[Dict[str, Any]] = []
+        if not dry_run:
+            withdrawn_cases = (
+                await db.execute(
+                    select(ScreeningCase)
+                    .where(
+                        ScreeningCase.biometric_consent_status == BiometricConsentStatus.WITHDRAWN.value,
+                        ScreeningCase.biometric_erasure_status.in_(
+                            [
+                                BiometricErasureStatus.PENDING.value,
+                                BiometricErasureStatus.SUSPENDED_LEGAL_HOLD.value,
+                                BiometricErasureStatus.PARTIAL_FAILURE.value,
+                            ]
+                        ),
+                    )
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars().all()
+            for w_case in withdrawn_cases:
+                w_docs = (
+                    await db.execute(select(Document).where(Document.case_id == w_case.case_id))
+                ).scalars().all()
+                w_holds = consent_service.evaluate_legal_holds(w_case, list(w_docs))
+                has_released_selfie = any(
+                    (not d.is_deleted) and _is_selfie_doc(d) and (not w_holds["case_hold"]) and (not d.legal_hold)
+                    for d in w_docs
+                )
+                has_released_reports = not w_holds["any_hold_for_biometrics_or_reports"]
+                needs_sweep = (
+                    w_case.biometric_erasure_status
+                    in (
+                        BiometricErasureStatus.PENDING.value,
+                        BiometricErasureStatus.PARTIAL_FAILURE.value,
+                    )
+                    or has_released_selfie
+                    or has_released_reports
+                )
+                if needs_sweep:
+                    disp_res = await consent_service.dispose_withdrawn_case_if_unheld(
+                        db,
+                        case_id=w_case.case_id,
+                        actor_user=actor_user,
+                        ip_address=ip_address,
+                    )
+                    if disp_res is not None:
+                        withdrawn_disposal_results.append(
+                            {
+                                "case_id": w_case.case_id,
+                                "erasure_status": disp_res["erasure_status"].value,
+                                "summary": disp_res["summary"].model_dump(),
+                            }
+                        )
+
         await audit_service.log_event(
             db,
             action="RETENTION_PURGE_DRY_RUN" if dry_run else "RETENTION_PURGE_EXECUTED",
@@ -603,7 +661,8 @@ class RetentionService:
             ip_address=ip_address,
             details=(
                 f"dry_run={dry_run}: docs={len(expired_doc_results)}, reports={len(expired_report_results)}, "
-                f"held_docs={len(held_docs)}, held_reports={len(held_reports)}"
+                f"held_docs={len(held_docs)}, held_reports={len(held_reports)}, "
+                f"withdrawn_disposals={len(withdrawn_disposal_results)}"
             ),
             commit=True,
         )
@@ -617,6 +676,7 @@ class RetentionService:
             "deleted_reports": expired_report_results,
             "skipped_legal_hold_documents": held_docs,
             "skipped_legal_hold_reports": held_reports,
+            "withdrawn_biometrics_disposed": withdrawn_disposal_results,
         }
 
     @classmethod

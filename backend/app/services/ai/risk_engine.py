@@ -885,6 +885,8 @@ class RiskAggregationEngine:
                     explanation=f"Biometric comparison reported NO_MATCH ({similarity}%); score capped at <= 49.0.",
                 )
             )
+        elif face_status == "CONSENT_WITHDRAWN":
+            face_legacy_status, face_legacy_score = "NOT_APPLICABLE", 0.0
         elif face_status in ("FACE_NOT_DETECTED", "FACE_NOT_DETECTED_IN_SECONDARY"):
             face_req = bool(require_selfie or selfie_uploaded or num_docs > 1)
             contributing_factors.append(
@@ -910,6 +912,28 @@ class RiskAggregationEngine:
                     points_earned=0.0,
                     calibration_status="UNCALIBRATED_HEURISTIC",
                     explanation=f"Face comparison did not execute ({face_status}); 0.0 points awarded.",
+                )
+            )
+        elif face_status == "CONSENT_WITHDRAWN":
+            contributing_factors.append("Biometric facial comparison excluded: biometric consent withdrawn.")
+            if require_selfie:
+                escalation_reasons.append("Biometric consent withdrawn where live selfie workflow was configured.")
+            evidence_checks.append(
+                _check_entry(
+                    check_id="face_comparison",
+                    document_id="SELFIE_PAIR",
+                    document_type="LIVE_SELFIE" if require_selfie else "DOCUMENT_ONLY",
+                    dimension="CONSISTENCY",
+                    required_for_coverage=bool(require_selfie),
+                    availability="NOT_APPLICABLE",
+                    evidence_tier="BIOMETRIC_UNCALIBRATED",
+                    outcome="MISSING",
+                    normalized_score=None,
+                    scoring_eligible=False,
+                    weight=0.0,
+                    points_earned=0.0,
+                    calibration_status="UNCALIBRATED_HEURISTIC",
+                    explanation="Biometric consent withdrawn; facial telemetry scrubbed and excluded (0.0 points).",
                 )
             )
         else:
@@ -1045,7 +1069,12 @@ class RiskAggregationEngine:
         synth_applicable = safe_synth.get("applicable")
         synth_points = 0.0
 
-        if synth_applicable is False or synth_state == "NOT_APPLICABLE" or synth_status_tag in ("NOT_APPLICABLE_NO_SELFIE", "MISSING_REQUIRED_SELFIE"):
+        if (
+            synth_applicable is False
+            or synth_state in ("NOT_APPLICABLE", "CONSENT_WITHDRAWN")
+            or synth_status_tag in ("NOT_APPLICABLE_NO_SELFIE", "MISSING_REQUIRED_SELFIE", "CONSENT_WITHDRAWN")
+        ):
+            synth_withdrawn = synth_state == "CONSENT_WITHDRAWN" or synth_status_tag == "CONSENT_WITHDRAWN"
             is_missing_req = bool(require_selfie)
             evidence_checks.append(
                 _check_entry(
@@ -1054,7 +1083,7 @@ class RiskAggregationEngine:
                     document_type="LIVE_SELFIE" if is_missing_req else "DOCUMENT_ONLY",
                     dimension="TECHNICAL_VALIDITY",
                     required_for_coverage=is_missing_req,
-                    availability="NOT_PRESENT" if is_missing_req else "NOT_APPLICABLE",
+                    availability="NOT_APPLICABLE" if synth_withdrawn else ("NOT_PRESENT" if is_missing_req else "NOT_APPLICABLE"),
                     evidence_tier="HEURISTIC_UNCALIBRATED",
                     outcome="MISSING",
                     normalized_score=None,
@@ -1062,7 +1091,11 @@ class RiskAggregationEngine:
                     weight=0.0,
                     points_earned=0.0,
                     calibration_status="UNCALIBRATED_HEURISTIC",
-                    explanation="Portrait synthetic analysis skipped (no live selfie uploaded; 0.0 points).",
+                    explanation=(
+                        "Biometric consent withdrawn; synthetic portrait telemetry scrubbed and excluded (0.0 points)."
+                        if synth_withdrawn
+                        else "Portrait synthetic analysis skipped (no live selfie uploaded; 0.0 points)."
+                    ),
                 )
             )
         elif synth_risk == "UNCONFIGURED" or not synth_risk:
@@ -1376,6 +1409,8 @@ class RiskAggregationEngine:
             face_legacy_status, face_legacy_score = "REVIEW", 60.0
         elif face_status == "NO_MATCH":
             face_legacy_status, face_legacy_score = "SUSPICIOUS", 0.0
+        elif face_status == "CONSENT_WITHDRAWN":
+            face_legacy_status, face_legacy_score = "NOT_APPLICABLE", 0.0
         elif face_status in ("FACE_NOT_DETECTED", "FACE_NOT_DETECTED_IN_SECONDARY"):
             face_legacy_status, face_legacy_score = "REVIEW", 0.0
         elif not require_selfie and not selfie_uploaded and num_docs <= 1:
@@ -1414,8 +1449,17 @@ class RiskAggregationEngine:
         else:
             cross_legacy_status, cross_legacy_score = "INCONCLUSIVE", 0.0
 
-        if synth_applicable is False or synth_state == "NOT_APPLICABLE" or synth_status_tag in ("NOT_APPLICABLE_NO_SELFIE", "MISSING_REQUIRED_SELFIE"):
-            synth_legacy_status, synth_legacy_score = ("NOT_PRESENT" if require_selfie else "NOT_APPLICABLE"), 0.0
+        if (
+            synth_applicable is False
+            or synth_state in ("NOT_APPLICABLE", "CONSENT_WITHDRAWN")
+            or synth_status_tag in ("NOT_APPLICABLE_NO_SELFIE", "MISSING_REQUIRED_SELFIE", "CONSENT_WITHDRAWN")
+        ):
+            synth_withdrawn = synth_state == "CONSENT_WITHDRAWN" or synth_status_tag == "CONSENT_WITHDRAWN"
+            synth_legacy_status, synth_legacy_score = (
+                ("NOT_APPLICABLE", 0.0)
+                if synth_withdrawn
+                else (("NOT_PRESENT" if require_selfie else "NOT_APPLICABLE"), 0.0)
+            )
         elif synth_risk == "UNCONFIGURED" or not synth_risk:
             synth_legacy_status, synth_legacy_score = "NOT_CONFIGURED", 0.0
         elif synth_risk == "LOW_SYNTHETIC_RISK":

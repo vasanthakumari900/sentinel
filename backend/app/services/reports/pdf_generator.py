@@ -645,14 +645,17 @@ class PDFReportGenerator:
             face_meta.get("analysis_state")
             or ("NOT_RECORDED" if not face_meta else "EXECUTED")
         )
-        face_sim = face_meta.get("similarity_score")
+        face_sim = None if face_state == "CONSENT_WITHDRAWN" else face_meta.get("similarity_score")
         face_sim_txt = f"{round(float(face_sim), 1)}%" if face_sim is not None else "N/A"
         face_cal = bool(face_meta.get("calibrated"))
-        face_scope = (
-            "CALIBRATED BIOMETRIC MATCHING"
-            if face_cal
-            else "UNCALIBRATED HOG/GRAYSCALE HEURISTIC (NOT CALIBRATED BIOMETRIC IDENTIFICATION)"
-        )
+        if face_state == "CONSENT_WITHDRAWN":
+            face_scope = "BIOMETRIC DATA WITHDRAWN & SCRUBBED (EXCLUDED FROM ASSESSMENT)"
+        else:
+            face_scope = (
+                "CALIBRATED BIOMETRIC MATCHING"
+                if face_cal
+                else "UNCALIBRATED HOG/GRAYSCALE HEURISTIC (NOT CALIBRATED BIOMETRIC IDENTIFICATION)"
+            )
         face_details = _sanitize_report_text(face_meta.get("details") or "")
 
         synth_state = str(
@@ -671,9 +674,13 @@ class PDFReportGenerator:
             if synth_method_raw == "2D_FFT_SPECTRAL_HEURISTIC_UNCALIBRATED"
             else synth_method_raw.replace("_", " ")
         )
-        synth_var = synth_meta.get("azimuthal_variance")
+        synth_var = None if synth_state == "CONSENT_WITHDRAWN" else synth_meta.get("azimuthal_variance")
         synth_var_txt = f"{round(float(synth_var), 3)}" if synth_var is not None else "N/A"
-        synth_exp = _sanitize_report_text(synth_meta.get("explanation") or synth_meta.get("status_explanation") or "")
+        synth_exp = _sanitize_report_text(
+            "Biometric consent withdrawn; synthetic portrait telemetry scrubbed and excluded."
+            if synth_state == "CONSENT_WITHDRAWN"
+            else (synth_meta.get("explanation") or synth_meta.get("status_explanation") or "")
+        )
 
         cross_status = str(cross_meta.get("cross_check_status") or "NOT_RECORDED")
         cross_count = cross_meta.get("documents_evaluated_count")

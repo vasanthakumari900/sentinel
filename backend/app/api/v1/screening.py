@@ -1,9 +1,10 @@
 import asyncio
+from datetime import datetime, timezone
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from app.api.deps import get_client_ip, require_role, verify_case_access
@@ -14,6 +15,7 @@ from app.database.session import get_db
 from app.models.analysis import CaseAnalysis, DocumentForensic, OCRResult
 from app.models.blockchain import BlockchainRecord
 from app.models.case import ScreeningCase
+from app.models.consent import BiometricConsentStatus
 from app.models.document import Document
 from app.models.system_setting import SystemSetting
 from app.models.user import User, UserRole
@@ -30,6 +32,7 @@ from app.services.ai.risk_engine import risk_engine
 from app.services.ai.synthetic_media_service import synthetic_service
 from app.services.blockchain.ledger_service import ledger_service
 from app.services.security.audit_service import audit_service
+from app.services.security.consent_service import _collect_protected_persisted_paths, consent_service
 from app.services.storage.storage_service import storage_service
 
 logger = logging.getLogger("sentinel.screening")
@@ -515,6 +518,39 @@ def _run_document_pipeline(
     }
 
 
+def _cleanup_aborted_derived_files(
+    per_doc_results: List[Dict[str, Any]],
+    protected_paths: Set[str],
+) -> Tuple[int, int, List[str]]:
+    """
+    Verify-delete newly generated biometric derived files (and any unpersisted temp
+    heatmaps from an aborted run), while strictly preserving held/persisted paths.
+    """
+    bio_deleted = 0
+    bio_failed = 0
+    failures: List[str] = []
+    seen: Set[str] = set()
+    for item in per_doc_results:
+        f_out = item.get("forensic_out") or {}
+        candidate = f_out.get("ela_heatmap_path")
+        if not candidate or not str(candidate).strip():
+            continue
+        cand_str = str(candidate)
+        cand_abs = os.path.abspath(cand_str)
+        if cand_abs in seen or cand_str in protected_paths or cand_abs in protected_paths:
+            continue
+        seen.add(cand_abs)
+        is_bio = str(item.get("doc_type") or "").strip().upper() == "LIVE_SELFIE"
+        del_res = storage_service.verify_and_secure_delete(cand_str)
+        if is_bio:
+            if del_res.get("verified_absent"):
+                bio_deleted += 1
+            else:
+                bio_failed += 1
+                failures.append(f"{item.get('document_id')}: {del_res.get('error') or 'verification failed'}")
+    return bio_deleted, bio_failed, failures
+
+
 @router.post("/process/{case_id}", response_model=CaseResponse)
 async def process_screening_case(
     case_id: str,
@@ -546,21 +582,41 @@ async def process_screening_case(
     if not active_docs:
         raise HTTPException(status_code=410, detail="All case evidence documents have expired and been securely deleted.")
 
-    consent_granted = bool(case.biometric_consent_granted)
+    # Stage 2C: Capture immutable biometric consent status & version snapshot before pipeline work.
+    consent_snapshot = consent_service.capture_consent_snapshot(case)
+    consent_granted = consent_snapshot.biometric_processing_allowed
+    consent_withdrawn_status = consent_snapshot.raw_consent_status == BiometricConsentStatus.WITHDRAWN.value
     has_selfie_docs = any(str(d.doc_type or "").strip().upper() == "LIVE_SELFIE" for d in active_docs)
     has_non_selfie_docs = any(str(d.doc_type or "").strip().upper() != "LIVE_SELFIE" for d in active_docs)
+
+    actor_id = str(current_user.id)
+    actor_name = str(current_user.name or "")
+    actor_role = str(current_user.role)
+    client_ip = get_client_ip(request)
+    case_legal_hold = bool(case.legal_hold)
+    withdrawn_at_iso = case.biometric_consent_withdrawn_at.isoformat() if case.biometric_consent_withdrawn_at else None
+    doc_snapshots = [
+        {
+            "document_id": d.document_id,
+            "doc_type": d.doc_type,
+            "mime_type": d.mime_type,
+            "storage_path": d.storage_path,
+            "legal_hold": bool(d.legal_hold),
+        }
+        for d in active_docs
+    ]
 
     if has_selfie_docs and not consent_granted and not has_non_selfie_docs:
         await audit_service.log_event(
             db,
             action="BIOMETRIC_PROCESSING_DENIED",
-            user_id=current_user.id,
-            user_name=current_user.name,
-            user_role=current_user.role,
-            resource=case.case_id,
+            user_id=actor_id,
+            user_name=actor_name,
+            user_role=actor_role,
+            resource=case_id,
             status="DENIED",
-            ip_address=get_client_ip(request),
-            details=f"Denied biometric screening for selfie-only case {case.case_id}: biometric consent not granted.",
+            ip_address=client_ip,
+            details=f"Denied biometric screening for selfie-only case {case_id}: biometric consent not granted.",
             commit=True,
         )
         raise HTTPException(
@@ -568,7 +624,11 @@ async def process_screening_case(
             detail="Biometric consent has not been granted for this screening case. Biometric selfie processing is denied.",
         )
 
-    case.status = "PROCESSING"
+    await db.execute(
+        update(ScreeningCase)
+        .where(ScreeningCase.case_id == case_id)
+        .values(status="PROCESSING", updated_at=datetime.now(timezone.utc))
+    )
     await db.commit()
 
     # Load dynamic settings if stored in DB
@@ -579,58 +639,94 @@ async def process_screening_case(
     noise_thresh = sys_cfg.noise_anomaly_threshold if sys_cfg else settings.NOISE_ANOMALY_THRESHOLD
     preferred_ocr = sys_cfg.preferred_ocr_engine if sys_cfg else "AUTO_SELECT"
 
+    pipeline_out: Optional[Dict[str, Any]] = None
+    consent_conflict_committed = False
+
     try:
-        doc_payloads: List[Dict[str, Any]] = []
-        for doc in active_docs:
-            if not doc.storage_path or not os.path.exists(doc.storage_path):
-                raise FileNotFoundError(f"Evidence file missing on disk for document {doc.document_id}")
-            file_bytes = storage_service.read_decrypted_bytes(doc.storage_path)
-            doc_payloads.append(
-                {
-                    "document_id": doc.document_id,
-                    "doc_type": doc.doc_type,
-                    "mime_type": doc.mime_type,
-                    "file_bytes": file_bytes,
-                }
+        # Re-read persisted consent before decrypting LIVE_SELFIE pixels or spawning worker thread.
+        fresh_case = (
+            await db.execute(
+                select(ScreeningCase)
+                .where(ScreeningCase.case_id == case_id)
+                .execution_options(populate_existing=True)
             )
-
-        # Recheck persisted case biometric consent immediately before pipeline execution
-        fresh_consent_res = await db.execute(
-            select(ScreeningCase.biometric_consent_granted).where(ScreeningCase.case_id == case_id)
-        )
-        consent_granted = bool(fresh_consent_res.scalar())
-
-        if has_selfie_docs and not consent_granted and not has_non_selfie_docs:
+        ).scalars().first()
+        pre_valid, pre_reason = consent_service.validate_snapshot_against_case(consent_snapshot, fresh_case)
+        if not pre_valid:
+            curr_st = (
+                str(getattr(fresh_case.biometric_consent_status, "value", fresh_case.biometric_consent_status) or "")
+                if fresh_case
+                else "MISSING"
+            )
+            curr_ver = getattr(fresh_case, "biometric_consent_version", None) if fresh_case else None
+            await db.rollback()
+            await db.execute(
+                update(ScreeningCase)
+                .where(ScreeningCase.case_id == case_id)
+                .values(status="FAILED", updated_at=datetime.now(timezone.utc))
+            )
             await audit_service.log_event(
                 db,
-                action="BIOMETRIC_PROCESSING_DENIED",
-                user_id=current_user.id,
-                user_name=current_user.name,
-                user_role=current_user.role,
-                resource=case.case_id,
-                status="DENIED",
-                ip_address=get_client_ip(request),
-                details=f"Denied biometric screening for selfie-only case {case.case_id}: consent absent at processing check.",
-                commit=True,
+                action="BIOMETRIC_SCREENING_ABORTED_CONSENT_CHANGED",
+                user_id=actor_id,
+                user_name=actor_name,
+                user_role=actor_role,
+                resource=case_id,
+                status="FAILURE",
+                ip_address=client_ip,
+                details=(
+                    f"Aborted screening prior to worker start for case {case_id}: {pre_reason} "
+                    f"(snapshot={consent_snapshot.biometric_consent_status} v{consent_snapshot.biometric_consent_version}, "
+                    f"current={curr_st} v{curr_ver}). Zero biometric results persisted."
+                ),
+                commit=False,
             )
+            await db.commit()
+            consent_conflict_committed = True
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Biometric consent has not been granted for this screening case. Biometric selfie processing is denied.",
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Biometric consent was withdrawn or modified before screening execution. No biometric results were processed or persisted.",
+            )
+
+        doc_payloads: List[Dict[str, Any]] = []
+        preserved_held_selfies: Set[str] = set()
+        for doc_meta in doc_snapshots:
+            is_selfie_doc = str(doc_meta["doc_type"] or "").strip().upper() == "LIVE_SELFIE"
+            is_held_doc = bool(case_legal_hold or doc_meta["legal_hold"])
+            if not doc_meta["storage_path"] or not os.path.exists(doc_meta["storage_path"]):
+                raise FileNotFoundError(f"Evidence file missing on disk for document {doc_meta['document_id']}")
+            if is_selfie_doc and not consent_granted:
+                # Fail closed: never decrypt LIVE_SELFIE bytes when consent is not GRANTED; track held selfies.
+                if is_held_doc:
+                    preserved_held_selfies.add(doc_meta["document_id"])
+                file_bytes = b""
+            else:
+                file_bytes = storage_service.read_decrypted_bytes(doc_meta["storage_path"])
+            doc_payloads.append(
+                {
+                    "document_id": doc_meta["document_id"],
+                    "doc_type": doc_meta["doc_type"],
+                    "mime_type": doc_meta["mime_type"],
+                    "file_bytes": file_bytes,
+                }
             )
 
         if not consent_granted and has_selfie_docs:
             await audit_service.log_event(
                 db,
                 action="BIOMETRIC_PROCESSING_BLOCKED",
-                user_id=current_user.id,
-                user_name=current_user.name,
-                user_role=current_user.role,
-                resource=case.case_id,
+                user_id=actor_id,
+                user_name=actor_name,
+                user_role=actor_role,
+                resource=case_id,
                 status="DENIED",
-                ip_address=get_client_ip(request),
-                details=f"Blocked selfie biometric and synthetic analysis for case {case.case_id}: biometric consent not granted.",
+                ip_address=client_ip,
+                details=f"Blocked selfie biometric and synthetic analysis for case {case_id}: biometric consent not granted.",
                 commit=True,
             )
+
+        # Ensure zero open DB read locks/snapshots while CPU pipeline executes in worker thread.
+        await db.rollback()
 
         pipeline_out = await asyncio.to_thread(
             _run_document_pipeline,
@@ -644,10 +740,87 @@ async def process_screening_case(
             consent_granted,
         )
 
-        # Idempotent replacement of prior per-document & case analysis records
-        doc_map = {d.document_id: d for d in active_docs}
+        # Stage 2C: Post-pipeline locked / atomic validation against the immutable snapshot.
+        post_check = await consent_service.lock_and_validate_screening_consent(
+            db,
+            case_id=case_id,
+            snapshot=consent_snapshot,
+        )
+        if not post_check.valid or post_check.locked_case is None:
+            bio_deleted, bio_failed, cleanup_errors = _cleanup_aborted_derived_files(
+                pipeline_out["per_doc_results"],
+                post_check.protected_persisted_paths,
+            )
+            await db.execute(
+                update(ScreeningCase)
+                .where(ScreeningCase.case_id == case_id)
+                .values(status="FAILED", updated_at=datetime.now(timezone.utc))
+            )
+            await audit_service.log_event(
+                db,
+                action="BIOMETRIC_SCREENING_ABORTED_CONSENT_CHANGED",
+                user_id=actor_id,
+                user_name=actor_name,
+                user_role=actor_role,
+                resource=case_id,
+                status="FAILURE",
+                ip_address=client_ip,
+                details=(
+                    f"Discarded stale screening outputs for case {case_id}: {post_check.reason_code} "
+                    f"(snapshot={consent_snapshot.biometric_consent_status} v{consent_snapshot.biometric_consent_version}, "
+                    f"current={post_check.current_status} v{post_check.current_version}); "
+                    f"bio_derived_deleted={bio_deleted}, bio_derived_failed={bio_failed}"
+                    + (f", errors={'; '.join(cleanup_errors)}" if cleanup_errors else "")
+                ),
+                commit=False,
+            )
+            await db.commit()
+            consent_conflict_committed = True
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "Biometric screening could not complete because biometric consent was withdrawn or modified "
+                    "while processing was in progress. Stale biometric outputs and newly generated biometric derived artifacts were discarded."
+                ),
+            )
+
+        locked_case = post_check.locked_case
+        locked_docs = post_check.locked_docs
+        locked_analysis = post_check.locked_analysis
+
+        # Idempotent replacement of prior per-document & case analysis records while holding lock.
+        doc_map = {d.document_id: d for d in locked_docs if not d.is_deleted}
         for res_item in pipeline_out["per_doc_results"]:
-            doc = doc_map[res_item["document_id"]]
+            doc = doc_map.get(res_item["document_id"])
+            if doc is None:
+                # Document was concurrently removed during processing; clean any unreferenced temp heatmap.
+                temp_path = (res_item.get("forensic_out") or {}).get("ela_heatmap_path")
+                if temp_path and str(temp_path) not in post_check.protected_persisted_paths:
+                    storage_service.verify_and_secure_delete(str(temp_path))
+                continue
+
+            if doc.document_id in preserved_held_selfies or (
+                str(doc.doc_type or "").strip().upper() == "LIVE_SELFIE"
+                and not consent_granted
+                and bool(locked_case.legal_hold or doc.legal_hold)
+            ):
+                # Strictly preserve held LIVE_SELFIE paths, files, OCRResult, and DocumentForensic telemetry.
+                existing_ledger = await db.execute(
+                    select(BlockchainRecord).where(
+                        BlockchainRecord.document_id == doc.document_id,
+                        BlockchainRecord.document_hash == doc.sha256_hash,
+                    )
+                )
+                if not existing_ledger.scalars().first():
+                    await ledger_service.record_document_hash(
+                        db=db,
+                        document_id=doc.document_id,
+                        document_hash=doc.sha256_hash,
+                        case_reference=locked_case.case_id,
+                        commit=False,
+                    )
+                continue
+
             ocr_out = res_item["ocr_out"]
             forensic_out = res_item["forensic_out"]
             quality_meta = res_item["quality_meta"]
@@ -745,70 +918,182 @@ async def process_screening_case(
                     db=db,
                     document_id=doc.document_id,
                     document_hash=doc.sha256_hash,
-                    case_reference=case.case_id,
+                    case_reference=locked_case.case_id,
                     commit=False,
                 )
 
-        if case.analysis:
-            await db.delete(case.analysis)
+        if locked_analysis:
+            await db.delete(locked_analysis)
             await db.flush()
 
+        face_out = pipeline_out["face_out"]
+        synthetic_out = pipeline_out["synthetic_out"]
         risk_out = pipeline_out["risk_out"]
+        if consent_withdrawn_status:
+            w_iso = (
+                locked_case.biometric_consent_withdrawn_at.isoformat()
+                if locked_case.biometric_consent_withdrawn_at
+                else withdrawn_at_iso
+            )
+            face_out = {
+                "face_detected_document": False,
+                "document_face_count": 0,
+                "document_face_boxes": [],
+                "face_detected_secondary": False,
+                "similarity_score": None,
+                "match_status": "CONSENT_WITHDRAWN",
+                "analysis_state": "CONSENT_WITHDRAWN",
+                "confidence": None,
+                "calibrated": False,
+                "calibrated_probability": False,
+                "biometric_identity_verified": False,
+                "biometric_consent_granted": False,
+                "biometric_processing_blocked": True,
+                "biometric_data_erased": len(preserved_held_selfies) == 0 and not bool(locked_case.legal_hold),
+                "method": "CONSENT_WITHDRAWN_SCRUBBED",
+                "verification_scope": "BIOMETRIC_DATA_WITHDRAWN_AND_SCRUBBED",
+                "selfie_uploaded": False,
+                "selfie_required": bool(require_selfie),
+                "screening_mode": "CONSENT_WITHDRAWN",
+                "withdrawn_at": w_iso,
+                "details": "Biometric consent withdrawn; facial telemetry excluded from screening.",
+            }
+            synthetic_out = {
+                "synthetic_risk": "UNCONFIGURED",
+                "analysis_state": "CONSENT_WITHDRAWN",
+                "status": "CONSENT_WITHDRAWN",
+                "applicable": False,
+                "selfie_uploaded": False,
+                "selfie_required": bool(require_selfie),
+                "biometric_consent_granted": False,
+                "biometric_processing_blocked": True,
+                "confidence": None,
+                "calibrated": False,
+                "calibrated_probability": False,
+                "method": "NONE",
+                "onnx_inference_executed": False,
+                "onnx_model_status": "NOT_EXECUTED_CONSENT_WITHDRAWN",
+                "high_freq_ratio": None,
+                "azimuthal_variance": None,
+                "withdrawn_at": w_iso,
+                "explanation": "Biometric consent withdrawn; synthetic portrait telemetry excluded.",
+                "status_text": "Spectral Analysis CONSENT_WITHDRAWN",
+                "model_info": "Portrait synthetic telemetry excluded due to biometric consent withdrawal.",
+            }
+            non_selfie_forensics = [
+                {
+                    **item["forensic_out"],
+                    "document_id": item["document_id"],
+                    "doc_type": item["doc_type"],
+                    "quality_meta": item["quality_meta"],
+                }
+                for item in pipeline_out["per_doc_results"]
+                if item["document_id"] not in preserved_held_selfies and str(item["doc_type"] or "").upper() != "LIVE_SELFIE"
+            ]
+            non_selfie_ocrs = [
+                item["ocr_out"]
+                for item in pipeline_out["per_doc_results"]
+                if item["document_id"] not in preserved_held_selfies and str(item["doc_type"] or "").upper() != "LIVE_SELFIE"
+            ]
+            risk_out = risk_engine.calculate_trust_score(
+                forensics_results=non_selfie_forensics,
+                ocr_results=non_selfie_ocrs,
+                face_analysis=face_out,
+                qr_mrz_analysis=pipeline_out["qr_mrz_combined"],
+                cross_doc_analysis=pipeline_out["cross_out"],
+                synthetic_analysis=synthetic_out,
+                workflow_config={"require_selfie": require_selfie},
+            )
+
         db.add(
             CaseAnalysis(
-                case_id=case.case_id,
-                face_analysis=pipeline_out["face_out"],
+                case_id=locked_case.case_id,
+                face_analysis=face_out,
                 qr_mrz_analysis=pipeline_out["qr_mrz_combined"],
                 cross_document_analysis=pipeline_out["cross_out"],
-                synthetic_media_analysis=pipeline_out["synthetic_out"],
+                synthetic_media_analysis=synthetic_out,
                 risk_breakdown=risk_out,
                 trust_score=risk_out["final_trust_score"],
                 final_risk_level=risk_out["risk_level"],
             )
         )
 
-        case.status = "COMPLETED"
-        case.trust_score = risk_out["final_trust_score"]
-        case.final_risk_level = risk_out["risk_level"]
+        locked_case.status = "COMPLETED"
+        locked_case.trust_score = risk_out["final_trust_score"]
+        locked_case.final_risk_level = risk_out["risk_level"]
         await db.commit()
 
         await audit_service.log_event(
             db,
             action="RUN_ANALYSIS",
-            user_id=current_user.id,
-            user_name=current_user.name,
-            user_role=current_user.role,
-            resource=case.case_id,
+            user_id=actor_id,
+            user_name=actor_name,
+            user_role=actor_role,
+            resource=locked_case.case_id,
             status="SUCCESS",
-            ip_address=get_client_ip(request),
-            details=f"Completed screening pipeline for case {case_id}: Score {case.trust_score}/100, Level: {case.final_risk_level}",
+            ip_address=client_ip,
+            details=f"Completed screening pipeline for case {case_id}: Score {locked_case.trust_score}/100, Level: {locked_case.final_risk_level}",
             commit=True,
         )
 
     except HTTPException:
-        case.status = "FAILED"
-        await db.commit()
+        if not consent_conflict_committed:
+            await db.rollback()
+            if pipeline_out is not None:
+                docs_now = list(
+                    (
+                        await db.execute(
+                            select(Document)
+                            .options(selectinload(Document.forensic_result))
+                            .where(Document.case_id == case_id)
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                _cleanup_aborted_derived_files(pipeline_out["per_doc_results"], _collect_protected_persisted_paths(docs_now))
+            await db.execute(
+                update(ScreeningCase)
+                .where(ScreeningCase.case_id == case_id)
+                .values(status="FAILED", updated_at=datetime.now(timezone.utc))
+            )
+            await db.commit()
         raise
     except Exception as exc:
         logger.exception("Screening pipeline failed for case %s", case_id)
         await db.rollback()
-        failed_res = await db.execute(select(ScreeningCase).where(ScreeningCase.case_id == case_id))
-        failed_case = failed_res.scalars().first()
-        if failed_case:
-            failed_case.status = "FAILED"
-            await db.commit()
+        if pipeline_out is not None:
+            docs_now = list(
+                (
+                    await db.execute(
+                        select(Document)
+                        .options(selectinload(Document.forensic_result))
+                        .where(Document.case_id == case_id)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            _cleanup_aborted_derived_files(pipeline_out["per_doc_results"], _collect_protected_persisted_paths(docs_now))
+            await db.rollback()
+        await db.execute(
+            update(ScreeningCase)
+            .where(ScreeningCase.case_id == case_id)
+            .values(status="FAILED", updated_at=datetime.now(timezone.utc))
+        )
         await audit_service.log_event(
             db,
             action="RUN_ANALYSIS",
-            user_id=current_user.id,
-            user_name=current_user.name,
-            user_role=current_user.role,
+            user_id=actor_id,
+            user_name=actor_name,
+            user_role=actor_role,
             resource=case_id,
             status="FAILURE",
-            ip_address=get_client_ip(request),
+            ip_address=client_ip,
             details=f"Pipeline failed ({type(exc).__name__})",
-            commit=True,
+            commit=False,
         )
+        await db.commit()
         raise HTTPException(
             status_code=422,
             detail="Document screening failed during forensic processing. Verify uploaded document formats.",

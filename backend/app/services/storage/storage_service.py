@@ -1,9 +1,10 @@
 import os
 import tempfile
 import uuid
-from typing import Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 from app.core.config import settings
 from app.core.crypto import crypto_service
+from app.services.security.pii_redactor import sanitize_exception_message
 
 
 class StorageService:
@@ -133,6 +134,75 @@ class StorageService:
             return cls.secure_delete_file(filepath)
         except Exception:
             return False
+
+    @classmethod
+    def verify_and_secure_delete(cls, filepath: Optional[str], passes: Optional[int] = None) -> Dict[str, Any]:
+        """
+        Perform best-effort overwrite/unlink inside managed storage and explicitly verify absence.
+
+        Distinguishes empty paths, already-missing files, verified unlinks, and I/O or boundary
+        failures without swallowing exceptions. Note: OS-level file overwrite/unlink does NOT
+        guarantee physical sector erasure on SSDs, COW filesystems, or backups; cryptographic
+        erasure relies on key rotation/destruction.
+        """
+        if not filepath or not str(filepath).strip():
+            return {
+                "status": "SKIPPED_EMPTY",
+                "verified_absent": True,
+                "deleted": False,
+                "error": None,
+            }
+
+        try:
+            safe_path = cls._ensure_safe_path(filepath)
+        except Exception as exc:
+            return {
+                "status": "FAILED",
+                "verified_absent": False,
+                "deleted": False,
+                "error": sanitize_exception_message(exc),
+            }
+
+        if not os.path.exists(safe_path):
+            return {
+                "status": "ALREADY_MISSING",
+                "verified_absent": True,
+                "deleted": False,
+                "error": None,
+            }
+
+        if not os.path.isfile(safe_path):
+            return {
+                "status": "FAILED",
+                "verified_absent": False,
+                "deleted": False,
+                "error": "Target path is not a regular file.",
+            }
+
+        try:
+            cls.secure_delete_file(safe_path, passes=passes)
+        except Exception as exc:
+            return {
+                "status": "FAILED",
+                "verified_absent": False,
+                "deleted": False,
+                "error": sanitize_exception_message(exc),
+            }
+
+        if os.path.exists(safe_path):
+            return {
+                "status": "FAILED",
+                "verified_absent": False,
+                "deleted": False,
+                "error": "Target file still exists on disk after unlink verification.",
+            }
+
+        return {
+            "status": "DELETED_VERIFIED",
+            "verified_absent": True,
+            "deleted": True,
+            "error": None,
+        }
 
 
 storage_service = StorageService()

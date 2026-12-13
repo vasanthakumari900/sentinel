@@ -1,5 +1,13 @@
 from app.database.base import Base
 from app.models.user import User, UserRole
+from app.models.consent import (
+    BiometricConsentAction,
+    BiometricConsentEvent,
+    BiometricConsentRetentionAction,
+    BiometricConsentStatus,
+    BiometricErasureStatus,
+    ImmutableConsentEventError,
+)
 from app.models.case import ScreeningCase
 from app.models.document import Document
 from app.models.analysis import OCRResult, DocumentForensic, CaseAnalysis
@@ -15,6 +23,12 @@ __all__ = [
     "User",
     "UserRole",
     "ScreeningCase",
+    "BiometricConsentStatus",
+    "BiometricErasureStatus",
+    "BiometricConsentAction",
+    "BiometricConsentRetentionAction",
+    "BiometricConsentEvent",
+    "ImmutableConsentEventError",
     "Document",
     "OCRResult",
     "DocumentForensic",

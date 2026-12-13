@@ -12,6 +12,7 @@ from app.models.case import ScreeningCase
 from app.models.user import User, UserRole
 from app.schemas.case import CaseCreate, CaseResponse
 from app.services.security.audit_service import audit_service
+from app.services.security.consent_service import consent_service
 from app.services.storage.storage_service import storage_service
 
 router = APIRouter(prefix="/cases", tags=["Screening Cases"])
@@ -38,6 +39,13 @@ async def create_case(
         biometric_consent_at=datetime.now(timezone.utc) if case_in.biometric_consent_granted else None,
     )
     db.add(case)
+    await db.flush()
+    await consent_service.record_initial_grant_if_applicable(
+        db,
+        case=case,
+        actor_user=current_user,
+        ip_address=get_client_ip(request),
+    )
     await db.commit()
     await db.refresh(case)
 

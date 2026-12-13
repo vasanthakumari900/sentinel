@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import os
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import desc, select
@@ -11,10 +12,17 @@ from app.core.crypto import crypto_service
 from app.database.session import get_db
 from app.models.blockchain import BlockchainRecord
 from app.models.case import ScreeningCase
+from app.models.consent import BiometricConsentEvent
 from app.models.report import ReportArtifact
 from app.models.user import User
+from app.schemas.consent import (
+    build_withdrawn_face_tombstone,
+    build_withdrawn_synth_tombstone,
+    sanitize_risk_breakdown_for_withdrawn_read,
+)
 from app.services.reports.pdf_generator import pdf_generator
 from app.services.security.audit_service import audit_service
+from app.services.security.consent_service import consent_service
 from app.services.security.retention_service import retention_service
 from app.services.storage.storage_service import storage_service
 
@@ -38,8 +46,17 @@ async def download_case_report(
     if not case.analysis:
         raise HTTPException(status_code=400, detail="Cannot generate report for an unprocessed case.")
 
-    active_docs = [d for d in case.documents if not d.is_deleted]
-    if case.documents and not active_docs:
+    consent_withdrawn = (
+        consent_service.is_consent_withdrawn(case)
+        or consent_service.has_inconsistent_consent_state(case)
+    )
+    all_active_docs = [d for d in case.documents if not d.is_deleted]
+    reportable_docs = [
+        d
+        for d in all_active_docs
+        if not (consent_withdrawn and str(d.doc_type or "").strip().upper() == "LIVE_SELFIE")
+    ]
+    if case.documents and not all_active_docs:
         await audit_service.log_event(
             db,
             action="ACCESS_DELETED_EVIDENCE_BLOCKED",
@@ -49,10 +66,27 @@ async def download_case_report(
             resource=case.case_id,
             status="DENIED",
             ip_address=get_client_ip(request),
-            details=f"Blocked report generation for case {case.case_id} whose evidence has expired.",
+            details=f"Blocked report generation for case {case.case_id} whose evidence has expired or been deleted.",
             commit=True,
         )
         raise HTTPException(status_code=410, detail="Case evidence has expired and been permanently deleted.")
+    if case.documents and all_active_docs and not reportable_docs and consent_withdrawn:
+        await audit_service.log_event(
+            db,
+            action="ACCESS_WITHDRAWN_BIOMETRIC_BLOCKED",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            user_role=current_user.role,
+            resource=case.case_id,
+            status="DENIED",
+            ip_address=get_client_ip(request),
+            details=f"Blocked new report generation for selfie-only withdrawn case {case.case_id}.",
+            commit=True,
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="Cannot generate biometric dossier after consent withdrawal when no non-biometric evidence remains.",
+        )
 
     b_res = await db.execute(select(BlockchainRecord).where(BlockchainRecord.case_reference == case_id))
     blockchain_records = [
@@ -72,17 +106,36 @@ async def download_case_report(
             "file_size": d.file_size,
             "sha256_hash": d.sha256_hash,
         }
-        for d in active_docs
+        for d in reportable_docs
     ]
 
+    face_payload = case.analysis.face_analysis or {}
+    synth_payload = case.analysis.synthetic_media_analysis or {}
+    risk_breakdown_payload = case.analysis.risk_breakdown or {}
+    report_trust_score = case.trust_score
+    report_risk_level = case.final_risk_level
+    if consent_withdrawn:
+        # Defense-in-depth: never render residual biometric values when consent is WITHDRAWN or inconsistent
+        selfie_req = bool(
+            (face_payload if isinstance(face_payload, dict) else {}).get("selfie_required")
+            or (synth_payload if isinstance(synth_payload, dict) else {}).get("selfie_required")
+        )
+        face_payload = build_withdrawn_face_tombstone(selfie_required=selfie_req)
+        synth_payload = build_withdrawn_synth_tombstone(selfie_required=selfie_req)
+        risk_breakdown_payload = sanitize_risk_breakdown_for_withdrawn_read(risk_breakdown_payload)
+        if "final_trust_score" in risk_breakdown_payload and risk_breakdown_payload.get("final_trust_score") is None:
+            report_trust_score = None
+        if risk_breakdown_payload.get("risk_level"):
+            report_risk_level = risk_breakdown_payload["risk_level"]
+
     analysis_dict = {
-        "trust_score": case.trust_score,
-        "final_risk_level": case.final_risk_level,
-        "face_analysis": case.analysis.face_analysis or {},
+        "trust_score": report_trust_score,
+        "final_risk_level": report_risk_level,
+        "face_analysis": face_payload,
         "qr_mrz_analysis": case.analysis.qr_mrz_analysis or {},
         "cross_document_analysis": case.analysis.cross_document_analysis or {},
-        "synthetic_media_analysis": case.analysis.synthetic_media_analysis or {},
-        "risk_breakdown": case.analysis.risk_breakdown or {},
+        "synthetic_media_analysis": synth_payload,
+        "risk_breakdown": risk_breakdown_payload,
     }
 
     report_id = str(uuid.uuid4())
@@ -99,6 +152,15 @@ async def download_case_report(
     pdf_bytes = storage_service.read_decrypted_bytes(pdf_path)
 
     expires_at = await retention_service.compute_report_expiry(db)
+    created_at_ts = datetime.now(timezone.utc)
+    if case.biometric_consent_withdrawn_at is not None:
+        w_ts = (
+            case.biometric_consent_withdrawn_at
+            if case.biometric_consent_withdrawn_at.tzinfo
+            else case.biometric_consent_withdrawn_at.replace(tzinfo=timezone.utc)
+        )
+        created_at_ts = max(created_at_ts, w_ts + timedelta(microseconds=1000))
+
     artifact = ReportArtifact(
         id=report_id,
         case_id=case.case_id,
@@ -108,6 +170,7 @@ async def download_case_report(
         file_size=len(pdf_bytes),
         encryption_key_id=crypto_service.active_key_id(),
         created_by=current_user.id,
+        created_at=created_at_ts,
         expires_at=expires_at,
     )
     db.add(artifact)
@@ -157,6 +220,10 @@ async def list_case_report_artifacts(
             .order_by(desc(ReportArtifact.created_at))
         )
     ).scalars().all()
+    consent_events = (
+        await db.execute(select(BiometricConsentEvent).where(BiometricConsentEvent.case_id == case_id))
+    ).scalars().all()
+    case_docs = list(case.documents or [])
     return [
         {
             "id": r.id,
@@ -169,6 +236,10 @@ async def list_case_report_artifacts(
             "expires_at": r.expires_at,
             "is_deleted": r.is_deleted,
             "deleted_at": r.deleted_at,
+            "deletion_reason": r.deletion_reason,
+            "biometric_restricted": consent_service.is_report_biometric_restricted(
+                case, r, case_docs, list(consent_events)
+            ),
         }
         for r in rows
     ]
@@ -191,20 +262,18 @@ async def download_report_artifact(
 
     await verify_case_access(case, current_user, db, request=request, require_write=False)
 
-    if artifact.is_deleted:
-        await audit_service.log_event(
-            db,
-            action="ACCESS_DELETED_REPORT_BLOCKED",
-            user_id=current_user.id,
-            user_name=current_user.name,
-            user_role=current_user.role,
-            resource=artifact.id,
-            status="DENIED",
-            ip_address=get_client_ip(request),
-            details=f"Blocked download attempt on securely deleted report artifact {artifact.id}",
-            commit=True,
-        )
-        raise HTTPException(status_code=410, detail="Report artifact has expired and been permanently deleted.")
+    consent_events = (
+        await db.execute(select(BiometricConsentEvent).where(BiometricConsentEvent.case_id == case.case_id))
+    ).scalars().all()
+    await consent_service.assert_report_download_allowed(
+        db,
+        case,
+        artifact,
+        list(case.documents or []),
+        list(consent_events),
+        current_user,
+        ip_address=get_client_ip(request),
+    )
 
     if not artifact.file_path or not os.path.exists(artifact.file_path):
         raise HTTPException(status_code=404, detail="Report file not found on disk.")

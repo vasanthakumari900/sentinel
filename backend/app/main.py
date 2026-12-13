@@ -10,6 +10,7 @@ from app.api.v1.audit import router as audit_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.blockchain import router as blockchain_router
 from app.api.v1.cases import router as cases_router
+from app.api.v1.consent import router as consent_router
 from app.api.v1.documents import router as documents_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.retention import router as retention_router
@@ -114,6 +115,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 # Include Routers
 app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(cases_router, prefix=settings.API_V1_STR)
+app.include_router(consent_router, prefix=settings.API_V1_STR)
 app.include_router(documents_router, prefix=settings.API_V1_STR)
 app.include_router(screening_router, prefix=settings.API_V1_STR)
 app.include_router(blockchain_router, prefix=settings.API_V1_STR)

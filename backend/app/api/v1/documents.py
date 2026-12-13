@@ -12,6 +12,7 @@ from app.models.document import Document
 from app.models.user import User, UserRole
 from app.schemas.case import DocumentResponse
 from app.services.security.audit_service import audit_service
+from app.services.security.consent_service import consent_service
 from app.services.security.file_validator import validate_uploaded_file
 from app.services.security.retention_service import retention_service
 from app.services.storage.storage_service import storage_service
@@ -55,22 +56,9 @@ async def upload_document(
     if normalized_type not in _ALLOWED_DOC_TYPES:
         normalized_type = "OTHER"
 
-    if normalized_type == "LIVE_SELFIE" and not bool(case.biometric_consent_granted):
-        await audit_service.log_event(
-            db,
-            action="BIOMETRIC_UPLOAD_DENIED",
-            user_id=current_user.id,
-            user_name=current_user.name,
-            user_role=current_user.role,
-            resource=case.case_id,
-            status="DENIED",
-            ip_address=get_client_ip(request),
-            details=f"Rejected LIVE_SELFIE upload for case {case.case_id}: explicit biometric consent not granted.",
-            commit=True,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Biometric consent has not been granted for this screening case. Grant biometric consent before uploading a live selfie.",
+    if normalized_type == "LIVE_SELFIE":
+        await consent_service.assert_biometric_upload_allowed(
+            db, case, current_user, ip_address=get_client_ip(request)
         )
 
     content, mime_type, sha256_hash, file_size, safe_filename = await validate_uploaded_file(file)
@@ -139,20 +127,9 @@ async def get_document_file(
 
     await verify_case_access(case, current_user, db, request=request, require_write=False)
 
-    if doc.is_deleted:
-        await audit_service.log_event(
-            db,
-            action="ACCESS_DELETED_EVIDENCE_BLOCKED",
-            user_id=current_user.id,
-            user_name=current_user.name,
-            user_role=current_user.role,
-            resource=doc.document_id,
-            status="DENIED",
-            ip_address=get_client_ip(request),
-            details=f"Blocked download attempt on securely deleted document {doc.document_id}",
-            commit=True,
-        )
-        raise HTTPException(status_code=410, detail="Document evidence has been permanently deleted per retention policy.")
+    await consent_service.assert_document_download_allowed(
+        db, case, doc, current_user, ip_address=get_client_ip(request)
+    )
 
     target_path = doc.derived_path if (derived and doc.derived_path) else doc.storage_path
     if not target_path or not os.path.exists(target_path):
