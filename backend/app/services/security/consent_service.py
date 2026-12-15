@@ -11,6 +11,7 @@ from app.api.deps import get_client_ip, verify_case_access
 from app.core.config import settings
 from app.core.logging_utils import PIIRedactionFilter
 from app.models.analysis import CaseAnalysis, DocumentForensic, OCRResult
+from app.models.analysis_run import CaseAnalysisRun
 from app.models.blockchain import BlockchainRecord
 from app.models.case import ScreeningCase
 from app.models.consent import (
@@ -34,6 +35,18 @@ from app.schemas.consent import (
     validate_and_sanitize_consent_reason,
 )
 from app.services.ai.risk_engine import risk_engine
+from app.services.security.analysis_history_service import (
+    apply_effective_risk,
+    build_evidence_fingerprint,
+    case_has_prior_assessment,
+    evaluate_downgrade_block,
+    latest_approved_manual_override,
+    latest_run,
+    next_run_number,
+    scrub_case_analysis_runs,
+    strongest_assessment,
+    strongest_prior_assessment,
+)
 from app.services.security.audit_service import audit_service
 from app.services.security.pii_redactor import sanitize_audit_text
 from app.services.storage.storage_service import storage_service
@@ -407,6 +420,9 @@ class ConsentService:
         *,
         case_id: str,
         snapshot: BiometricConsentSnapshot,
+        expected_analysis_run_count: Optional[int] = None,
+        rollback_before_lock: bool = True,
+        sqlite_writer_lock_acquired: bool = False,
     ) -> PostPipelineConsentCheckResult:
         """
         Re-read and lock case consent state after worker-thread processing completes.
@@ -426,8 +442,10 @@ class ConsentService:
                 detail="Database dialect could not be established safely; consent validation refused.",
             )
 
-        # Always start a clean post-pipeline transaction so concurrent commits are visible.
-        await db.rollback()
+        # Always start a clean post-pipeline transaction unless the caller acquired
+        # the SQLite audit-head writer reservation first.
+        if rollback_before_lock:
+            await db.rollback()
 
         if dialect_name == "sqlite":
             expected_status = (
@@ -436,16 +454,19 @@ class ConsentService:
                 else snapshot.raw_consent_status
             )
             expected_granted = True if snapshot.biometric_processing_allowed else snapshot.raw_consent_granted
-            cas_res = await db.execute(
-                update(ScreeningCase)
-                .where(
-                    ScreeningCase.case_id == case_id,
-                    ScreeningCase.biometric_consent_status == expected_status,
-                    ScreeningCase.biometric_consent_granted.is_(expected_granted),
-                    ScreeningCase.biometric_consent_version == snapshot.biometric_consent_version,
-                )
-                .values(updated_at=datetime.now(timezone.utc))
+            if sqlite_writer_lock_acquired and expected_analysis_run_count is None:
+                raise ValueError("SQLite screening finalization requires an expected analysis run count.")
+            cas_stmt = update(ScreeningCase).where(
+                ScreeningCase.case_id == case_id,
+                ScreeningCase.biometric_consent_status == expected_status,
+                ScreeningCase.biometric_consent_granted.is_(expected_granted),
+                ScreeningCase.biometric_consent_version == snapshot.biometric_consent_version,
             )
+            if expected_analysis_run_count is not None:
+                cas_stmt = cas_stmt.where(
+                    ScreeningCase.analysis_run_count == expected_analysis_run_count
+                )
+            cas_res = await db.execute(cas_stmt.values(updated_at=datetime.now(timezone.utc)))
             cas_matched = (cas_res.rowcount or 0) == 1
             locked_case = (
                 await db.execute(
@@ -474,7 +495,7 @@ class ConsentService:
         locked_docs = list(
             (
                 await db.execute(
-                    select(Document)
+                    (select(Document).with_for_update() if dialect_name == "postgresql" else select(Document))
                     .options(selectinload(Document.ocr_result), selectinload(Document.forensic_result))
                     .where(Document.case_id == case_id)
                     .execution_options(populate_existing=True)
@@ -505,9 +526,18 @@ class ConsentService:
         curr_ver = int(getattr(locked_case, "biometric_consent_version", 0) or 0)
 
         is_valid, reason_code = cls.validate_snapshot_against_case(snapshot, locked_case)
+        run_count_matches = (
+            expected_analysis_run_count is None
+            or int(locked_case.analysis_run_count or 0) == expected_analysis_run_count
+        )
+        if not run_count_matches and reason_code in ("OK", "OK_NON_BIOMETRIC"):
+            is_valid = False
+            reason_code = "SCREENING_STALE"
         if not cas_matched:
             is_valid = False
-            if reason_code in ("OK", "OK_NON_BIOMETRIC"):
+            if not run_count_matches and reason_code in ("OK", "OK_NON_BIOMETRIC"):
+                reason_code = "SCREENING_STALE"
+            elif reason_code in ("OK", "OK_NON_BIOMETRIC"):
                 reason_code = "CONSENT_CONCURRENCY_CONFLICT"
 
         if not is_valid:
@@ -1056,6 +1086,10 @@ class ConsentService:
         withdrawn_at: datetime,
         *,
         any_biometric_hold: bool = False,
+        actor_id: Optional[str] = None,
+        actor_name: Optional[str] = None,
+        actor_role: Optional[str] = None,
+        ip_address: Optional[str] = None,
     ) -> Tuple[bool, bool, bool]:
         """
         Immediately scrub active CaseAnalysis biometric fields and recompute trust score
@@ -1235,16 +1269,105 @@ class ConsentService:
             persisted_score = risk_out["final_trust_score"]
             persisted_risk = risk_out["risk_level"]
 
+        previous_run = await latest_run(db, case.case_id)
+        approved_override = await latest_approved_manual_override(db, case.case_id)
+        previous_risk_level, previous_score = await strongest_prior_assessment(
+            db,
+            case.case_id,
+            after=approved_override.decided_at if approved_override else None,
+        )
+        has_prior_assessment = case_has_prior_assessment(
+            risk_level=case.final_risk_level,
+            trust_score=case.trust_score,
+            case_status=case.status,
+            has_analysis_history=True,
+        )
+        if has_prior_assessment:
+            previous_risk_level, previous_score = strongest_assessment(
+                [
+                    (previous_risk_level, previous_score),
+                    (case.final_risk_level, case.trust_score),
+                ]
+            )
+        evidence_fingerprint, evidence_manifest, run_doc_ids, evidence_count = build_evidence_fingerprint(
+            surviving_docs,
+            # Legacy face-comparison inputs were not recorded separately, so do not
+            # make any surviving document identity linkable from this withdrawal run.
+            biometric_document_ids=[doc.document_id for doc in surviving_docs],
+        )
+        downgrade_blocked, blocked_reason, _ = evaluate_downgrade_block(
+            previous_risk_level=previous_risk_level,
+            previous_evidence_manifest=previous_run.evidence_manifest_json if previous_run else None,
+            new_risk_level=persisted_risk,
+            new_evidence_manifest=evidence_manifest,
+        )
+        effective_risk_level = previous_risk_level if downgrade_blocked else persisted_risk
+        effective_trust_score = previous_score if downgrade_blocked else persisted_score
+        effective_breakdown = apply_effective_risk(
+            risk_out,
+            candidate_risk_level=persisted_risk,
+            candidate_trust_score=persisted_score,
+            effective_risk_level=effective_risk_level,
+            effective_trust_score=effective_trust_score,
+        )
+
         analysis.face_analysis = face_tombstone
         analysis.synthetic_media_analysis = synth_tombstone
         analysis.qr_mrz_analysis = qr_mrz_clean
         analysis.cross_document_analysis = cross_clean
-        analysis.risk_breakdown = risk_out
-        analysis.trust_score = persisted_score
-        analysis.final_risk_level = persisted_risk
+        analysis.risk_breakdown = effective_breakdown
+        analysis.trust_score = effective_trust_score
+        analysis.final_risk_level = effective_risk_level
 
-        case.trust_score = persisted_score
-        case.final_risk_level = persisted_risk
+        case.trust_score = effective_trust_score
+        case.final_risk_level = effective_risk_level
+        case.analysis_run_count = await next_run_number(db, case.case_id)
+        case.risk_downgrade_blocked = downgrade_blocked
+
+        db.add(
+            CaseAnalysisRun(
+                case_id=case.case_id,
+                run_number=case.analysis_run_count,
+                trigger="CONSENT_WITHDRAWAL",
+                created_by=case.biometric_consent_withdrawn_by,
+                evidence_fingerprint=evidence_fingerprint,
+                evidence_fingerprint_version=1,
+                evidence_manifest_json=evidence_manifest,
+                biometric_manifest_minimized=True,
+                evidence_count=evidence_count,
+                document_ids_json=run_doc_ids,
+                consent_version=int(case.biometric_consent_version or 0),
+                risk_level=persisted_risk,
+                trust_score=persisted_score,
+                effective_risk_level=effective_risk_level,
+                effective_trust_score=effective_trust_score,
+                assurance_level=risk_out.get("authenticity_assurance_level"),
+                sufficiency_state=risk_out.get("evidence_sufficiency_state"),
+                summary=str(risk_out.get("summary") or "")[:500] or None,
+                supersedes_run_id=previous_run.id if previous_run else None,
+                downgrade_blocked=downgrade_blocked,
+                blocked_reason=blocked_reason,
+                contains_biometric_reference=False,
+                biometric_scrub_state="BIOMETRIC_SCRUBBED",
+            )
+        )
+        if downgrade_blocked:
+            await audit_service.log_event(
+                db,
+                action="RISK_DOWNGRADE_BLOCKED",
+                user_id=actor_id,
+                user_name=actor_name,
+                user_role=actor_role,
+                resource=case.case_id,
+                status="BLOCKED",
+                ip_address=ip_address,
+                details=(
+                    f"Consent-withdrawal recalculation run {case.analysis_run_count} did not lower case risk. "
+                    f"{blocked_reason} Retained level: {effective_risk_level}, "
+                    f"retained score: {effective_trust_score}."
+                ),
+                commit=False,
+            )
         return had_metrics, True, True
 
     @classmethod
@@ -1470,7 +1593,13 @@ class ConsentService:
             case,
             withdrawn_at,
             any_biometric_hold=holds["any_biometric_doc_hold"],
+            actor_id=actor_id,
+            actor_name=actor_name,
+            actor_role=actor_role,
+            ip_address=ip_address,
         )
+        # D2: keep every analysis run, but remove biometric references and mark them scrubbed.
+        await scrub_case_analysis_runs(db, case.case_id)
 
         non_bio_preserved = sum(1 for d in docs if not d.is_deleted and not _is_selfie_doc(d))
         ledger_preserved = (

@@ -115,9 +115,17 @@ async def update_case_legal_hold(
     current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value])),
     db: AsyncSession = Depends(get_db),
 ) -> Dict[str, Any]:
-    case = (await db.execute(select(ScreeningCase).where(ScreeningCase.case_id == case_id))).scalars().first()
+    case = (
+        await db.execute(
+            select(ScreeningCase)
+            .where(ScreeningCase.case_id == case_id)
+            .with_for_update()
+        )
+    ).scalars().first()
     if not case:
         raise HTTPException(status_code=404, detail="Screening case not found.")
+    if case.is_deleted:
+        raise HTTPException(status_code=410, detail="Cannot change legal hold on a deleted case.")
 
     updated = await retention_service.set_case_legal_hold(
         db,
@@ -148,6 +156,17 @@ async def update_document_legal_hold(
         raise HTTPException(status_code=404, detail="Document not found.")
     if doc.is_deleted:
         raise HTTPException(status_code=410, detail="Cannot apply legal hold to an already deleted document.")
+    case = (
+        await db.execute(
+            select(ScreeningCase)
+            .where(ScreeningCase.case_id == doc.case_id)
+            .with_for_update()
+        )
+    ).scalars().first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Screening case not found.")
+    if case.is_deleted:
+        raise HTTPException(status_code=410, detail="Cannot change legal hold on a deleted case.")
 
     updated = await retention_service.set_document_legal_hold(
         db,

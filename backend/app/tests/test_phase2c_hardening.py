@@ -125,6 +125,16 @@ async def test_sensitive_case_and_analysis_fields_encrypted_at_rest_and_searchab
     ).scalar()
     assert str(upgraded_title).startswith("enc:v2:")
 
+    expired_at = datetime.now(timezone.utc) - timedelta(days=1)
+    await db_session.execute(
+        text("UPDATE cases SET retention_expires_at = :expiry WHERE case_id = :cid"),
+        {"expiry": expired_at, "cid": case_id},
+    )
+    await db_session.execute(
+        text("UPDATE documents SET expires_at = :expiry WHERE case_id = :cid"),
+        {"expiry": expired_at, "cid": case_id},
+    )
+    await db_session.commit()
     assert (await client.delete(f"/api/v1/cases/{case_id}", headers=admin_headers)).status_code == 200
 
 
@@ -373,4 +383,9 @@ async def test_deleted_case_and_document_pii_scrubbed_and_api_access_blocked(
     assert case_json["active_document_count"] == 0
     assert case_json["deleted_document_count"] == 1
 
+    await db_session.execute(
+        text("UPDATE cases SET retention_expires_at = :expiry WHERE case_id = :cid"),
+        {"expiry": datetime.now(timezone.utc) - timedelta(days=1), "cid": case_id},
+    )
+    await db_session.commit()
     assert (await client.delete(f"/api/v1/cases/{case_id}", headers=admin_headers)).status_code == 200

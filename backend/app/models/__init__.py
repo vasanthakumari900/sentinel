@@ -11,8 +11,11 @@ from app.models.consent import (
 from app.models.case import ScreeningCase
 from app.models.document import Document
 from app.models.analysis import OCRResult, DocumentForensic, CaseAnalysis
+from app.models.analysis_run import CaseAnalysisRun
+from app.models.manual_risk_override import ManualRiskOverride
 from app.models.blockchain import BlockchainRecord
 from app.models.audit import AuditLog
+from app.models.audit_chain_head import AuditChainHead
 from app.models.token import RevokedToken
 from app.models.system_setting import SystemSetting
 from app.models.report import ReportArtifact
@@ -33,8 +36,11 @@ __all__ = [
     "OCRResult",
     "DocumentForensic",
     "CaseAnalysis",
+    "CaseAnalysisRun",
+    "ManualRiskOverride",
     "BlockchainRecord",
     "AuditLog",
+    "AuditChainHead",
     "RevokedToken",
     "SystemSetting",
     "ReportArtifact",

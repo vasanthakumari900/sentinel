@@ -1,6 +1,6 @@
 from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.database.session import get_db
@@ -19,13 +19,14 @@ async def get_analytics_summary(
 ) -> Dict[str, Any]:
     """Computes real system metrics strictly from database records scoped to operator permissions."""
     is_admin = current_user.role == UserRole.ADMINISTRATOR.value
-    case_scope = (
+    case_scope = and_(
+        ScreeningCase.is_deleted.is_(False),
         True
         if is_admin
         else or_(
             ScreeningCase.created_by == current_user.id,
             ScreeningCase.assigned_to == current_user.id,
-        )
+        ),
     )
 
     # Single grouped lifecycle status query ensures exact reconciliation with total_cases

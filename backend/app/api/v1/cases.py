@@ -2,17 +2,22 @@ import os
 from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import desc, or_, select
+from sqlalchemy import asc, desc, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from app.api.deps import get_client_ip, get_current_user, require_role, verify_case_access
 from app.core.config import settings
 from app.database.session import get_db
+from app.models.analysis_run import CaseAnalysisRun
 from app.models.case import ScreeningCase
+from app.models.document import Document
+from app.models.report import ReportArtifact
 from app.models.user import User, UserRole
+from app.schemas.analysis_run import AnalysisRunResponse
 from app.schemas.case import CaseCreate, CaseResponse
 from app.services.security.audit_service import audit_service
 from app.services.security.consent_service import consent_service
+from app.services.security.retention_service import retention_service
 from app.services.storage.storage_service import storage_service
 
 router = APIRouter(prefix="/cases", tags=["Screening Cases"])
@@ -20,6 +25,65 @@ router = APIRouter(prefix="/cases", tags=["Screening Cases"])
 
 def _escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+async def _finish_case_erasure(
+    db: AsyncSession,
+    case: ScreeningCase,
+    case_id: str,
+    current_user: User,
+    request: Request,
+    paths_to_erase: List[str],
+) -> dict:
+    erasure_results = [
+        storage_service.verify_and_secure_delete(path) for path in dict.fromkeys(paths_to_erase)
+    ]
+    failed_erasure = [result for result in erasure_results if not result["verified_absent"]]
+    if failed_erasure:
+        await audit_service.log_event(
+            db,
+            action="CASE_EVIDENCE_ERASURE_FAILED",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            user_role=current_user.role,
+            resource=case_id,
+            status="FAILURE",
+            ip_address=get_client_ip(request),
+            details=f"Physical erasure failed for {len(failed_erasure)} managed evidence artifact(s).",
+            commit=True,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="Case was tombstoned, but physical evidence erasure is incomplete.",
+        )
+
+    case.deletion_status = "COMPLETE"
+    case.biometric_erasure_status = "ERASED"
+    for doc in case.documents:
+        doc.storage_path = ""
+        doc.derived_path = None
+        if doc.forensic_result is not None:
+            doc.forensic_result.ela_heatmap_path = None
+    for report in case.reports:
+        report.file_path = ""
+    try:
+        await audit_service.log_event(
+            db,
+            action="CASE_DELETION_COMPLETED",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            user_role=current_user.role,
+            resource=case_id,
+            status="SUCCESS",
+            ip_address=get_client_ip(request),
+            details=f"Case {case_id} evidence erasure verified.",
+            commit=False,
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+    return {"message": f"Case {case_id} deleted successfully."}
 
 
 @router.post("", response_model=CaseResponse)
@@ -80,6 +144,7 @@ async def list_cases(
             selectinload(ScreeningCase.documents),
             selectinload(ScreeningCase.analysis),
         )
+        .where(ScreeningCase.is_deleted.is_(False))
         .order_by(desc(ScreeningCase.created_at))
     )
 
@@ -125,7 +190,7 @@ async def get_case(
             selectinload(ScreeningCase.documents),
             selectinload(ScreeningCase.analysis),
         )
-        .where(ScreeningCase.case_id == case_id)
+        .where(ScreeningCase.case_id == case_id, ScreeningCase.is_deleted.is_(False))
     )
     result = await db.execute(stmt)
     case = result.scalars().first()
@@ -136,6 +201,36 @@ async def get_case(
     return case
 
 
+@router.get("/{case_id}/analysis-runs", response_model=List[AnalysisRunResponse])
+async def get_case_analysis_runs(
+    case_id: str,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return the append-only analysis history for a case using case-read RBAC."""
+    result = await db.execute(
+        select(ScreeningCase).where(
+            ScreeningCase.case_id == case_id,
+            ScreeningCase.is_deleted.is_(False),
+        )
+    )
+    case = result.scalars().first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Screening case not found.")
+
+    await verify_case_access(case, current_user, db, request=request, require_write=False)
+
+    runs = (
+        await db.execute(
+            select(CaseAnalysisRun)
+            .where(CaseAnalysisRun.case_id == case_id)
+            .order_by(asc(CaseAnalysisRun.run_number))
+        )
+    ).scalars().all()
+    return runs
+
+
 @router.delete("/{case_id}")
 async def delete_case(
     case_id: str,
@@ -143,12 +238,77 @@ async def delete_case(
     current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
     db: AsyncSession = Depends(get_db),
 ):
-    result = await db.execute(select(ScreeningCase).where(ScreeningCase.case_id == case_id))
+    result = await db.execute(
+        select(ScreeningCase)
+        .options(
+            selectinload(ScreeningCase.documents).selectinload(Document.ocr_result),
+            selectinload(ScreeningCase.documents).selectinload(Document.forensic_result),
+            selectinload(ScreeningCase.analysis),
+            selectinload(ScreeningCase.reports),
+            selectinload(ScreeningCase.analysis_runs),
+        )
+        .where(ScreeningCase.case_id == case_id)
+    )
     case = result.scalars().first()
     if not case:
         raise HTTPException(status_code=404, detail="Screening case not found.")
 
-    await verify_case_access(case, current_user, db, request=request, require_write=True)
+    await audit_service.log_event(
+        db,
+        action="CASE_DELETION_REQUESTED",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        resource=case_id,
+        status="REQUESTED",
+        ip_address=get_client_ip(request),
+        details=f"Deletion requested for case {case_id}.",
+        commit=True,
+    )
+
+    await verify_case_access(
+        case,
+        current_user,
+        db,
+        request=request,
+        require_write=True,
+        allow_deleted=True,
+    )
+
+    case = (
+        await db.execute(
+            select(ScreeningCase)
+            .options(
+                selectinload(ScreeningCase.documents).selectinload(Document.ocr_result),
+                selectinload(ScreeningCase.documents).selectinload(Document.forensic_result),
+                selectinload(ScreeningCase.analysis),
+                selectinload(ScreeningCase.reports),
+                selectinload(ScreeningCase.analysis_runs),
+            )
+            .where(ScreeningCase.case_id == case_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+
+    if case.is_deleted:
+        if case.deletion_status != "ERASURE_PENDING":
+            raise HTTPException(status_code=410, detail="This screening case has already been deleted.")
+        retry_paths = [
+            path
+            for doc in case.documents
+            for path in (
+                doc.storage_path,
+                doc.derived_path,
+                doc.forensic_result.ela_heatmap_path if doc.forensic_result else None,
+            )
+            if path
+        ]
+        retry_paths.extend(report.file_path for report in case.reports if report.file_path)
+        retry_paths.append(os.path.join(settings.REPORTS_DIR, f"SENTINEL_DOSSIER_{case_id}.pdf"))
+        return await _finish_case_erasure(
+            db, case, case_id, current_user, request, retry_paths
+        )
 
     if case.legal_hold or any(d.legal_hold for d in case.documents):
         await audit_service.log_event(
@@ -168,26 +328,136 @@ async def delete_case(
             detail="Case or attached documents are under an authorized legal hold and cannot be deleted.",
         )
 
+    now = datetime.now(timezone.utc)
+    expiry_values = [
+        expiry
+        for expiry in (
+            case.retention_expires_at,
+            *(doc.expires_at for doc in case.documents if not doc.is_deleted),
+            *(report.expires_at for report in case.reports if not report.is_deleted),
+        )
+        if expiry is not None
+    ]
+    normalized_expiries = [
+        expiry.replace(tzinfo=timezone.utc) if expiry.tzinfo is None else expiry
+        for expiry in expiry_values
+    ]
+    case_expiry = max(normalized_expiries) if normalized_expiries else None
+    if case_expiry is not None and case_expiry > now:
+        await audit_service.log_event(
+            db,
+            action="RETENTION_BLOCKED_CASE_DELETION",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            user_role=current_user.role,
+            resource=case_id,
+            status="DENIED",
+            ip_address=get_client_ip(request),
+            details=f"Blocked deletion of case {case_id} until its configured retention expiry.",
+            commit=True,
+        )
+        raise HTTPException(
+            status_code=409,
+            detail=f"Case is subject to configured retention until {case_expiry.isoformat()}.",
+        )
+
+    paths_to_erase = []
     for doc in case.documents:
-        storage_service.delete_managed_file(doc.storage_path)
-        storage_service.delete_managed_file(doc.derived_path)
-    for rep in case.reports:
-        storage_service.delete_managed_file(rep.file_path)
-    storage_service.delete_managed_file(os.path.join(settings.REPORTS_DIR, f"SENTINEL_DOSSIER_{case_id}.pdf"))
+        paths_to_erase.extend(path for path in (doc.storage_path, doc.derived_path) if path)
+        forensic = doc.forensic_result
+        if forensic is not None:
+            if forensic.ela_heatmap_path:
+                paths_to_erase.append(forensic.ela_heatmap_path)
+            forensic.ela_score = 0
+            forensic.ela_anomaly_detected = "DELETED"
+            forensic.noise_variance = 0
+            forensic.noise_status = "DELETED"
+            forensic.copy_move_clones_found = 0
+            forensic.compression_artifacts = {}
+            forensic.suspicious_regions = []
+            forensic.blur_score = 0
+            forensic.image_quality = "DELETED"
+        if doc.ocr_result is not None:
+            await db.delete(doc.ocr_result)
+        doc.original_filename = "[DELETED]"
+        doc.mime_type = "application/octet-stream"
+        doc.file_size = 0
+        doc.sha256_hash = ""
+        doc.encryption_key_id = None
+        doc.doc_type = "DELETED"
+        doc.processing_status = "DELETED"
+        doc.is_deleted = True
+        doc.deleted_at = now
+        doc.deleted_by = current_user.id
+        doc.deletion_reason = "Case deletion"
 
-    await db.delete(case)
-    await db.commit()
+    for report in case.reports:
+        if report.file_path:
+            paths_to_erase.append(report.file_path)
+        report.filename = "[DELETED]"
+        report.sha256_hash = None
+        report.file_size = 0
+        report.encryption_key_id = None
+        report.is_deleted = True
+        report.deleted_at = now
+        report.deleted_by = current_user.id
+        report.deletion_reason = "Case deletion"
 
-    await audit_service.log_event(
-        db,
-        action="DELETE_CASE",
-        user_id=current_user.id,
-        user_name=current_user.name,
-        user_role=current_user.role,
-        resource=case_id,
-        status="SUCCESS",
-        ip_address=get_client_ip(request),
-        details=f"Permanently deleted screening case {case_id} and related encrypted evidence files.",
-        commit=True,
-    )
-    return {"message": f"Case {case_id} deleted successfully."}
+    paths_to_erase.append(os.path.join(settings.REPORTS_DIR, f"SENTINEL_DOSSIER_{case_id}.pdf"))
+    for analysis_run in case.analysis_runs:
+        analysis_run.evidence_fingerprint = None
+        analysis_run.evidence_manifest_json = None
+        analysis_run.document_ids_json = []
+        analysis_run.evidence_count = 0
+        analysis_run.contains_biometric_reference = False
+        analysis_run.biometric_scrub_state = "CASE_DELETED"
+        analysis_run.summary = None
+
+    if case.analysis is not None:
+        case.analysis.face_analysis = {}
+        case.analysis.qr_mrz_analysis = {}
+        case.analysis.cross_document_analysis = {}
+        case.analysis.synthetic_media_analysis = {}
+        case.analysis.risk_breakdown = {}
+        case.analysis.trust_score = None
+        case.analysis.final_risk_level = "INCONCLUSIVE"
+
+    case.title = "[DELETED]"
+    case.summary_notes = None
+    case.assigned_to = None
+    case.status = "DELETED"
+    case.final_risk_level = "INCONCLUSIVE"
+    case.trust_score = None
+    case.biometric_consent_granted = False
+    case.biometric_consent_at = None
+    case.biometric_consent_status = "NOT_REQUESTED"
+    case.biometric_consent_version = 0
+    case.biometric_consent_granted_by = None
+    case.biometric_consent_withdrawn_at = None
+    case.biometric_consent_withdrawn_by = None
+    case.biometric_consent_withdrawal_reason = None
+    case.biometric_erasure_status = "PENDING"
+    case.is_deleted = True
+    case.deleted_at = now
+    case.deleted_by = current_user.id
+    case.deletion_status = "ERASURE_PENDING"
+
+    try:
+        await audit_service.log_event(
+            db,
+            action="CASE_DELETION_TOMBSTONED",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            user_role=current_user.role,
+            resource=case_id,
+            status="SUCCESS",
+            ip_address=get_client_ip(request),
+            details=f"Case {case_id} tombstoned; evidence file erasure is pending verification.",
+            commit=False,
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+
+    return await _finish_case_erasure(db, case, case_id, current_user, request, paths_to_erase)

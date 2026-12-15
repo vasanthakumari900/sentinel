@@ -178,9 +178,12 @@ async def verify_case_access(
     db: AsyncSession,
     request: Optional[Request] = None,
     require_write: bool = False,
+    allow_deleted: bool = False,
 ) -> None:
     """Enforces role + ownership/assignment rules on case-scoped resources."""
     if current_user.role == UserRole.ADMINISTRATOR.value:
+        if case.is_deleted and not allow_deleted:
+            raise HTTPException(status_code=status.HTTP_410_GONE, detail="This screening case has been deleted.")
         return
 
     is_owner_or_assigned = (
@@ -202,6 +205,8 @@ async def verify_case_access(
                 commit=True,
             )
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this screening case.")
+        if case.is_deleted and not allow_deleted:
+            raise HTTPException(status_code=status.HTTP_410_GONE, detail="This screening case has been deleted.")
         return
 
     if current_user.role == UserRole.VERIFICATION_OFFICER.value:
@@ -222,6 +227,8 @@ async def verify_case_access(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Verification officers cannot modify cases or view unassigned cases.",
             )
+        if case.is_deleted and not allow_deleted:
+            raise HTTPException(status_code=status.HTTP_410_GONE, detail="This screening case has been deleted.")
         return
 
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unrecognized role.")

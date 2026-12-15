@@ -193,7 +193,7 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
         s.add(
             User(
                 name="Rotation Security Admin",
-                email="rot_admin@sentinel.gov.in",
+                email="rot_admin@example.com",
                 role=UserRole.ADMINISTRATOR.value,
                 password_hash=get_password_hash(iso_admin_pw),
                 is_active=True,
@@ -207,7 +207,7 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as iso_client:
             adm_tok = (
                 await iso_client.post(
-                    "/api/v1/auth/login", json={"email": "rot_admin@sentinel.gov.in", "password": iso_admin_pw}
+                    "/api/v1/auth/login", json={"email": "rot_admin@example.com", "password": iso_admin_pw}
                 )
             ).json()["access_token"]
             iso_admin_headers = {"Authorization": f"Bearer {adm_tok}"}
@@ -217,7 +217,7 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
                 "/api/v1/auth/register",
                 json={
                     "name": "Rotation Inv",
-                    "email": "rot_inv@sentinel.gov.in",
+                    "email": "rot_inv@example.com",
                     "password": inv_pw,
                     "role": "INVESTIGATOR",
                 },
@@ -226,7 +226,7 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
             assert reg.status_code == 200
             inv_tok = (
                 await iso_client.post(
-                    "/api/v1/auth/login", json={"email": "rot_inv@sentinel.gov.in", "password": inv_pw}
+                    "/api/v1/auth/login", json={"email": "rot_inv@example.com", "password": inv_pw}
                 )
             ).json()["access_token"]
             inv_hdr = {"Authorization": f"Bearer {inv_tok}"}
@@ -335,7 +335,7 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
             mfa_login = await iso_client.post(
                 "/api/v1/auth/login",
                 json={
-                    "email": "rot_inv@sentinel.gov.in",
+                    "email": "rot_inv@example.com",
                     "password": inv_pw,
                     "totp_code": _totp_at(totp_secret, int(time.time()) // 30),
                 },
@@ -346,6 +346,25 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
             audit_chain = await iso_client.get("/api/v1/audit/verify-chain", headers=iso_admin_headers)
             assert audit_chain.status_code == 200 and audit_chain.json()["valid"] is True
 
+            expired_at = datetime.now(timezone.utc) - timedelta(days=1)
+            async with IsoSessionLocal() as session:
+                retained_case = (
+                    await session.execute(
+                        select(ScreeningCase).where(ScreeningCase.case_id == case_id)
+                    )
+                ).scalar_one()
+                retained_case.retention_expires_at = expired_at
+                retained_documents = (
+                    await session.execute(select(Document).where(Document.case_id == case_id))
+                ).scalars().all()
+                for document in retained_documents:
+                    document.expires_at = expired_at
+                retained_reports = (
+                    await session.execute(select(ReportArtifact).where(ReportArtifact.case_id == case_id))
+                ).scalars().all()
+                for artifact in retained_reports:
+                    artifact.expires_at = expired_at
+                await session.commit()
             assert (await iso_client.delete(f"/api/v1/cases/{case_id}", headers=iso_admin_headers)).status_code == 200
     finally:
         if prev_override is not None:
@@ -423,6 +442,10 @@ async def test_retention_policy_legal_hold_dry_run_and_secure_deletion(
     past_time = datetime.now(timezone.utc) - timedelta(days=2)
     doc_obj.expires_at = past_time
     rep_obj.expires_at = past_time
+    retained_case = (
+        await db_session.execute(select(ScreeningCase).where(ScreeningCase.case_id == case_id))
+    ).scalar_one()
+    retained_case.retention_expires_at = past_time
     await db_session.commit()
 
     # Dry-run shows held items skipped

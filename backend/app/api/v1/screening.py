@@ -13,6 +13,7 @@ from app.core.crypto import crypto_service
 from app.core.logging_utils import PIIRedactionFilter
 from app.database.session import get_db
 from app.models.analysis import CaseAnalysis, DocumentForensic, OCRResult
+from app.models.analysis_run import CaseAnalysisRun
 from app.models.blockchain import BlockchainRecord
 from app.models.case import ScreeningCase
 from app.models.consent import BiometricConsentStatus
@@ -31,8 +32,23 @@ from app.services.ai.qr_service import qr_service
 from app.services.ai.risk_engine import risk_engine
 from app.services.ai.synthetic_media_service import synthetic_service
 from app.services.blockchain.ledger_service import ledger_service
+from app.services.security.analysis_history_service import (
+    apply_effective_risk,
+    build_evidence_fingerprint,
+    case_has_prior_assessment,
+    evaluate_downgrade_block,
+    is_face_bearing_document_type,
+    latest_approved_manual_override,
+    latest_run,
+    strongest_assessment,
+    strongest_prior_assessment,
+)
 from app.services.security.audit_service import audit_service
-from app.services.security.consent_service import _collect_protected_persisted_paths, consent_service
+from app.services.security.consent_service import (
+    _collect_protected_persisted_paths,
+    consent_service,
+    resolve_session_dialect_name,
+)
 from app.services.storage.storage_service import storage_service
 
 logger = logging.getLogger("sentinel.screening")
@@ -171,6 +187,7 @@ def _run_document_pipeline(
     id_doc_images = []
     selfie_images = []
     has_selfie_doc = False
+    biometric_document_ids: Set[str] = set()
 
     for item in doc_payloads:
         file_bytes = item["file_bytes"]
@@ -308,8 +325,14 @@ def _run_document_pipeline(
             has_selfie_doc=has_selfie_doc,
         )
     else:
-        primary_id_img = id_doc_images[0][0] if id_doc_images else (selfie_images[0] if selfie_images else None)
-        secondary_face_img = selfie_images[0] if selfie_images else (id_doc_images[1][0] if len(id_doc_images) > 1 else None)
+        primary_id_entry = id_doc_images[0] if id_doc_images else None
+        secondary_id_entry = (
+            id_doc_images[1] if not selfie_images and len(id_doc_images) > 1 else None
+        )
+        primary_id_img = primary_id_entry[0] if primary_id_entry else (selfie_images[0] if selfie_images else None)
+        secondary_face_img = selfie_images[0] if selfie_images else (
+            secondary_id_entry[0] if secondary_id_entry else None
+        )
 
         if primary_id_img is not None:
             face_out = face_service.compare_faces(
@@ -319,6 +342,10 @@ def _run_document_pipeline(
             face_out = face_service.compare_faces(
                 None, secondary_face_img, similarity_threshold=face_threshold
             )
+
+        for face_entry in (primary_id_entry, secondary_id_entry):
+            if face_entry is not None:
+                biometric_document_ids.add(str(face_entry[1]["document_id"]))
 
         face_out["biometric_consent_granted"] = True
         face_out["biometric_processing_blocked"] = False
@@ -515,6 +542,7 @@ def _run_document_pipeline(
         "qr_mrz_combined": qr_mrz_combined,
         "cross_out": cross_out,
         "risk_out": risk_out,
+        "biometric_document_ids": sorted(biometric_document_ids),
     }
 
 
@@ -551,6 +579,53 @@ def _cleanup_aborted_derived_files(
     return bio_deleted, bio_failed, failures
 
 
+async def _reject_stale_screening_result(
+    db: AsyncSession,
+    *,
+    case_id: str,
+    expected_run_count: int,
+    previous_case_status: str,
+    actor_id: str,
+    actor_name: str,
+    actor_role: str,
+    client_ip: Optional[str],
+    pipeline_results: Dict[str, Any],
+    protected_paths: Set[str],
+    reason: str,
+) -> None:
+    """Discard stale pipeline artifacts and commit only a retryable conflict record."""
+    bio_deleted, bio_failed, _cleanup_errors = _cleanup_aborted_derived_files(
+        pipeline_results["per_doc_results"],
+        protected_paths,
+    )
+    await db.rollback()
+    await db.execute(
+        update(ScreeningCase)
+        .where(
+            ScreeningCase.case_id == case_id,
+            ScreeningCase.analysis_run_count == expected_run_count,
+            ScreeningCase.status == "PROCESSING",
+        )
+        .values(status=previous_case_status, updated_at=datetime.now(timezone.utc))
+    )
+    await audit_service.log_event(
+        db,
+        action="SCREENING_STALE_RESULT_REJECTED",
+        user_id=actor_id,
+        user_name=actor_name,
+        user_role=actor_role,
+        resource=case_id,
+        status="CONFLICT",
+        ip_address=client_ip,
+        details=(
+            f"Rejected stale screening result for case {case_id}: {reason}; "
+            f"biometric_derived_deleted={bio_deleted}, biometric_derived_failed={bio_failed}"
+        ),
+        commit=False,
+    )
+    await db.commit()
+
+
 @router.post("/process/{case_id}", response_model=CaseResponse)
 async def process_screening_case(
     case_id: str,
@@ -574,6 +649,8 @@ async def process_screening_case(
         raise HTTPException(status_code=404, detail="Screening case not found.")
 
     await verify_case_access(case, current_user, db, request=request, require_write=True)
+    case_status_before_processing = case.status
+    expected_analysis_run_count = int(case.analysis_run_count or 0)
 
     if not case.documents:
         raise HTTPException(status_code=400, detail="Cannot process case with zero uploaded documents.")
@@ -602,9 +679,14 @@ async def process_screening_case(
             "mime_type": d.mime_type,
             "storage_path": d.storage_path,
             "legal_hold": bool(d.legal_hold),
+            "sha256_hash": str(d.sha256_hash or "").strip().lower(),
         }
         for d in active_docs
     ]
+    processed_evidence_snapshot = {
+        (str(item["document_id"]), item["sha256_hash"])
+        for item in doc_snapshots
+    }
 
     if has_selfie_docs and not consent_granted and not has_non_selfie_docs:
         await audit_service.log_event(
@@ -740,13 +822,50 @@ async def process_screening_case(
             consent_granted,
         )
 
-        # Stage 2C: Post-pipeline locked / atomic validation against the immutable snapshot.
-        post_check = await consent_service.lock_and_validate_screening_consent(
-            db,
-            case_id=case_id,
-            snapshot=consent_snapshot,
-        )
+        # Serialize SQLite finalization before any case/run writes. PostgreSQL takes
+        # the case/document locks first, then the audit-head lock in a consistent order.
+        dialect_name = resolve_session_dialect_name(db)
+        if dialect_name == "sqlite":
+            await db.rollback()
+            await audit_service.reserve_chain_head(db, retry_busy=True)
+            post_check = await consent_service.lock_and_validate_screening_consent(
+                db,
+                case_id=case_id,
+                snapshot=consent_snapshot,
+                expected_analysis_run_count=expected_analysis_run_count,
+                rollback_before_lock=False,
+                sqlite_writer_lock_acquired=True,
+            )
+        else:
+            post_check = await consent_service.lock_and_validate_screening_consent(
+                db,
+                case_id=case_id,
+                snapshot=consent_snapshot,
+                expected_analysis_run_count=expected_analysis_run_count,
+            )
+            if post_check.valid:
+                await audit_service.reserve_chain_head(db)
+
         if not post_check.valid or post_check.locked_case is None:
+            if post_check.reason_code == "SCREENING_STALE":
+                await _reject_stale_screening_result(
+                    db,
+                    case_id=case_id,
+                    expected_run_count=expected_analysis_run_count,
+                    previous_case_status=case_status_before_processing,
+                    actor_id=actor_id,
+                    actor_name=actor_name,
+                    actor_role=actor_role,
+                    client_ip=client_ip,
+                    pipeline_results=pipeline_out,
+                    protected_paths=post_check.protected_persisted_paths,
+                    reason="case analysis run count changed while screening was in progress",
+                )
+                consent_conflict_committed = True
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Screening output became stale while processing. Retry screening against current case state.",
+                )
             bio_deleted, bio_failed, cleanup_errors = _cleanup_aborted_derived_files(
                 pipeline_out["per_doc_results"],
                 post_check.protected_persisted_paths,
@@ -787,6 +906,30 @@ async def process_screening_case(
         locked_case = post_check.locked_case
         locked_docs = post_check.locked_docs
         locked_analysis = post_check.locked_analysis
+        final_active_evidence_snapshot = {
+            (str(doc.document_id), str(doc.sha256_hash or "").strip().lower())
+            for doc in locked_docs
+            if not doc.is_deleted
+        }
+        if final_active_evidence_snapshot != processed_evidence_snapshot:
+            await _reject_stale_screening_result(
+                db,
+                case_id=case_id,
+                expected_run_count=expected_analysis_run_count,
+                previous_case_status=case_status_before_processing,
+                actor_id=actor_id,
+                actor_name=actor_name,
+                actor_role=actor_role,
+                client_ip=client_ip,
+                pipeline_results=pipeline_out,
+                protected_paths=post_check.protected_persisted_paths,
+                reason="active evidence identity changed while screening was in progress",
+            )
+            consent_conflict_committed = True
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Evidence changed while screening was in progress. Retry screening against current evidence.",
+            )
 
         # Idempotent replacement of prior per-document & case analysis records while holding lock.
         doc_map = {d.document_id: d for d in locked_docs if not d.is_deleted}
@@ -922,10 +1065,6 @@ async def process_screening_case(
                     commit=False,
                 )
 
-        if locked_analysis:
-            await db.delete(locked_analysis)
-            await db.flush()
-
         face_out = pipeline_out["face_out"]
         synthetic_out = pipeline_out["synthetic_out"]
         risk_out = pipeline_out["risk_out"]
@@ -1005,6 +1144,77 @@ async def process_screening_case(
                 workflow_config={"require_selfie": require_selfie},
             )
 
+        # D2: append-only analysis history. The previous run and previous case risk are
+        # read before the current projection is replaced, so the guard can compare them.
+        previous_run = await latest_run(db, locked_case.case_id)
+        original_doc_types = {item["document_id"]: item["doc_type"] for item in doc_snapshots}
+        manifest_docs = [
+            {
+                "document_id": doc.document_id,
+                "sha256_hash": doc.sha256_hash,
+                "doc_type": original_doc_types.get(doc.document_id, doc.doc_type),
+                "is_deleted": doc.is_deleted,
+            }
+            for doc in locked_docs
+        ]
+        classified_types = {str(doc.document_id): doc.doc_type for doc in locked_docs}
+        biometric_document_ids = set(pipeline_out.get("biometric_document_ids", []))
+        biometric_document_ids.update(
+            str(doc.get("document_id"))
+            for doc in manifest_docs
+            if is_face_bearing_document_type(doc.get("doc_type"))
+            or (
+                str(classified_types.get(str(doc.get("document_id"))) or "").strip().upper()
+                not in {"OTHER", "UNKNOWN", "UNKNOWN / REQUIRES REVIEW"}
+                and is_face_bearing_document_type(
+                    classified_types.get(str(doc.get("document_id")))
+                )
+            )
+        )
+        evidence_fingerprint, evidence_manifest, run_doc_ids, run_evidence_count = build_evidence_fingerprint(
+            manifest_docs,
+            biometric_document_ids=biometric_document_ids,
+        )
+        approved_override = await latest_approved_manual_override(db, locked_case.case_id)
+        previous_risk_level, previous_score = await strongest_prior_assessment(
+            db,
+            locked_case.case_id,
+            after=approved_override.decided_at if approved_override else None,
+        )
+        has_prior_assessment = case_has_prior_assessment(
+            risk_level=locked_case.final_risk_level,
+            trust_score=locked_case.trust_score,
+            case_status=case_status_before_processing,
+            has_analysis_history=previous_run is not None,
+        )
+        if has_prior_assessment:
+            previous_risk_level, previous_score = strongest_assessment(
+                [
+                    (previous_risk_level, previous_score),
+                    (locked_case.final_risk_level, locked_case.trust_score),
+                ]
+            )
+        downgrade_blocked, blocked_reason, _evidence_change = evaluate_downgrade_block(
+            previous_risk_level=previous_risk_level,
+            previous_evidence_manifest=previous_run.evidence_manifest_json if previous_run else None,
+            new_risk_level=risk_out["risk_level"],
+            new_evidence_manifest=evidence_manifest,
+        )
+        effective_risk_level = previous_risk_level if downgrade_blocked else risk_out["risk_level"]
+        effective_trust_score = previous_score if downgrade_blocked else risk_out["final_trust_score"]
+        run_number = (previous_run.run_number if previous_run else 0) + 1
+        effective_risk_breakdown = apply_effective_risk(
+            risk_out,
+            candidate_risk_level=risk_out["risk_level"],
+            candidate_trust_score=risk_out["final_trust_score"],
+            effective_risk_level=effective_risk_level,
+            effective_trust_score=effective_trust_score,
+        )
+
+        if locked_analysis:
+            await db.delete(locked_analysis)
+            await db.flush()
+
         db.add(
             CaseAnalysis(
                 case_id=locked_case.case_id,
@@ -1012,16 +1222,64 @@ async def process_screening_case(
                 qr_mrz_analysis=pipeline_out["qr_mrz_combined"],
                 cross_document_analysis=pipeline_out["cross_out"],
                 synthetic_media_analysis=synthetic_out,
-                risk_breakdown=risk_out,
+                risk_breakdown=effective_risk_breakdown,
+                trust_score=effective_trust_score,
+                final_risk_level=effective_risk_level,
+            )
+        )
+
+        db.add(
+            CaseAnalysisRun(
+                case_id=locked_case.case_id,
+                run_number=run_number,
+                trigger="REPROCESS" if has_prior_assessment else "INITIAL",
+                created_by=actor_id,
+                evidence_fingerprint=evidence_fingerprint,
+                evidence_fingerprint_version=1,
+                evidence_manifest_json=evidence_manifest,
+                biometric_manifest_minimized=True,
+                evidence_count=run_evidence_count,
+                document_ids_json=run_doc_ids,
+                consent_version=int(locked_case.biometric_consent_version or 0),
+                risk_level=risk_out["risk_level"],
                 trust_score=risk_out["final_trust_score"],
-                final_risk_level=risk_out["risk_level"],
+                effective_risk_level=effective_risk_level,
+                effective_trust_score=effective_trust_score,
+                assurance_level=risk_out.get("authenticity_assurance_level"),
+                sufficiency_state=risk_out.get("evidence_sufficiency_state"),
+                summary=str(risk_out.get("summary") or "")[:500] or None,
+                supersedes_run_id=previous_run.id if previous_run else None,
+                downgrade_blocked=downgrade_blocked,
+                blocked_reason=blocked_reason,
+                contains_biometric_reference=bool(
+                    consent_granted and (has_selfie_docs or pipeline_out.get("biometric_document_ids"))
+                ),
             )
         )
 
         locked_case.status = "COMPLETED"
-        locked_case.trust_score = risk_out["final_trust_score"]
-        locked_case.final_risk_level = risk_out["risk_level"]
-        await db.commit()
+        locked_case.trust_score = effective_trust_score
+        locked_case.final_risk_level = effective_risk_level
+        locked_case.analysis_run_count = run_number
+        locked_case.risk_downgrade_blocked = downgrade_blocked
+        await db.flush()
+
+        if downgrade_blocked:
+            await audit_service.log_event(
+                db,
+                action="RISK_DOWNGRADE_BLOCKED",
+                user_id=actor_id,
+                user_name=actor_name,
+                user_role=actor_role,
+                resource=locked_case.case_id,
+                status="BLOCKED",
+                ip_address=client_ip,
+                details=(
+                    f"Run {run_number} did not lower case risk. {blocked_reason} "
+                    f"Retained level: {effective_risk_level}, retained score: {effective_trust_score}."
+                ),
+                commit=False,
+            )
 
         await audit_service.log_event(
             db,
@@ -1032,9 +1290,10 @@ async def process_screening_case(
             resource=locked_case.case_id,
             status="SUCCESS",
             ip_address=client_ip,
-            details=f"Completed screening pipeline for case {case_id}: Score {locked_case.trust_score}/100, Level: {locked_case.final_risk_level}",
-            commit=True,
+            details=f"Completed screening pipeline run {run_number} for case {case_id}: Score {locked_case.trust_score}/100, Level: {locked_case.final_risk_level}",
+            commit=False,
         )
+        await db.commit()
 
     except HTTPException:
         if not consent_conflict_committed:

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
-from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, String, text
 from sqlalchemy.orm import relationship, validates
 from app.core.crypto import EncryptedText
 from app.database.base import Base
@@ -46,6 +46,12 @@ class ScreeningCase(Base):
     legal_hold_by = Column(String(36), nullable=True)
     legal_hold_at = Column(DateTime(timezone=True), nullable=True)
     retention_expires_at = Column(DateTime(timezone=True), nullable=True)
+    is_deleted = Column(Boolean, default=False, nullable=False, index=True)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    deleted_by = Column(String(36), nullable=True)
+    deletion_status = Column(String(30), nullable=True)
+    analysis_run_count = Column(Integer, default=0, nullable=False, server_default=text("0"))
+    risk_downgrade_blocked = Column(Boolean, default=False, nullable=False, server_default=text("0"))
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at = Column(
         DateTime(timezone=True),
@@ -55,6 +61,13 @@ class ScreeningCase(Base):
 
     documents = relationship("Document", back_populates="case", cascade="all, delete-orphan", lazy="selectin")
     analysis = relationship("CaseAnalysis", back_populates="case", uselist=False, cascade="all, delete-orphan", lazy="selectin")
+    analysis_runs = relationship(
+        "CaseAnalysisRun",
+        back_populates="case",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="CaseAnalysisRun.run_number",
+    )
     reports = relationship("ReportArtifact", back_populates="case", cascade="all, delete-orphan", lazy="selectin")
     consent_events = relationship(
         "BiometricConsentEvent",

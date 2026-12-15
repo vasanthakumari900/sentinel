@@ -1,6 +1,8 @@
+import json
 import os
+from datetime import datetime
 from typing import Any, AsyncGenerator, Dict, List
-from sqlalchemy import text
+from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from app.core.config import settings
 from app.database.base import Base
@@ -9,7 +11,9 @@ engine = create_async_engine(
     settings.DATABASE_URL,
     echo=False,
     future=True,
-    connect_args={"check_same_thread": False} if "sqlite" in settings.DATABASE_URL else {},
+    connect_args={"check_same_thread": False, "timeout": 5.0}
+    if "sqlite" in settings.DATABASE_URL
+    else {},
 )
 
 AsyncSessionLocal = async_sessionmaker(
@@ -44,6 +48,17 @@ _COLUMN_MIGRATIONS = [
     ("cases", "legal_hold_by", "VARCHAR(36)"),
     ("cases", "legal_hold_at", "TIMESTAMP"),
     ("cases", "retention_expires_at", "TIMESTAMP"),
+    ("cases", "is_deleted", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("cases", "deleted_at", "TIMESTAMP"),
+    ("cases", "deleted_by", "VARCHAR(36)"),
+    ("cases", "deletion_status", "VARCHAR(30)"),
+    ("cases", "analysis_run_count", "INTEGER NOT NULL DEFAULT 0"),
+    ("cases", "risk_downgrade_blocked", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("case_analysis_runs", "evidence_fingerprint_version", "INTEGER NOT NULL DEFAULT 1"),
+    ("case_analysis_runs", "evidence_manifest_json", "JSON"),
+    ("case_analysis_runs", "biometric_manifest_minimized", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("case_analysis_runs", "effective_risk_level", "VARCHAR(40)"),
+    ("case_analysis_runs", "effective_trust_score", "FLOAT"),
     ("documents", "encryption_key_id", "VARCHAR(32) DEFAULT 'k1'"),
     ("documents", "expires_at", "TIMESTAMP"),
     ("documents", "legal_hold", "BOOLEAN NOT NULL DEFAULT FALSE"),
@@ -54,6 +69,11 @@ _COLUMN_MIGRATIONS = [
     ("documents", "deleted_at", "TIMESTAMP"),
     ("documents", "deleted_by", "VARCHAR(36)"),
     ("documents", "deletion_reason", "VARCHAR(255)"),
+    ("report_artifacts", "expires_at", "TIMESTAMP"),
+    ("report_artifacts", "is_deleted", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("report_artifacts", "deleted_at", "TIMESTAMP"),
+    ("report_artifacts", "deleted_by", "VARCHAR(36)"),
+    ("report_artifacts", "deletion_reason", "VARCHAR(255)"),
     ("system_settings", "evidence_retention_days", "INTEGER NOT NULL DEFAULT 90"),
     ("system_settings", "report_retention_days", "INTEGER NOT NULL DEFAULT 30"),
     ("system_settings", "auto_purge_enabled", "BOOLEAN NOT NULL DEFAULT TRUE"),
@@ -130,6 +150,381 @@ async def _audit_consent_state_repairs(conn, repairs: List[Dict[str, Any]]) -> N
             )
 
 
+async def _ensure_audit_chain_head(conn) -> None:
+    """Seed or verify the audit-chain head without rewriting existing audit rows."""
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.services.security.audit_service import audit_service
+
+    async with AsyncSession(bind=conn, join_transaction_mode="rollback_only") as audit_db:
+        await audit_service.ensure_chain_head(audit_db)
+
+
+async def _backfill_analysis_runs(conn) -> int:
+    """Create one LEGACY run per existing case analysis without recomputing scores.
+
+    Additive and idempotent: a case that already has any analysis run is skipped.
+    The evidence snapshot uses only active non-biometric documents. Historical
+    scores are copied exactly as stored and are never recomputed.
+    """
+    from app.models.analysis import CaseAnalysis
+    from app.models.analysis_run import CaseAnalysisRun
+    from app.models.case import ScreeningCase
+    from app.models.document import Document
+    from app.services.security.analysis_history_service import (
+        apply_effective_risk,
+        build_evidence_fingerprint,
+        strongest_assessment,
+    )
+
+    existing_case_ids = {
+        str(row[0])
+        for row in (await conn.execute(text("SELECT DISTINCT case_id FROM case_analysis_runs"))).fetchall()
+    }
+    rows = (
+        await conn.execute(
+            text(
+                "SELECT ca.case_id, ca.trust_score, ca.final_risk_level, ca.risk_breakdown, ca.created_at, "
+                "c.trust_score, c.final_risk_level, c.biometric_consent_status, "
+                "c.biometric_consent_granted, c.biometric_consent_version "
+                "FROM case_analyses ca JOIN cases c ON c.case_id = ca.case_id"
+            )
+        )
+    ).fetchall()
+
+    inserted = 0
+    for row in rows:
+        case_id = str(row[0])
+        if case_id in existing_case_ids:
+            continue
+
+        doc_rows = (
+            await conn.execute(
+                select(Document.document_id, Document.sha256_hash, Document.doc_type)
+                .where(
+                    Document.case_id == case_id,
+                    Document.is_deleted.is_(False),
+                    func.upper(func.trim(Document.doc_type)) != "LIVE_SELFIE",
+                )
+                .order_by(Document.document_id)
+            )
+        ).fetchall()
+        biometric_history = (
+            bool(row[8])
+            or int(row[9] or 0) > 0
+            or str(row[7] or "").upper() in ("GRANTED", "WITHDRAWN")
+        )
+        fingerprint, manifest, doc_ids, evidence_count = build_evidence_fingerprint(
+            [
+                {
+                    "document_id": d[0],
+                    "sha256_hash": d[1],
+                    "doc_type": d[2],
+                    "is_deleted": False,
+                }
+                for d in doc_rows
+            ],
+            biometric_document_ids=[d[0] for d in doc_rows] if biometric_history else (),
+        )
+
+        raw_breakdown = row[3]
+        if isinstance(raw_breakdown, str):
+            try:
+                breakdown = json.loads(raw_breakdown) if raw_breakdown else {}
+            except (TypeError, ValueError):
+                breakdown = {}
+        elif isinstance(raw_breakdown, dict):
+            breakdown = raw_breakdown
+        else:
+            breakdown = {}
+        if not isinstance(breakdown, dict):
+            breakdown = {}
+
+        stored_risk = str(row[2] or "INCONCLUSIVE")
+        effective_risk, effective_score = strongest_assessment(
+            [
+                (stored_risk, row[1]),
+                (row[6] or "INCONCLUSIVE", row[5]),
+            ]
+        )
+        effective_breakdown = apply_effective_risk(
+            breakdown,
+            candidate_risk_level=stored_risk,
+            candidate_trust_score=row[1],
+            effective_risk_level=effective_risk or "INCONCLUSIVE",
+            effective_trust_score=effective_score,
+        )
+        created_at = row[4]
+        if isinstance(created_at, str):
+            created_at = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+        await conn.execute(
+            insert(CaseAnalysisRun).values(
+                case_id=case_id,
+                run_number=1,
+                trigger="LEGACY",
+                created_at=created_at,
+                created_by=None,
+                evidence_fingerprint=fingerprint,
+                evidence_fingerprint_version=1,
+                evidence_manifest_json=manifest,
+                biometric_manifest_minimized=True,
+                evidence_count=evidence_count,
+                document_ids_json=doc_ids,
+                consent_version=0,
+                risk_level=stored_risk,
+                trust_score=row[1],
+                effective_risk_level=effective_risk or "INCONCLUSIVE",
+                effective_trust_score=effective_score,
+                assurance_level=breakdown.get("authenticity_assurance_level"),
+                sufficiency_state=breakdown.get("evidence_sufficiency_state"),
+                summary=None,
+                supersedes_run_id=None,
+                downgrade_blocked=False,
+                blocked_reason=None,
+                contains_biometric_reference=False,
+                biometric_scrub_state="NONE",
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE cases SET final_risk_level = :risk_level, trust_score = :trust_score, "
+                "analysis_run_count = 1, risk_downgrade_blocked = FALSE WHERE case_id = :case_id"
+            ),
+            {"case_id": case_id, "risk_level": effective_risk, "trust_score": effective_score},
+        )
+        await conn.execute(
+            update(CaseAnalysis)
+            .where(CaseAnalysis.case_id == case_id)
+            .values(
+                risk_breakdown=effective_breakdown,
+                final_risk_level=effective_risk,
+                trust_score=effective_score,
+            )
+        )
+        existing_case_ids.add(case_id)
+        inserted += 1
+
+    return inserted
+
+
+def _decode_json_list(value: Any) -> List[Any]:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str):
+        try:
+            decoded = json.loads(value)
+        except (TypeError, ValueError):
+            return []
+        return decoded if isinstance(decoded, list) else []
+    return []
+
+
+async def _sanitize_existing_analysis_runs(conn) -> None:
+    """Remove biometric identities from legacy manifests and backfill effective fields."""
+    from app.models.analysis_run import CaseAnalysisRun
+    from app.models.analysis import CaseAnalysis
+    from app.models.case import ScreeningCase
+    from app.models.document import Document
+    from app.services.security.analysis_history_service import (
+        apply_effective_risk,
+        build_evidence_fingerprint,
+        strongest_assessment,
+    )
+
+    runs = (
+        await conn.execute(
+            select(
+                CaseAnalysisRun.id,
+                CaseAnalysisRun.case_id,
+                CaseAnalysisRun.run_number,
+                CaseAnalysisRun.document_ids_json,
+                CaseAnalysisRun.evidence_manifest_json,
+                CaseAnalysisRun.risk_level,
+                CaseAnalysisRun.trust_score,
+                CaseAnalysisRun.effective_risk_level,
+                CaseAnalysisRun.effective_trust_score,
+                CaseAnalysisRun.biometric_manifest_minimized,
+                CaseAnalysisRun.consent_version,
+                CaseAnalysisRun.contains_biometric_reference,
+            )
+        )
+    ).all()
+    grouped: Dict[str, List[Any]] = {}
+    for run in runs:
+        grouped.setdefault(str(run.case_id), []).append(run)
+
+    for case_id, case_runs in grouped.items():
+        case_values = (
+            await conn.execute(
+                select(
+                    ScreeningCase.final_risk_level,
+                    ScreeningCase.trust_score,
+                    ScreeningCase.biometric_consent_status,
+                    ScreeningCase.biometric_consent_granted,
+                    ScreeningCase.biometric_consent_version,
+                ).where(ScreeningCase.case_id == case_id)
+            )
+        ).first()
+        case_has_biometric_history = bool(
+            case_values
+            and (
+                bool(case_values[3])
+                or int(case_values[4] or 0) > 0
+                or str(case_values[2] or "").upper() in ("GRANTED", "WITHDRAWN")
+            )
+        )
+        case_assessments = []
+        for run in case_runs:
+            if bool(run.biometric_manifest_minimized):
+                evidence_docs = [
+                    {
+                        "document_id": item.get("document_id"),
+                        "sha256_hash": item.get("sha256_hash"),
+                        "doc_type": "SUPPORTING_DOCUMENT",
+                        "is_deleted": False,
+                    }
+                    for item in _decode_json_list(run.evidence_manifest_json)
+                    if isinstance(item, dict)
+                ]
+                biometric_ids = ()
+            else:
+                legacy_ids = [str(item) for item in _decode_json_list(run.document_ids_json) if item]
+                doc_rows = []
+                if legacy_ids:
+                    doc_rows = (
+                        await conn.execute(
+                            select(Document.document_id, Document.sha256_hash, Document.doc_type)
+                            .where(
+                                Document.case_id == case_id,
+                                Document.document_id.in_(legacy_ids),
+                                func.upper(func.trim(Document.doc_type)) != "LIVE_SELFIE",
+                            )
+                        )
+                    ).all()
+                evidence_docs = [
+                    {
+                        "document_id": doc.document_id,
+                        "sha256_hash": doc.sha256_hash,
+                        "doc_type": doc.doc_type,
+                        "is_deleted": False,
+                    }
+                    for doc in doc_rows
+                ]
+                biometric_ids = (
+                    legacy_ids
+                    if case_has_biometric_history
+                    or int(run.consent_version or 0) > 0
+                    or bool(run.contains_biometric_reference)
+                    else ()
+                )
+
+            fingerprint, manifest, doc_ids, evidence_count = build_evidence_fingerprint(
+                evidence_docs,
+                biometric_document_ids=biometric_ids,
+            )
+            effective_risk, effective_score = strongest_assessment(
+                [
+                    (
+                        run.effective_risk_level or run.risk_level or "INCONCLUSIVE",
+                        run.effective_trust_score
+                        if run.effective_trust_score is not None
+                        else run.trust_score,
+                    ),
+                    (run.risk_level, run.trust_score),
+                ]
+            )
+            await conn.execute(
+                update(CaseAnalysisRun)
+                .where(CaseAnalysisRun.id == run.id)
+                .values(
+                    evidence_fingerprint=fingerprint,
+                    evidence_fingerprint_version=1,
+                    evidence_manifest_json=manifest,
+                    biometric_manifest_minimized=True,
+                    evidence_count=evidence_count,
+                    document_ids_json=doc_ids,
+                    effective_risk_level=effective_risk,
+                    effective_trust_score=effective_score,
+                )
+            )
+            case_assessments.extend(
+                (
+                    (run.risk_level, run.trust_score),
+                    (effective_risk, effective_score),
+                )
+            )
+
+        latest = max(case_runs, key=lambda item: int(item.run_number))
+        if case_values:
+            case_assessments.append((case_values[0], case_values[1]))
+        effective_risk, effective_score = strongest_assessment(case_assessments)
+        if effective_risk is not None:
+            await conn.execute(
+                update(CaseAnalysisRun)
+                .where(CaseAnalysisRun.id == latest.id)
+                .values(
+                    effective_risk_level=effective_risk,
+                    effective_trust_score=effective_score,
+                )
+            )
+            await conn.execute(
+                update(ScreeningCase)
+                .where(ScreeningCase.case_id == case_id)
+                .values(
+                    final_risk_level=effective_risk,
+                    trust_score=effective_score,
+                    analysis_run_count=len(case_runs),
+                )
+            )
+
+            analysis_values = (
+                await conn.execute(
+                    select(
+                        CaseAnalysis.risk_breakdown,
+                        CaseAnalysis.final_risk_level,
+                        CaseAnalysis.trust_score,
+                    ).where(CaseAnalysis.case_id == case_id)
+                )
+            ).first()
+            if analysis_values:
+                raw_breakdown = analysis_values[0]
+                if isinstance(raw_breakdown, str):
+                    try:
+                        breakdown = json.loads(raw_breakdown) if raw_breakdown else {}
+                    except (TypeError, ValueError):
+                        breakdown = {}
+                elif isinstance(raw_breakdown, dict):
+                    breakdown = raw_breakdown
+                else:
+                    breakdown = {}
+                candidate = breakdown.get("candidate_assessment")
+                if isinstance(candidate, dict):
+                    candidate_risk = candidate.get("risk_level") or analysis_values[1] or effective_risk
+                    candidate_score = candidate.get("trust_score")
+                else:
+                    candidate_risk = analysis_values[1] or effective_risk
+                    candidate_score = analysis_values[2]
+                candidate_risk, candidate_score = strongest_assessment(
+                    [(candidate_risk, candidate_score)]
+                )
+                effective_breakdown = apply_effective_risk(
+                    breakdown,
+                    candidate_risk_level=candidate_risk,
+                    candidate_trust_score=candidate_score,
+                    effective_risk_level=effective_risk,
+                    effective_trust_score=effective_score,
+                )
+                await conn.execute(
+                    update(CaseAnalysis)
+                    .where(CaseAnalysis.case_id == case_id)
+                    .values(
+                        risk_breakdown=effective_breakdown,
+                        final_risk_level=effective_risk,
+                        trust_score=effective_score,
+                    )
+                )
+
+
 async def _ensure_schema_columns(conn) -> List[Dict[str, Any]]:
     is_sqlite = conn.dialect.name == "sqlite"
     for table_name, col_name, col_type in _COLUMN_MIGRATIONS:
@@ -149,6 +544,7 @@ async def _ensure_schema_columns(conn) -> List[Dict[str, Any]]:
     await conn.execute(
         text("CREATE INDEX IF NOT EXISTS ix_cases_biometric_consent_status ON cases (biometric_consent_status)")
     )
+    await _ensure_audit_chain_head(conn)
 
     # STATEMENT ORDER IS A SECURITY CONTROL. Keep this order:
     #   1. repair contradictory WITHDRAWN rows (clear a stale granted=TRUE flag),
@@ -286,6 +682,12 @@ async def _ensure_schema_columns(conn) -> List[Dict[str, Any]]:
 
     # Audit both repairs in the same transaction, so each repair and its audit entry commit together.
     await _audit_consent_state_repairs(conn, repaired_withdrawn_drifts + repaired_consent_drifts)
+
+    # Remove legacy selfie identities before startup backfills or new runs use manifests.
+    await _sanitize_existing_analysis_runs(conn)
+
+    # D2 additive backfill: one LEGACY run per pre-existing analysis. Scores are copied, never recomputed.
+    await _backfill_analysis_runs(conn)
 
     if not is_sqlite:
         for table_name, col_name in _TEXT_COLUMN_TYPE_UPGRADES:

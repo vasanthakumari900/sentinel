@@ -1,5 +1,6 @@
 import io
 import secrets
+from datetime import datetime, timedelta, timezone
 import cv2
 import numpy as np
 import pytest
@@ -23,7 +24,7 @@ async def test_unauthenticated_registration_and_seed_removed(client):
     pw = f"Sec!{secrets.token_hex(8)}9A"
     res = await client.post(
         "/api/v1/auth/register",
-        json={"name": "Rogue", "email": "rogue@sentinel.gov.in", "password": pw, "role": "ADMINISTRATOR"},
+        json={"name": "Rogue", "email": "rogue@example.com", "password": pw, "role": "ADMINISTRATOR"},
     )
     assert res.status_code == 403
 
@@ -35,13 +36,13 @@ async def test_unauthenticated_registration_and_seed_removed(client):
 async def test_weak_password_rejected_and_lockout_enforced(client, admin_headers):
     weak_res = await client.post(
         "/api/v1/auth/register",
-        json={"name": "Weak", "email": "weak@sentinel.gov.in", "password": "short", "role": "VERIFICATION_OFFICER"},
+        json={"name": "Weak", "email": "weak@example.com", "password": "short", "role": "VERIFICATION_OFFICER"},
         headers=admin_headers,
     )
     assert weak_res.status_code == 422
 
     pw = f"Lock!{secrets.token_hex(8)}9A"
-    email = "locktest@sentinel.gov.in"
+    email = "locktest@example.com"
     reg = await client.post(
         "/api/v1/auth/register",
         json={"name": "Lock User", "email": email, "password": pw, "role": "VERIFICATION_OFFICER"},
@@ -67,7 +68,7 @@ async def test_weak_password_rejected_and_lockout_enforced(client, admin_headers
 @pytest.mark.asyncio
 async def test_totp_mfa_enrollment_and_login(client, admin_headers):
     pw = f"Mfa!{secrets.token_hex(8)}9A"
-    email = "mfa_user@sentinel.gov.in"
+    email = "mfa_user@example.com"
     reg = await client.post(
         "/api/v1/auth/register",
         json={"name": "MFA User", "email": email, "password": pw, "role": "INVESTIGATOR"},
@@ -104,17 +105,17 @@ async def test_rbac_idor_encryption_and_chains(client, admin_headers, db_session
 
     await client.post(
         "/api/v1/auth/register",
-        json={"name": "Investigator One", "email": "inv1@sentinel.gov.in", "password": inv_pw, "role": "INVESTIGATOR"},
+        json={"name": "Investigator One", "email": "inv1@example.com", "password": inv_pw, "role": "INVESTIGATOR"},
         headers=admin_headers,
     )
     await client.post(
         "/api/v1/auth/register",
-        json={"name": "Verifier One", "email": "vo1@sentinel.gov.in", "password": vo_pw, "role": "VERIFICATION_OFFICER"},
+        json={"name": "Verifier One", "email": "vo1@example.com", "password": vo_pw, "role": "VERIFICATION_OFFICER"},
         headers=admin_headers,
     )
 
-    inv_tok = (await client.post("/api/v1/auth/login", json={"email": "inv1@sentinel.gov.in", "password": inv_pw})).json()["access_token"]
-    vo_tok = (await client.post("/api/v1/auth/login", json={"email": "vo1@sentinel.gov.in", "password": vo_pw})).json()["access_token"]
+    inv_tok = (await client.post("/api/v1/auth/login", json={"email": "inv1@example.com", "password": inv_pw})).json()["access_token"]
+    vo_tok = (await client.post("/api/v1/auth/login", json={"email": "vo1@example.com", "password": vo_pw})).json()["access_token"]
     inv_hdr = {"Authorization": f"Bearer {inv_tok}"}
     vo_hdr = {"Authorization": f"Bearer {vo_tok}"}
 
@@ -215,6 +216,20 @@ async def test_rbac_idor_encryption_and_chains(client, admin_headers, db_session
 
     # Other investigator/officer cannot delete; owner can delete & remove encrypted files
     assert (await client.delete(f"/api/v1/cases/{case_id}", headers=vo_hdr)).status_code == 403
+    expired_at = datetime.now(timezone.utc) - timedelta(days=1)
+    await db_session.execute(
+        text("UPDATE cases SET retention_expires_at = :expiry WHERE case_id = :cid"),
+        {"expiry": expired_at, "cid": case_id},
+    )
+    await db_session.execute(
+        text("UPDATE documents SET expires_at = :expiry WHERE case_id = :cid"),
+        {"expiry": expired_at, "cid": case_id},
+    )
+    await db_session.execute(
+        text("UPDATE report_artifacts SET expires_at = :expiry WHERE case_id = :cid"),
+        {"expiry": expired_at, "cid": case_id},
+    )
+    await db_session.commit()
     del_res = await client.delete(f"/api/v1/cases/{case_id}", headers=inv_hdr)
     assert del_res.status_code == 200
 

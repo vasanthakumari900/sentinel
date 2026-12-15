@@ -267,6 +267,8 @@ class CaseResponse(BaseModel):
     legal_hold_reason: Optional[str] = None
     legal_hold_at: Optional[datetime] = None
     retention_expires_at: Optional[datetime] = None
+    analysis_run_count: int = Field(default=0, ge=0)
+    risk_downgrade_blocked: bool = False
     created_at: datetime
     updated_at: datetime
     documents: List[DocumentResponse] = Field(default_factory=list)
@@ -400,6 +402,8 @@ class CaseResponse(BaseModel):
                 "legal_hold_reason": value.legal_hold_reason,
                 "legal_hold_at": value.legal_hold_at,
                 "retention_expires_at": value.retention_expires_at,
+                "analysis_run_count": int(getattr(value, "analysis_run_count", 0) or 0),
+                "risk_downgrade_blocked": bool(getattr(value, "risk_downgrade_blocked", False)),
                 "created_at": value.created_at,
                 "updated_at": value.updated_at,
                 "documents": serialized_active_docs,

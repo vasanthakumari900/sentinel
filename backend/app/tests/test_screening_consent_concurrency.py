@@ -116,7 +116,7 @@ async def conc_module_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    admin_email = f"c2c_admin_{secrets.token_hex(4)}@sentinel.gov.in"
+    admin_email = f"c2c_admin_{secrets.token_hex(4)}@example.com"
     admin_pw = f"C2c!{secrets.token_hex(8)}9A"
     async with session_local() as seed:
         seed.add(
@@ -176,7 +176,7 @@ async def c_admin_hdr(c_client, conc_module_db):
 
 
 async def _create_inv(client, admin_hdr, tag: str) -> Dict[str, str]:
-    email = f"c2c_{tag}_{secrets.token_hex(4)}@sentinel.gov.in"
+    email = f"c2c_{tag}_{secrets.token_hex(4)}@example.com"
     pw = f"Inv!{secrets.token_hex(8)}9A"
     reg = await client.post(
         "/api/v1/auth/register",
@@ -632,7 +632,7 @@ async def test_sqlite_true_concurrent_screening_and_withdrawal_both_interleaving
     async with conc_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    adm_email = f"s2c_adm_{secrets.token_hex(4)}@sentinel.gov.in"
+    adm_email = f"s2c_adm_{secrets.token_hex(4)}@example.com"
     adm_pw = f"S2c!{secrets.token_hex(8)}9A"
     async with conc_session_local() as seed:
         seed.add(
@@ -880,11 +880,11 @@ async def test_postgresql_row_locking_sql_compilation_and_dialect_validation_pat
         headers=inv_hdr,
     )
 
-    async def _pg_dialect_lock(db, *, case_id: str, snapshot):
+    async def _pg_dialect_lock(db, *, case_id: str, snapshot, **kwargs):
         bind = db.bind if db.bind is not None else db.get_bind()
         with monkeypatch.context() as mp_inner:
             mp_inner.setattr(bind.dialect, "name", "postgresql")
-            return await orig_lock(db, case_id=case_id, snapshot=snapshot)
+            return await orig_lock(db, case_id=case_id, snapshot=snapshot, **kwargs)
 
     with monkeypatch.context() as mp:
         mp.setattr(ConsentService, "build_case_lock_query", _recording_build)

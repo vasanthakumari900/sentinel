@@ -21,6 +21,7 @@ from app.database.base import Base
 from app.database.session import get_db
 from app.main import app as fastapi_app
 from app.models.analysis import CaseAnalysis, DocumentForensic, OCRResult
+from app.models.analysis_run import CaseAnalysisRun
 from app.models.audit import AuditLog
 from app.models.blockchain import BlockchainRecord
 from app.models.case import ScreeningCase
@@ -116,7 +117,7 @@ async def withdrawal_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    admin_email = f"w_admin_{secrets.token_hex(4)}@sentinel.gov.in"
+    admin_email = f"w_admin_{secrets.token_hex(4)}@example.com"
     admin_pw = f"WAdm!{secrets.token_hex(8)}9A"
     async with session_local() as seed:
         seed.add(
@@ -176,7 +177,7 @@ async def w_admin_hdr(w_client, withdrawal_db):
 
 
 async def _create_user(client, admin_hdr, *, role: str, tag: str) -> Tuple[str, Dict[str, str], str, str]:
-    email = f"{tag}_{secrets.token_hex(4)}@sentinel.gov.in"
+    email = f"{tag}_{secrets.token_hex(4)}@example.com"
     pw = f"WUsr!{secrets.token_hex(8)}9A"
     reg = await client.post(
         "/api/v1/auth/register",
@@ -527,7 +528,7 @@ async def test_selfie_only_and_contradictory_doc_risk_recalculation(
     _, inv_hdr, _, _ = await _create_user(w_client, w_admin_hdr, role="INVESTIGATOR", tag="risk")
     _stub_biometric_pipeline(monkeypatch, similarity=91.0, match_status="MATCH")
 
-    # 1. Selfie-only case -> INCONCLUSIVE and trust_score=None after withdrawal
+    # 1. Withdrawal candidate is INCONCLUSIVE, while effective risk remains sticky.
     c1 = (
         await w_client.post(
             "/api/v1/cases",
@@ -541,11 +542,75 @@ async def test_selfie_only_and_contradictory_doc_risk_recalculation(
         files={"file": ("only_selfie.png", io.BytesIO(_make_selfie_png(3)), "image/png")},
         headers=inv_hdr,
     )
-    assert (await w_client.post(f"/api/v1/screening/process/{c1}?require_selfie=true", headers=inv_hdr)).status_code == 200
+    screening_response = await w_client.post(
+        f"/api/v1/screening/process/{c1}?require_selfie=true",
+        headers=inv_hdr,
+    )
+    assert screening_response.status_code == 200
+    previous_run = (
+        await w_db.execute(
+            select(CaseAnalysisRun)
+            .where(CaseAnalysisRun.case_id == c1)
+            .order_by(CaseAnalysisRun.run_number.desc())
+            .limit(1)
+        )
+    ).scalars().one()
+    assert previous_run.effective_risk_level == "REQUIRES_REVIEW"
+    previous_effective_score = previous_run.effective_trust_score
+    assert previous_effective_score is not None
+
     w1 = await w_client.post(f"/api/v1/cases/{c1}/biometric-consent/withdraw", headers=inv_hdr)
     assert w1.status_code == 200
-    assert w1.json()["updated_case_risk"]["final_risk_level"] == "INCONCLUSIVE"
-    assert w1.json()["updated_case_risk"]["trust_score"] is None
+    updated_risk = w1.json()["updated_case_risk"]
+    assert updated_risk["final_risk_level"] == previous_run.effective_risk_level
+    assert updated_risk["trust_score"] == previous_effective_score
+
+    withdrawal_run = (
+        await w_db.execute(
+            select(CaseAnalysisRun)
+            .where(
+                CaseAnalysisRun.case_id == c1,
+                CaseAnalysisRun.trigger == "CONSENT_WITHDRAWAL",
+            )
+            .order_by(CaseAnalysisRun.run_number.desc())
+            .limit(1)
+        )
+    ).scalars().one()
+    assert withdrawal_run.risk_level == "INCONCLUSIVE"
+    assert withdrawal_run.trust_score is None
+    assert withdrawal_run.effective_risk_level == previous_run.effective_risk_level
+    assert withdrawal_run.effective_trust_score == previous_effective_score
+    assert withdrawal_run.downgrade_blocked is True
+
+    updated_case = (
+        await w_db.execute(
+            select(ScreeningCase)
+            .where(ScreeningCase.case_id == c1)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    updated_analysis = (
+        await w_db.execute(
+            select(CaseAnalysis)
+            .where(CaseAnalysis.case_id == c1)
+            .execution_options(populate_existing=True)
+        )
+    ).scalars().one()
+    assert updated_case.final_risk_level == "REQUIRES_REVIEW"
+    assert updated_case.trust_score == previous_effective_score
+    assert updated_case.risk_downgrade_blocked is True
+    assert updated_analysis.final_risk_level == updated_case.final_risk_level
+    assert updated_analysis.trust_score == updated_case.trust_score
+
+    blocked_event = (
+        await w_db.execute(
+            select(AuditLog).where(
+                AuditLog.action == "RISK_DOWNGRADE_BLOCKED",
+                AuditLog.resource == c1,
+            )
+        )
+    ).scalars().first()
+    assert blocked_event is not None
     assert (await w_client.get(f"/api/v1/reports/{c1}/download", headers=inv_hdr)).status_code == 410
 
     # 2. Case with non-biometric critical contradiction + selfie -> withdrawal preserves non-biometric fraud flag
@@ -1113,7 +1178,7 @@ async def test_sqlite_concurrent_withdrawal_atomic_cas_prevents_duplicate_events
     async with conc_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    adm_email = f"conc_adm_{secrets.token_hex(4)}@sentinel.gov.in"
+    adm_email = f"conc_adm_{secrets.token_hex(4)}@example.com"
     adm_pw = f"CAdm!{secrets.token_hex(8)}9A"
     async with conc_session_local() as seed:
         seed.add(

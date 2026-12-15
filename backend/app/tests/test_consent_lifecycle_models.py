@@ -30,6 +30,7 @@ from app.models.consent import (
 from app.models.user import User, UserRole
 from app.schemas.case import CaseCreate, CaseResponse, CaseUpdate
 from app.schemas.consent import BiometricConsentEventCreate, BiometricConsentEventResponse, BiometricConsentLifecycleState
+from app.services.security.audit_service import audit_service
 
 
 @pytest.mark.asyncio
@@ -158,7 +159,7 @@ async def test_legacy_sqlite_migration_preserves_existing_consent_and_timestamps
             await conn.execute(
                 text(
                     "INSERT INTO users (id, name, email, password_hash, role) "
-                    "VALUES ('u-1', 'Legacy User', 'legacy@sentinel.gov.in', 'hash', 'INVESTIGATOR')"
+                    "VALUES ('u-1', 'Legacy User', 'legacy@example.com', 'hash', 'INVESTIGATOR')"
                 )
             )
             # Pre-existing inconsistent direct-SQL edge rows:
@@ -174,20 +175,32 @@ async def test_legacy_sqlite_migration_preserves_existing_consent_and_timestamps
             )
             await conn.execute(
                 text(
-                    "INSERT INTO audit_logs (id, sequence_num, action, details, entry_hash) "
-                    "VALUES ('aud-1', 1, 'CREATE_CASE', 'Existing audit entry', 'abc123')"
-                )
-            )
-            await conn.execute(
-                text(
                     "INSERT INTO blockchain_records (id, block_index, document_id, document_hash, case_reference, record_hash) "
                     "VALUES ('blk-1', 1, 'doc-1', 'deadbeef', 'CAS-LEG-TRUE', 'rec123')"
                 )
             )
 
-        # Execute additive create_all + _ensure_schema_columns migration
+        # Create new tables, then seed a valid historical entry using the active chain writer.
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+
+        async with AsyncSession(engine) as session:
+            audit_entry = await audit_service.log_event(
+                session,
+                action="CREATE_CASE",
+                details="Existing audit entry",
+                commit=True,
+            )
+            audit_snapshot = {
+                "id": audit_entry.id,
+                "sequence_num": audit_entry.sequence_num,
+                "prev_hash": audit_entry.prev_hash,
+                "entry_hash": audit_entry.entry_hash,
+                "details": audit_entry.details,
+            }
+
+        # Execute the additive column migration against the legacy schema.
+        async with engine.begin() as conn:
             await _ensure_schema_columns(conn)
 
         # Simulate a direct SQL drift on an upgraded DB and re-run migration fail-closed guards
@@ -225,12 +238,18 @@ async def test_legacy_sqlite_migration_preserves_existing_consent_and_timestamps
             assert true_case.biometric_consent_version == 1
             assert true_case.biometric_erasure_status == BiometricErasureStatus.NONE.value
 
-            # Zero fake historical consent events invented; audit & blockchain rows preserved intact
+            # Zero fake historical consent events invented; audit & blockchain rows preserved intact.
             events_count = (await session.execute(text("SELECT COUNT(*) FROM biometric_consent_events"))).scalar()
             assert events_count == 0
-            aud = (await session.execute(select(AuditLog).where(AuditLog.id == "aud-1"))).scalars().first()
+            aud = (
+                await session.execute(select(AuditLog).where(AuditLog.id == audit_snapshot["id"]))
+            ).scalars().first()
             blk = (await session.execute(select(BlockchainRecord).where(BlockchainRecord.id == "blk-1"))).scalars().first()
-            assert aud is not None and aud.entry_hash == "abc123"
+            assert aud is not None
+            assert aud.sequence_num == audit_snapshot["sequence_num"]
+            assert aud.prev_hash == audit_snapshot["prev_hash"]
+            assert aud.entry_hash == audit_snapshot["entry_hash"]
+            assert aud.details == audit_snapshot["details"]
             assert blk is not None and blk.record_hash == "rec123"
 
             drift_case = (
@@ -240,6 +259,55 @@ async def test_legacy_sqlite_migration_preserves_existing_consent_and_timestamps
             assert drift_case.biometric_consent_status == BiometricConsentStatus.WITHDRAWN.value
             assert drift_case.biometric_consent_granted is False
             assert drift_case.biometric_consent_version == 1
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_legacy_sqlite_migration_rejects_unchained_audit_without_rewriting_it():
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        echo=False,
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+            await conn.execute(
+                text(
+                    "INSERT INTO audit_logs "
+                    "(id, sequence_num, action, status, details, entry_hash) "
+                    "VALUES ('aud-unchained', 1, 'LEGACY_EVENT', 'SUCCESS', "
+                    "'Preserve this legacy row', 'abc123')"
+                )
+            )
+
+        with pytest.raises(RuntimeError, match="Legacy unchained audit record detected"):
+            async with engine.begin() as conn:
+                await _ensure_schema_columns(conn)
+
+        async with AsyncSession(engine) as session:
+            row = (
+                await session.execute(
+                    text(
+                        "SELECT sequence_num, action, status, details, prev_hash, entry_hash "
+                        "FROM audit_logs WHERE id = 'aud-unchained'"
+                    )
+                )
+            ).one()
+            assert tuple(row) == (
+                1,
+                "LEGACY_EVENT",
+                "SUCCESS",
+                "Preserve this legacy row",
+                None,
+                "abc123",
+            )
+            chain_heads = (
+                await session.execute(text("SELECT COUNT(*) FROM audit_chain_heads"))
+            ).scalar_one()
+            assert chain_heads == 0
     finally:
         await engine.dispose()
 
@@ -476,7 +544,7 @@ async def test_biometric_consent_event_fk_integrity_immutability_and_pg_ddl():
             user = User(
                 id="usr-cons-1",
                 name="Consent Actor",
-                email="actor@sentinel.gov.in",
+                email="actor@example.com",
                 role=UserRole.INVESTIGATOR.value,
                 password_hash=get_password_hash(f"Test!{secrets.token_hex(8)}9A"),
                 is_active=True,
@@ -638,7 +706,7 @@ async def test_existing_case_api_schema_compatibility_and_spoof_rejection():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    admin_email = f"stage2a_adm_{secrets.token_hex(4)}@sentinel.gov.in"
+    admin_email = f"stage2a_adm_{secrets.token_hex(4)}@example.com"
     admin_pw = f"Adm2A!{secrets.token_hex(8)}9A"
     async with session_local() as seed:
         seed.add(
