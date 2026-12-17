@@ -6,7 +6,8 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node -e \"const fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_process');const out=fs.mkdtempSync(path.join(os.tmpdir(),'sentinel-fe-test-'));try{const tsc=path.join('node_modules','typescript','bin','tsc');cp.execFileSync(process.execPath,[tsc,'src/lib/statusDisplay.test.ts','src/lib/consentDisplay.test.ts','src/lib/clientHelpers.test.ts','--outDir',out,'--module','commonjs','--target','ES2022','--moduleResolution','node','--esModuleInterop','--strict','--skipLibCheck'],{stdio:'inherit'});cp.execFileSync(process.execPath,['--test',path.join(out,'statusDisplay.test.js'),path.join(out,'consentDisplay.test.js'),path.join(out,'clientHelpers.test.js')],{stdio:'inherit'});}finally{fs.rmSync(out,{recursive:true,force:true});}\""
   },
   "dependencies": {
     "clsx": "^2.1.1",

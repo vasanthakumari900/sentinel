@@ -1,8 +1,8 @@
 import os
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Dict, List, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_client_ip, get_current_user, require_role, verify_case_access
 from app.core.crypto import crypto_service
@@ -51,6 +51,11 @@ async def upload_document(
         raise HTTPException(status_code=404, detail="Screening case not found.")
 
     await verify_case_access(case, current_user, db, request=request, require_write=True)
+    if case.status == "CLOSED":
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot upload new documents to a closed case. Reopen the case first.",
+        )
 
     normalized_type = doc_type.strip().upper()
     if normalized_type not in _ALLOWED_DOC_TYPES:
@@ -164,3 +169,104 @@ async def get_document_file(
             "Cache-Control": "no-store",
         },
     )
+
+
+@router.get("/{document_id}/duplicates")
+async def check_cross_case_duplicates(
+    document_id: str,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Detect exact SHA-256 duplicate documents across cases without leaking unauthorized metadata."""
+    result = await db.execute(select(Document).where(Document.document_id == document_id))
+    doc = result.scalars().first()
+    if not doc or doc.is_deleted:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    parent_case = (
+        await db.execute(select(ScreeningCase).where(ScreeningCase.case_id == doc.case_id))
+    ).scalars().first()
+    if not parent_case:
+        raise HTTPException(status_code=404, detail="Parent case not found.")
+
+    await verify_case_access(parent_case, current_user, db, request=request, require_write=False)
+
+    if not doc.sha256_hash:
+        return {
+            "document_id": doc.document_id,
+            "case_id": doc.case_id,
+            "sha256_hash": None,
+            "duplicate_detected_other_cases": False,
+            "authorized_match_count": 0,
+            "restricted_match_count": 0,
+            "authorized_matches": [],
+            "note": "No SHA-256 fingerprint recorded for this document.",
+        }
+
+    is_admin = current_user.role == UserRole.ADMINISTRATOR.value
+    matches_rows = (
+        await db.execute(
+            select(
+                Document.document_id,
+                Document.case_id,
+                Document.doc_type,
+                Document.upload_timestamp,
+                ScreeningCase.created_by,
+                ScreeningCase.assigned_to,
+            )
+            .join(ScreeningCase, ScreeningCase.case_id == Document.case_id)
+            .where(
+                Document.sha256_hash == doc.sha256_hash,
+                Document.document_id != doc.document_id,
+                Document.case_id != doc.case_id,
+                Document.is_deleted.is_(False),
+                ScreeningCase.is_deleted.is_(False),
+            )
+        )
+    ).all()
+
+    authorized_matches: List[Dict[str, Optional[str]]] = []
+    restricted_match_count = 0
+    for m_doc_id, m_case_id, m_doc_type, m_ts, m_owner, m_assignee in matches_rows:
+        if is_admin or m_owner == current_user.id or m_assignee == current_user.id:
+            authorized_matches.append(
+                {
+                    "document_id": m_doc_id,
+                    "case_id": m_case_id,
+                    "doc_type": m_doc_type,
+                    "upload_timestamp": m_ts.isoformat() if m_ts else None,
+                }
+            )
+        else:
+            restricted_match_count += 1
+
+    await audit_service.log_event(
+        db,
+        action="CHECK_DOCUMENT_DUPLICATES",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        resource=doc.document_id,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details=(
+            f"Cross-case SHA-256 duplicate check for {doc.document_id}: "
+            f"authorized={len(authorized_matches)}, restricted={restricted_match_count}"
+        ),
+        commit=True,
+    )
+
+    return {
+        "document_id": doc.document_id,
+        "case_id": doc.case_id,
+        "sha256_hash": doc.sha256_hash,
+        "duplicate_detected_other_cases": bool(authorized_matches or restricted_match_count),
+        "authorized_match_count": len(authorized_matches),
+        "restricted_match_count": restricted_match_count,
+        "authorized_matches": authorized_matches,
+        "note": (
+            "Exact file-byte SHA-256 match only; does not establish document authenticity or "
+            "detect re-scanned/re-compressed visual duplicates. Unauthorized cross-case details are redacted."
+        ),
+    }

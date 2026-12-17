@@ -91,6 +91,25 @@ class MRZService:
             "notes": "Candidate MRZ detected, but line formats deviated from standard TD1/TD2/TD3 specifications.",
         }
 
+    @staticmethod
+    def _evaluate_expiry_status(expiry_raw: str) -> Dict[str, Any]:
+        """Evaluates MRZ YYMMDD expiry date against today without guessing invalid dates."""
+        if not expiry_raw or not re.fullmatch(r"\d{6}", expiry_raw):
+            return {"expiry_date_iso": None, "is_expired": None, "expiry_status": "INVALID_DATE"}
+        yy, mm, dd = int(expiry_raw[0:2]), int(expiry_raw[2:4]), int(expiry_raw[4:6])
+        year = 2000 + yy if yy <= 79 else 1900 + yy
+        try:
+            exp_date = date(year, mm, dd)
+        except ValueError:
+            return {"expiry_date_iso": None, "is_expired": None, "expiry_status": "INVALID_DATE"}
+        today = date.today()
+        is_exp = exp_date < today
+        return {
+            "expiry_date_iso": exp_date.isoformat(),
+            "is_expired": is_exp,
+            "expiry_status": "EXPIRED" if is_exp else "VALID_DATE",
+        }
+
     @classmethod
     def _reconcile_doc_num(cls, doc_num: str, ocr_fields: Dict[str, Any]) -> Tuple[List[str], str]:
         """Performs strict normalized full document-number reconciliation against OCR fields."""
@@ -407,6 +426,7 @@ class MRZService:
             full_name = f"{given_names} {surname}".strip()
 
             all_valid = doc_valid and dob_valid and exp_valid
+            expiry_meta = cls._evaluate_expiry_status(expiry)
             name_truncated = len(line3.rstrip("<")) >= 28
             discrepancies, ocr_consistency_status, field_comparisons = cls._reconcile_with_ocr(
                 doc_num,
@@ -436,11 +456,16 @@ class MRZService:
                     "dob_raw": dob,
                     "gender": "MALE" if gender == "M" else ("FEMALE" if gender == "F" else gender),
                     "expiry_raw": expiry,
+                    **expiry_meta,
                 },
+                "expiry_status": expiry_meta["expiry_status"],
                 "discrepancies_with_ocr": discrepancies,
                 "notes": (
-                    "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
-                    "this syntactic check does not establish document authenticity or Passive Authentication."
+                    (
+                        "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
+                        "this syntactic check does not establish document authenticity or Passive Authentication."
+                        + (" Document expiry date has passed." if expiry_meta["is_expired"] is True else "")
+                    )
                     if all_valid
                     else "TD1 MRZ check-digit mismatch detected."
                 ),
@@ -482,6 +507,7 @@ class MRZService:
             exp_valid = line2[27] == str(cls.compute_check_digit(expiry))
 
             all_valid = doc_valid and dob_valid and exp_valid
+            expiry_meta = cls._evaluate_expiry_status(expiry)
             name_truncated = len(line1[5:].rstrip("<")) >= 29
             discrepancies, ocr_consistency_status, field_comparisons = cls._reconcile_with_ocr(
                 doc_num,
@@ -511,11 +537,16 @@ class MRZService:
                     "dob_raw": dob,
                     "gender": "MALE" if gender == "M" else ("FEMALE" if gender == "F" else gender),
                     "expiry_raw": expiry,
+                    **expiry_meta,
                 },
+                "expiry_status": expiry_meta["expiry_status"],
                 "discrepancies_with_ocr": discrepancies,
                 "notes": (
-                    "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
-                    "this syntactic check does not establish document authenticity or Passive Authentication."
+                    (
+                        "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
+                        "this syntactic check does not establish document authenticity or Passive Authentication."
+                        + (" Document expiry date has passed." if expiry_meta["is_expired"] is True else "")
+                    )
                     if all_valid
                     else "TD2 MRZ check-digit mismatch detected."
                 ),
@@ -556,6 +587,7 @@ class MRZService:
             exp_valid = line2[27] == str(cls.compute_check_digit(expiry))
 
             all_valid = pass_valid and dob_valid and exp_valid
+            expiry_meta = cls._evaluate_expiry_status(expiry)
             name_truncated = len(line1[5:].rstrip("<")) >= 37
             discrepancies, ocr_consistency_status, field_comparisons = cls._reconcile_with_ocr(
                 passport_num,
@@ -589,11 +621,16 @@ class MRZService:
                     "dob_raw": dob,
                     "gender": "MALE" if gender == "M" else ("FEMALE" if gender == "F" else gender),
                     "expiry_raw": expiry,
+                    **expiry_meta,
                 },
+                "expiry_status": expiry_meta["expiry_status"],
                 "discrepancies_with_ocr": discrepancies,
                 "notes": (
-                    "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
-                    "this syntactic check does not establish document authenticity or Passive Authentication."
+                    (
+                        "ICAO Doc 9303 check-digit validation passed (non-cryptographic); "
+                        "this syntactic check does not establish document authenticity or Passive Authentication."
+                        + (" Document expiry date has passed." if expiry_meta["is_expired"] is True else "")
+                    )
                     if all_valid
                     else "TD3 MRZ check-digit mismatch detected; potential tampering with document number or dates."
                 ),

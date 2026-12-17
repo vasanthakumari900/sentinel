@@ -1,6 +1,9 @@
 import io
 import logging
+import os
 import re
+import shutil
+import tempfile
 import threading
 from typing import Any, Dict, List, Optional
 import numpy as np
@@ -35,6 +38,60 @@ class OCRService:
     def __init__(self):
         self.easyocr_reader = None
         self._reader_lock = threading.Lock()
+        self._last_init_error: Optional[str] = None
+
+    def _get_easyocr_model_dir(self) -> Optional[str]:
+        configured = (settings.EASYOCR_MODEL_DIR or os.getenv("EASYOCR_MODULE_PATH") or "").strip()
+        if configured:
+            return configured
+        default_dir = os.path.join(os.path.expanduser("~"), ".EasyOCR", "model")
+        return default_dir if os.path.isdir(default_dir) else None
+
+    def get_runtime_status(self) -> Dict[str, Any]:
+        """Report honest local OCR binary/model readiness without leaking host secrets."""
+        tesseract_cmd = settings.TESSERACT_CMD or "tesseract"
+        tesseract_bin = shutil.which(tesseract_cmd) if os.path.sep not in tesseract_cmd else (
+            tesseract_cmd if os.path.isfile(tesseract_cmd) else None
+        )
+        easyocr_dir = self._get_easyocr_model_dir()
+        easyocr_weights_present = False
+        easyocr_weights_readable = False
+        if easyocr_dir and os.path.isdir(easyocr_dir):
+            try:
+                weights = [f for f in os.listdir(easyocr_dir) if f.endswith(".pth")]
+                easyocr_weights_present = len(weights) > 0
+                for fname in weights:
+                    fpath = os.path.join(easyocr_dir, fname)
+                    try:
+                        with open(fpath, "rb") as fh:
+                            if fh.read(1):
+                                easyocr_weights_readable = True
+                                break
+                    except OSError:
+                        continue
+            except OSError:
+                easyocr_weights_present = False
+        easyocr_ready = bool(
+            _HAS_EASYOCR
+            and settings.USE_EASYOCR
+            and easyocr_weights_readable
+            and self._last_init_error is None
+        )
+        return {
+            "pypdf_available": True,
+            "pymupdf_available": _HAS_PYMUPDF,
+            "pytesseract_installed": _HAS_PYTESSERACT,
+            "tesseract_binary_found": bool(tesseract_bin),
+            "easyocr_installed": _HAS_EASYOCR,
+            "easyocr_enabled": bool(settings.USE_EASYOCR),
+            "easyocr_download_enabled": bool(settings.EASYOCR_DOWNLOAD_ENABLED),
+            "easyocr_model_dir_configured": bool(settings.EASYOCR_MODEL_DIR or os.getenv("EASYOCR_MODULE_PATH")),
+            "easyocr_weights_present": easyocr_weights_present,
+            "easyocr_weights_readable": easyocr_weights_readable,
+            "easyocr_last_init_error": self._last_init_error,
+            "image_ocr_ready": bool((_HAS_PYTESSERACT and tesseract_bin) or easyocr_ready),
+            "pdf_native_extraction_ready": True,
+        }
 
     def _get_easyocr_reader(self):
         if not _HAS_EASYOCR or not settings.USE_EASYOCR:
@@ -43,9 +100,23 @@ class OCRService:
             with self._reader_lock:
                 if self.easyocr_reader is None:
                     try:
-                        self.easyocr_reader = easyocr.Reader(["en"], gpu=False, verbose=False)
+                        reader_kwargs: Dict[str, Any] = {
+                            "gpu": False,
+                            "verbose": False,
+                            "download_enabled": bool(settings.EASYOCR_DOWNLOAD_ENABLED),
+                        }
+                        if settings.EASYOCR_MODEL_DIR:
+                            reader_kwargs["model_storage_directory"] = settings.EASYOCR_MODEL_DIR
+                            reader_kwargs["user_network_directory"] = (
+                                os.path.join(settings.EASYOCR_MODEL_DIR, "user_network")
+                                if settings.EASYOCR_DOWNLOAD_ENABLED
+                                else os.path.join(tempfile.gettempdir(), "sentinel_easyocr_user_network")
+                            )
+                        self.easyocr_reader = easyocr.Reader(["en"], **reader_kwargs)
+                        self._last_init_error = None
                     except Exception as exc:
-                        logger.error("Failed to initialize EasyOCR reader: %s", exc)
+                        self._last_init_error = type(exc).__name__
+                        logger.error("Failed to initialize EasyOCR reader: %s", self._last_init_error)
                         self.easyocr_reader = None
         return self.easyocr_reader
 
@@ -54,6 +125,19 @@ class OCRService:
         if not reader:
             return None
         rgb_img = image_np[:, :, ::-1] if len(image_np.shape) == 3 else image_np
+        # Bound max edge on CPU OCR so large smartphone photos complete promptly instead of timing out.
+        h, w = rgb_img.shape[:2]
+        max_edge = 1600
+        scale = 1.0
+        if max(h, w) > max_edge:
+            import cv2
+            scale = max_edge / float(max(h, w))
+            rgb_img = cv2.resize(
+                rgb_img,
+                (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+                interpolation=cv2.INTER_AREA,
+            )
+        inv_scale = 1.0 / scale
         results = reader.readtext(rgb_img)
         text_parts = []
         for bbox, text, prob in results:
@@ -63,7 +147,7 @@ class OCRService:
                 {
                     "text": text,
                     "confidence": round(float(prob) * 100.0, 1),
-                    "box": [[int(pt[0]), int(pt[1])] for pt in bbox],
+                    "box": [[int(round(pt[0] * inv_scale)), int(round(pt[1] * inv_scale))] for pt in bbox],
                 }
             )
         return "\n".join(text_parts).strip() if text_parts else None
@@ -138,6 +222,8 @@ class OCRService:
                     if out:
                         extracted_text = out
                         engine_used = "EASYOCR_DEEP_NEURAL"
+                    elif self._last_init_error:
+                        errors.append(f"EasyOCR: {self._last_init_error}")
                 except Exception as exc:
                     logger.error("EasyOCR execution error: %s", exc)
                     errors.append(f"EasyOCR: {type(exc).__name__}")

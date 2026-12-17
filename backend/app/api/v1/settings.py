@@ -4,10 +4,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_client_ip, require_role
 from app.core.config import settings
+from app.core.rate_limiter import distributed_rate_limiter
 from app.database.session import get_db
 from app.models.system_setting import SystemSetting
 from app.models.user import User, UserRole
 from app.schemas.settings import SystemSettingsResponse, SystemSettingsUpdate
+from app.services.ai.integration_interfaces import get_postponed_capabilities_report
+from app.services.ai.ocr_service import ocr_service
 from app.services.security.audit_service import audit_service
 
 router = APIRouter(prefix="/settings", tags=["System Settings"])
@@ -32,6 +35,27 @@ async def _get_or_create_settings(db: AsyncSession) -> SystemSetting:
         await db.commit()
         await db.refresh(cfg)
     return cfg
+
+
+@router.get("/runtime-health")
+async def get_runtime_health(
+    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value])),
+):
+    """Administrator-only runtime readiness snapshot for OCR engines, rate limiter, and database dialect."""
+    dialect = "postgresql" if "postgresql" in settings.DATABASE_URL.lower() else "sqlite"
+    return {
+        "database_dialect": dialect,
+        "environment": settings.ENVIRONMENT,
+        "rate_limiter": await distributed_rate_limiter.get_health(),
+        "ocr_runtime": ocr_service.get_runtime_status(),
+        "advanced_verification": {
+            "onnx_synthetic_media_inference": "NOT_IMPLEMENTED",
+            "calibrated_biometric_verification": "NOT_IMPLEMENTED",
+            "issuer_pki_passive_auth": "NOT_IMPLEMENTED",
+            "external_blockchain_anchoring": "NOT_IMPLEMENTED",
+        },
+        "integration_prerequisites": get_postponed_capabilities_report(),
+    }
 
 
 @router.get("", response_model=SystemSettingsResponse)

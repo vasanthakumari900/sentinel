@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
+import BiometricConsentPanel from "@/components/BiometricConsentPanel";
+import CaseGovernancePanel from "@/components/CaseGovernancePanel";
 import TrustScoreGauge from "@/components/TrustScoreGauge";
 import ForensicViewer from "@/components/ForensicViewer";
 import { apiRequest, downloadProtectedFile, fetchProtectedBlobUrl, getErrorMessage } from "@/lib/api";
@@ -23,6 +25,7 @@ import {
   DocumentItem,
   EvidenceCheckItem,
   ExcludedDiagnosticSignal,
+  LedgerRecordItem,
   PerDocumentMRZ,
   PerDocumentQR,
   ScreeningCaseItem,
@@ -194,6 +197,19 @@ export default function ScreeningResultPage() {
   const [error, setError] = useState("");
   const [copiedHash, setCopiedHash] = useState(false);
   const [activeTab, setActiveTab] = useState<DossierTab>("FORENSICS");
+  const [ledgerRecords, setLedgerRecords] = useState<LedgerRecordItem[]>([]);
+  const [ledgerLoadError, setLedgerLoadError] = useState("");
+
+  const reloadCase = useCallback(async () => {
+    if (!caseId) return;
+    try {
+      const data = await apiRequest<ScreeningCaseItem>(`/api/v1/cases/${caseId}`);
+      setCaseData(data);
+      setError("");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to load case."));
+    }
+  }, [caseId]);
 
   useEffect(() => {
     async function loadCase() {
@@ -208,6 +224,18 @@ export default function ScreeningResultPage() {
       }
     }
     loadCase();
+  }, [caseId]);
+
+  useEffect(() => {
+    if (!caseId) return;
+    apiRequest<LedgerRecordItem[]>("/api/v1/blockchain/records?limit=100")
+      .then((items) => {
+        setLedgerRecords(items.filter((r) => r.case_reference === caseId));
+        setLedgerLoadError("");
+      })
+      .catch((err: unknown) => {
+        setLedgerLoadError(getErrorMessage(err, "Failed to verify ledger records."));
+      });
   }, [caseId]);
 
   const docs: DocumentItem[] = caseData?.documents || [];
@@ -681,6 +709,16 @@ export default function ScreeningResultPage() {
             )}
           </div>
         </div>
+
+        <BiometricConsentPanel
+          key={caseData.case_id}
+          caseId={caseData.case_id}
+          createdBy={caseData.created_by}
+          assignedTo={caseData.assigned_to}
+          onConsentChanged={reloadCase}
+        />
+
+        <CaseGovernancePanel caseData={caseData} onUpdated={reloadCase} />
 
         {/* Stage 3 Evidence Checks Ledger */}
         <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
@@ -1359,36 +1397,53 @@ export default function ScreeningResultPage() {
 
         {activeTab === "BLOCKCHAIN" && (
           <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center space-x-2 text-xs font-mono font-bold text-white uppercase">
                 <Blocks className="w-4 h-4 text-zinc-300" />
                 <span>INTERNAL INTEGRITY LEDGER (HASH-CHAINED EVIDENCE)</span>
               </div>
               <span className="text-[11px] font-mono text-zinc-300 border border-zinc-700 bg-zinc-900 px-2 py-0.5 rounded">
-                HASH-CHAINED RECORDING
+                INTERNAL DB ONLY • NOT EXTERNALLY ANCHORED
               </span>
             </div>
 
+            {ledgerLoadError && (
+              <div className="p-2.5 rounded bg-red-950/30 border border-red-800/60 text-[11px] font-mono text-red-200">
+                Ledger lookup error: {ledgerLoadError}
+              </div>
+            )}
+
             <div className="divide-y divide-zinc-800/80 font-mono text-xs">
-              {docs.map((doc, i) => (
-                <div key={i} className="py-3 space-y-2">
-                  <div className="text-white font-semibold flex items-center space-x-2">
-                    <span>Document: {doc.original_filename}</span>
-                    <span className="text-zinc-500">•</span>
-                    <span className="text-zinc-400">{doc.doc_type}</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-zinc-400">
-                    <div>
-                      <span className="text-zinc-500 block">SHA-256 HASH:</span>
-                      <span className="text-zinc-200 break-all">{doc.sha256_hash}</span>
+              {docs.map((doc, i) => {
+                const matchedRecord = ledgerRecords.find(
+                  (rec) => rec.document_id === doc.document_id || rec.document_hash === doc.sha256_hash
+                );
+                return (
+                  <div key={i} className="py-3 space-y-2">
+                    <div className="text-white font-semibold flex items-center space-x-2">
+                      <span>Document: {doc.original_filename}</span>
+                      <span className="text-zinc-500">•</span>
+                      <span className="text-zinc-400">{doc.doc_type}</span>
                     </div>
-                    <div>
-                      <span className="text-zinc-500 block">LEDGER STATUS:</span>
-                      <span className="text-white font-bold">RECORDED & HASH-CHAINED</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-zinc-400">
+                      <div>
+                        <span className="text-zinc-500 block">SHA-256 HASH:</span>
+                        <span className="text-zinc-200 break-all">{doc.sha256_hash}</span>
+                      </div>
+                      <div>
+                        <span className="text-zinc-500 block">LEDGER STATUS:</span>
+                        <span className="text-white font-bold">
+                          {ledgerLoadError
+                            ? "UNAVAILABLE (LOOKUP FAILED)"
+                            : matchedRecord
+                            ? `RECORDED (#${matchedRecord.block_index ?? matchedRecord.block_number ?? "N/A"} • ${matchedRecord.integrity_status})`
+                            : "NOT YET RECORDED"}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

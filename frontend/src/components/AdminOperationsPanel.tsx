@@ -1,0 +1,543 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { apiRequest, getErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { KeyStatusResponse, RetentionStatusResponse, UserListItem } from "@/lib/types";
+import {
+  AlertCircle,
+  Check,
+  KeyRound,
+  RefreshCw,
+  Shield,
+  Trash2,
+  Unlock,
+  UserPlus,
+  Users,
+} from "lucide-react";
+
+const ROLE_OPTIONS = ["ADMINISTRATOR", "INVESTIGATOR", "VERIFICATION_OFFICER"];
+
+export default function AdminOperationsPanel() {
+  const { user: currentUser } = useAuth();
+  const [users, setUsers] = useState<UserListItem[]>([]);
+  const [retentionStatus, setRetentionStatus] = useState<RetentionStatusResponse | null>(null);
+  const [keyStatus, setKeyStatus] = useState<KeyStatusResponse | null>(null);
+  const [runtimeHealth, setRuntimeHealth] = useState<{
+    database_dialect: string;
+    rate_limiter: { status: string; configured_mode: string; redis_reachable: boolean | null; degraded_fallback_active: boolean };
+    ocr_runtime: { pdf_native_extraction_ready: boolean; image_ocr_ready: boolean; tesseract_binary_found: boolean; easyocr_weights_present: boolean };
+    advanced_verification: Record<string, string>;
+  } | null>(null);
+
+  const [usersError, setUsersError] = useState("");
+  const [retentionError, setRetentionError] = useState("");
+  const [keysError, setKeysError] = useState("");
+  const [actionMsg, setActionMsg] = useState("");
+  const [actionErr, setActionErr] = useState("");
+  const [purgePreview, setPurgePreview] = useState<Record<string, unknown> | null>(null);
+  const [reencryptPreview, setReencryptPreview] = useState<Record<string, unknown> | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newRole, setNewRole] = useState("VERIFICATION_OFFICER");
+  const [newPassword, setNewPassword] = useState("");
+
+  const loadAll = useCallback(async () => {
+    const [usersRes, retRes, keysRes, rtRes] = await Promise.allSettled([
+      apiRequest<UserListItem[]>("/api/v1/users"),
+      apiRequest<RetentionStatusResponse>("/api/v1/retention/status"),
+      apiRequest<KeyStatusResponse>("/api/v1/security/keys/status"),
+      apiRequest<{
+        database_dialect: string;
+        rate_limiter: { status: string; configured_mode: string; redis_reachable: boolean | null; degraded_fallback_active: boolean };
+        ocr_runtime: { pdf_native_extraction_ready: boolean; image_ocr_ready: boolean; tesseract_binary_found: boolean; easyocr_weights_present: boolean };
+        advanced_verification: Record<string, string>;
+      }>("/api/v1/settings/runtime-health"),
+    ]);
+
+    if (usersRes.status === "fulfilled") {
+      setUsers(usersRes.value);
+      setUsersError("");
+    } else {
+      setUsersError(getErrorMessage(usersRes.reason, "Failed to load user directory."));
+    }
+
+    if (retRes.status === "fulfilled") {
+      setRetentionStatus(retRes.value);
+      setRetentionError("");
+    } else {
+      setRetentionError(getErrorMessage(retRes.reason, "Failed to load retention status."));
+    }
+
+    if (keysRes.status === "fulfilled") {
+      setKeyStatus(keysRes.value);
+      setKeysError("");
+    } else {
+      setKeysError(getErrorMessage(keysRes.reason, "Failed to load key status."));
+    }
+
+    if (rtRes.status === "fulfilled") {
+      setRuntimeHealth(rtRes.value);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([
+      apiRequest<UserListItem[]>("/api/v1/users"),
+      apiRequest<RetentionStatusResponse>("/api/v1/retention/status"),
+      apiRequest<KeyStatusResponse>("/api/v1/security/keys/status"),
+      apiRequest<{
+        database_dialect: string;
+        rate_limiter: { status: string; configured_mode: string; redis_reachable: boolean | null; degraded_fallback_active: boolean };
+        ocr_runtime: { pdf_native_extraction_ready: boolean; image_ocr_ready: boolean; tesseract_binary_found: boolean; easyocr_weights_present: boolean };
+        advanced_verification: Record<string, string>;
+      }>("/api/v1/settings/runtime-health"),
+    ]).then(([usersRes, retRes, keysRes, rtRes]) => {
+      if (!active) return;
+      if (usersRes.status === "fulfilled") {
+        setUsers(usersRes.value);
+        setUsersError("");
+      } else {
+        setUsersError(getErrorMessage(usersRes.reason, "Failed to load user directory."));
+      }
+      if (retRes.status === "fulfilled") {
+        setRetentionStatus(retRes.value);
+        setRetentionError("");
+      } else {
+        setRetentionError(getErrorMessage(retRes.reason, "Failed to load retention status."));
+      }
+      if (keysRes.status === "fulfilled") {
+        setKeyStatus(keysRes.value);
+        setKeysError("");
+      } else {
+        setKeysError(getErrorMessage(keysRes.reason, "Failed to load key status."));
+      }
+      if (rtRes.status === "fulfilled") {
+        setRuntimeHealth(rtRes.value);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleProvisionUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActionMsg("");
+    setActionErr("");
+    setBusy(true);
+    try {
+      await apiRequest("/api/v1/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          name: newName.trim(),
+          email: newEmail.trim(),
+          role: newRole,
+          password: newPassword,
+        }),
+      });
+      setNewName("");
+      setNewEmail("");
+      setNewPassword("");
+      setActionMsg("New operator account provisioned and audited.");
+      await loadAll();
+    } catch (err: unknown) {
+      setActionErr(getErrorMessage(err, "Failed to provision user account."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRoleChange = async (targetUser: UserListItem, role: string) => {
+    setActionMsg("");
+    setActionErr("");
+    try {
+      await apiRequest(`/api/v1/users/${targetUser.id}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({ role }),
+      });
+      setActionMsg(`Updated role for ${targetUser.email} to ${role}.`);
+      await loadAll();
+    } catch (err: unknown) {
+      setActionErr(getErrorMessage(err, "Failed to update user role."));
+    }
+  };
+
+  const handleStatusToggle = async (targetUser: UserListItem) => {
+    setActionMsg("");
+    setActionErr("");
+    try {
+      await apiRequest(`/api/v1/users/${targetUser.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: !targetUser.is_active }),
+      });
+      setActionMsg(
+        `${targetUser.email} ${targetUser.is_active ? "deactivated" : "reactivated"}.`
+      );
+      await loadAll();
+    } catch (err: unknown) {
+      setActionErr(getErrorMessage(err, "Failed to update user status."));
+    }
+  };
+
+  const handleUnlockUser = async (targetUser: UserListItem) => {
+    setActionMsg("");
+    setActionErr("");
+    try {
+      await apiRequest(`/api/v1/users/${targetUser.id}/unlock`, { method: "POST" });
+      setActionMsg(`Cleared lockout counter for ${targetUser.email}.`);
+    } catch (err: unknown) {
+      setActionErr(getErrorMessage(err, "Failed to unlock account."));
+    }
+  };
+
+  const handleRetentionDryRun = async () => {
+    setActionMsg("");
+    setActionErr("");
+    setBusy(true);
+    try {
+      const res = await apiRequest<Record<string, unknown>>("/api/v1/retention/purge", {
+        method: "POST",
+        body: JSON.stringify({ dry_run: true }),
+      });
+      setPurgePreview(res);
+      setActionMsg("Retention dry-run completed (no records deleted).");
+    } catch (err: unknown) {
+      setActionErr(getErrorMessage(err, "Failed to run retention preview."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReencryptDryRun = async () => {
+    setActionMsg("");
+    setActionErr("");
+    setBusy(true);
+    try {
+      const res = await apiRequest<Record<string, unknown>>("/api/v1/security/keys/reencrypt", {
+        method: "POST",
+        body: JSON.stringify({ dry_run: true, include_reports: true }),
+      });
+      setReencryptPreview(res);
+      setActionMsg("Key rotation dry-run completed (no ciphertexts modified).");
+    } catch (err: unknown) {
+      setActionErr(getErrorMessage(err, "Failed to run key rotation dry-run."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 font-mono text-xs">
+      {actionMsg && (
+        <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-white flex items-center space-x-2">
+          <Check className="w-4 h-4 shrink-0" />
+          <span>{actionMsg}</span>
+        </div>
+      )}
+      {actionErr && (
+        <div className="p-3 rounded-lg bg-red-950/30 border border-red-800/60 text-red-200 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{actionErr}</span>
+        </div>
+      )}
+
+      {/* User Directory & Provisioning */}
+      <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center space-x-2 text-white font-bold uppercase">
+            <Users className="w-4 h-4 text-zinc-300" />
+            <span>OPERATOR &amp; RBAC MANAGEMENT</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            className="px-2.5 py-1 rounded bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white flex items-center space-x-1"
+          >
+            <RefreshCw className="w-3 h-3" />
+            <span>REFRESH</span>
+          </button>
+        </div>
+
+        {usersError ? (
+          <div className="p-3 rounded bg-red-950/30 border border-red-800/60 text-red-200">
+            {usersError}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[11px]">
+              <thead>
+                <tr className="border-b border-zinc-800 text-zinc-400">
+                  <th className="pb-2 pr-3">OPERATOR</th>
+                  <th className="pb-2 pr-3">ROLE</th>
+                  <th className="pb-2 pr-3">MFA</th>
+                  <th className="pb-2 pr-3">STATUS</th>
+                  <th className="pb-2 text-right">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-900">
+                {users.map((u) => {
+                  const isSelf = currentUser?.id === u.id;
+                  return (
+                    <tr key={u.id}>
+                      <td className="py-2.5 pr-3">
+                        <div className="text-white font-semibold">{u.name}</div>
+                        <div className="text-zinc-500">{u.email}</div>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <select
+                          aria-label={`Role for ${u.email}`}
+                          value={u.role}
+                          onChange={(e) => void handleRoleChange(u, e.target.value)}
+                          className="bg-black border border-zinc-800 rounded px-2 py-1 text-zinc-200 outline-none"
+                        >
+                          {ROLE_OPTIONS.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-2.5 pr-3 text-zinc-300">
+                        {u.mfa_enabled ? "ENABLED" : "OFF"}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span
+                          className={`px-2 py-0.5 rounded border text-[10px] ${
+                            u.is_active
+                              ? "border-zinc-700 bg-zinc-900 text-white"
+                              : "border-red-800/60 bg-red-950/30 text-red-200"
+                          }`}
+                        >
+                          {u.is_active ? "ACTIVE" : "DISABLED"}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-right whitespace-nowrap space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleUnlockUser(u)}
+                          className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 inline-flex items-center space-x-1"
+                          title="Reset failed login lockout"
+                        >
+                          <Unlock className="w-3 h-3" />
+                          <span>UNLOCK</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSelf && u.is_active}
+                          onClick={() => void handleStatusToggle(u)}
+                          className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 disabled:opacity-40"
+                        >
+                          {u.is_active ? "DISABLE" : "ENABLE"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {users.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-4 text-center text-zinc-500">
+                      No operator accounts returned.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <form
+          onSubmit={handleProvisionUser}
+          className="pt-4 border-t border-zinc-900 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"
+        >
+          <input
+            type="text"
+            required
+            placeholder="Full Name"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            className="bg-black border border-zinc-800 rounded-lg px-3 py-2 text-white outline-none"
+          />
+          <input
+            type="email"
+            required
+            placeholder="operator@sentinel.gov.in"
+            value={newEmail}
+            onChange={(e) => setNewEmail(e.target.value)}
+            className="bg-black border border-zinc-800 rounded-lg px-3 py-2 text-white outline-none"
+          />
+          <select
+            value={newRole}
+            onChange={(e) => setNewRole(e.target.value)}
+            aria-label="New user role"
+            className="bg-black border border-zinc-800 rounded-lg px-3 py-2 text-white outline-none"
+          >
+            {ROLE_OPTIONS.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+          <input
+            type="password"
+            required
+            minLength={12}
+            placeholder="Strong Temp Password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="bg-black border border-zinc-800 rounded-lg px-3 py-2 text-white outline-none"
+          />
+          <div className="md:col-span-2 lg:col-span-4 flex justify-end">
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-200 text-black font-bold uppercase flex items-center space-x-2 disabled:opacity-50"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>PROVISION OPERATOR</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Retention Status & Key Rotation Status */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div className="flex items-center space-x-2 text-white font-bold uppercase">
+            <Trash2 className="w-4 h-4 text-zinc-300" />
+            <span>RETENTION &amp; LEGAL HOLD STATUS</span>
+          </div>
+          {retentionError ? (
+            <div className="p-2.5 rounded bg-red-950/30 border border-red-800/60 text-red-200">
+              {retentionError}
+            </div>
+          ) : retentionStatus ? (
+            <div className="space-y-2 text-[11px] text-zinc-300">
+              <div className="flex justify-between">
+                <span className="text-zinc-500">EVIDENCE DOCS (ACTIVE / EXPIRED / HELD):</span>
+                <span>
+                  {retentionStatus.documents.active} / {retentionStatus.documents.expired_pending} /{" "}
+                  {retentionStatus.documents.legal_hold}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-500">REPORTS (ACTIVE / EXPIRED / DELETED):</span>
+                <span>
+                  {retentionStatus.reports.active} / {retentionStatus.reports.expired_pending} /{" "}
+                  {retentionStatus.reports.deleted}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-500">CASES UNDER LEGAL HOLD:</span>
+                <span>{retentionStatus.cases_under_legal_hold}</span>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleRetentionDryRun()}
+                className="mt-2 px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white uppercase disabled:opacity-50"
+              >
+                PREVIEW EXPIRED PURGE (DRY RUN)
+              </button>
+              {purgePreview && (
+                <pre className="mt-2 p-2.5 rounded bg-black border border-zinc-800 text-[10px] text-zinc-300 overflow-x-auto">
+                  {JSON.stringify(purgePreview, null, 2)}
+                </pre>
+              )}
+            </div>
+          ) : (
+            <div className="text-zinc-500">Loading retention metrics...</div>
+          )}
+        </div>
+
+        <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div className="flex items-center space-x-2 text-white font-bold uppercase">
+            <KeyRound className="w-4 h-4 text-zinc-300" />
+            <span>ENCRYPTION KEY STATUS</span>
+          </div>
+          {keysError ? (
+            <div className="p-2.5 rounded bg-red-950/30 border border-red-800/60 text-red-200">
+              {keysError}
+            </div>
+          ) : keyStatus ? (
+            <div className="space-y-2 text-[11px] text-zinc-300">
+              <div className="flex justify-between">
+                <span className="text-zinc-500">ACTIVE KEY ID:</span>
+                <span className="text-white font-bold">{keyStatus.active_key_id}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-500">CONFIGURED KEY IDS:</span>
+                <span>{keyStatus.configured_key_ids.join(", ") || "N/A"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-500">PENDING RE-ENCRYPTION TOTAL:</span>
+                <span>{keyStatus.pending_reencryption?.total ?? "N/A"}</span>
+              </div>
+              <div className="text-[10px] text-zinc-500 flex items-center space-x-1 pt-1">
+                <Shield className="w-3 h-3 shrink-0" />
+                <span>Raw encryption key material is never returned by the API.</span>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleReencryptDryRun()}
+                className="mt-2 px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white uppercase disabled:opacity-50"
+              >
+                CHECK RE-ENCRYPTION (DRY RUN)
+              </button>
+              {reencryptPreview && (
+                <pre className="mt-2 p-2.5 rounded bg-black border border-zinc-800 text-[10px] text-zinc-300 overflow-x-auto">
+                  {JSON.stringify(reencryptPreview, null, 2)}
+                </pre>
+              )}
+            </div>
+          ) : (
+            <div className="text-zinc-500">Loading encryption key status...</div>
+          )}
+        </div>
+      </div>
+
+      {/* Runtime Readiness Snapshot */}
+      {runtimeHealth && (
+        <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3 text-[11px]">
+          <div className="text-white font-bold uppercase">RUNTIME READINESS &amp; CAPABILITY STATUS</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-zinc-300">
+            <div className="flex justify-between">
+              <span className="text-zinc-500">DATABASE DIALECT:</span>
+              <span className="text-white uppercase">{runtimeHealth.database_dialect}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-zinc-500">RATE LIMITER:</span>
+              <span>
+                {runtimeHealth.rate_limiter.configured_mode} ({runtimeHealth.rate_limiter.status})
+                {runtimeHealth.rate_limiter.degraded_fallback_active ? " • FALLBACK" : ""}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-zinc-500">IMAGE OCR READY (TESSERACT / EASYOCR):</span>
+              <span>
+                {runtimeHealth.ocr_runtime.image_ocr_ready ? "YES" : "NO"} (tess=
+                {runtimeHealth.ocr_runtime.tesseract_binary_found ? "yes" : "no"}, weights=
+                {runtimeHealth.ocr_runtime.easyocr_weights_present ? "yes" : "no"})
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-zinc-500">PDF NATIVE EXTRACTION:</span>
+              <span>{runtimeHealth.ocr_runtime.pdf_native_extraction_ready ? "READY" : "MISSING"}</span>
+            </div>
+          </div>
+          <div className="pt-2 border-t border-zinc-900 flex flex-wrap gap-2 text-[10px]">
+            {Object.entries(runtimeHealth.advanced_verification).map(([k, v]) => (
+              <span key={k} className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
+                {k}: {v}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -21,9 +21,12 @@ from app.api.v1.settings import router as settings_router
 from app.api.v1.users import router as users_router
 from app.core.config import settings
 from app.core.logging_utils import install_log_redaction
+from app.core.rate_limiter import RateLimitMiddleware, distributed_rate_limiter
 from app.database.session import AsyncSessionLocal, init_db
+from app.services.ai.ocr_service import ocr_service
 from app.services.security.pii_redactor import sanitize_exception_message, sanitize_log_value
 from app.services.security.retention_service import retention_service
+from sqlalchemy import text
 
 logger = logging.getLogger("sentinel.app")
 install_log_redaction()
@@ -68,7 +71,10 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.EXPOSE_API_DOCS else None,
 )
 
-# Strict CORS Policy (never '*' with allow_credentials=True)
+# Per-IP rate limiting runs inside CORSMiddleware so OPTIONS preflight passes and 429s keep CORS headers.
+app.add_middleware(RateLimitMiddleware)
+
+# Strict CORS Policy (never '*' with allow_credentials=True) — added after rate limiter so it is outermost.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
@@ -140,3 +146,38 @@ async def health_check():
         "organization": "Ministry of Home Affairs",
         "problem_statement": "SIH26188",
     }
+
+
+@app.get("/health/ready", tags=["Health"])
+async def readiness_check():
+    """Verify database connectivity, rate-limiter backend, and OCR runtime readiness."""
+    db_ok = False
+    try:
+        async with AsyncSessionLocal() as db:
+            await db.execute(text("SELECT 1"))
+            db_ok = True
+    except Exception as exc:
+        logger.error("Readiness database check failed: %s", type(exc).__name__)
+
+    rl_health = await distributed_rate_limiter.get_health()
+    ocr_health = ocr_service.get_runtime_status()
+
+    redis_required_failed = bool(
+        settings.READINESS_REQUIRE_REDIS and rl_health.get("redis_reachable") is not True
+    )
+    ready = db_ok and not redis_required_failed
+    payload = {
+        "status": "READY" if ready else "NOT_READY",
+        "database": "HEALTHY" if db_ok else "UNAVAILABLE",
+        "rate_limiter": {
+            "status": rl_health["status"],
+            "mode": rl_health["configured_mode"],
+            "redis_reachable": rl_health["redis_reachable"],
+            "degraded_fallback_active": rl_health["degraded_fallback_active"],
+        },
+        "ocr_runtime": {
+            "pdf_native_extraction_ready": ocr_health["pdf_native_extraction_ready"],
+            "image_ocr_ready": ocr_health["image_ocr_ready"],
+        },
+    }
+    return JSONResponse(status_code=200 if ready else 503, content=payload)

@@ -2,16 +2,30 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { Activity, Cpu } from "lucide-react";
+import { Activity, Cpu, Menu } from "lucide-react";
 
-export default function Navbar() {
+interface NavbarProps {
+  onOpenMobileMenu?: () => void;
+}
+
+export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
   const { user } = useAuth();
   const [timeStr, setTimeStr] = useState("");
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      setTimeStr(now.toISOString().replace("T", " ").substring(0, 19) + " UTC");
+      setTimeStr(
+        now.toLocaleString(undefined, {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          timeZoneName: "short",
+        })
+      );
     };
     updateTime();
     const timer = setInterval(updateTime, 1000);
@@ -19,8 +33,18 @@ export default function Navbar() {
   }, []);
 
   return (
-    <header className="h-14 bg-black/90 backdrop-blur border-b border-zinc-800 px-6 flex items-center justify-between shrink-0">
-      <div className="flex items-center space-x-4">
+    <header className="h-14 bg-black/90 backdrop-blur border-b border-zinc-800 px-4 sm:px-6 flex items-center justify-between shrink-0">
+      <div className="flex items-center space-x-3 sm:space-x-4">
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Open navigation menu"
+            className="lg:hidden p-1.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+        )}
         <div className="flex items-center space-x-2 text-xs text-zinc-400">
           <Activity className="w-3.5 h-3.5 text-white" />
           <span className="font-mono text-white font-bold tracking-wider">SENTINEL-SYSTEM-01</span>

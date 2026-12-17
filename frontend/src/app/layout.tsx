@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   title: "SENTINEL ID — Evidence-Based Document Screening & Integrity Assessment",
   description:
     "Evidence-based document screening, non-probabilistic risk assessment, conditional QR/MRZ consistency checks, and internal SHA-256 hash-chain integrity logging.",
+  icons: {
+    icon: "/favicon.png",
+    apple: "/sentinel-logo.png",
+  },
 };
 
 export default function RootLayout({

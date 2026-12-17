@@ -16,6 +16,7 @@ from app.models.manual_risk_override import ManualRiskOverride
 from app.models.blockchain import BlockchainRecord
 from app.models.audit import AuditLog
 from app.models.audit_chain_head import AuditChainHead
+from app.models.audit_legacy_anchor import AuditLegacyAnchor
 from app.models.token import RevokedToken
 from app.models.system_setting import SystemSetting
 from app.models.report import ReportArtifact
@@ -41,6 +42,7 @@ __all__ = [
     "BlockchainRecord",
     "AuditLog",
     "AuditChainHead",
+    "AuditLegacyAnchor",
     "RevokedToken",
     "SystemSetting",
     "ReportArtifact",

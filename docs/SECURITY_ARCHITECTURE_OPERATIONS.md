@@ -18,6 +18,12 @@ SENTINEL ID enforces strict cryptographic separation between authentication, dat
 3. **Audit Chain Preservation:** Because `AUDIT_HMAC_KEY` is independent of `DATA_ENCRYPTION_KEY`, rotating or retiring document encryption keys does **not** invalidate historical audit or ledger records. If `AUDIT_HMAC_KEY` itself is rotated, move the prior key into `AUDIT_HMAC_PREVIOUS_KEYS_JSON` so `GET /api/v1/audit/verify-chain` continues verifying historical entries.
 4. **Recovery Procedure:** Restore database + encrypted evidence volume first, mount the corresponding versioned key bundle from escrow into runtime secrets (`DATA_ENCRYPTION_KEYS_JSON`, `AUDIT_HMAC_KEY`, `AUDIT_HMAC_PREVIOUS_KEYS_JSON`), boot the backend, and verify `GET /api/v1/audit/verify-chain`, `GET /api/v1/blockchain/verify-chain`, and `GET /api/v1/security/keys/status`.
 
+### Legacy Audit History and Canonicalization
+
+The one-time legacy-history anchor is pinned to the verified pre-migration backup containing 12 unchained audit rows and a 94-entry HMAC chain. Its expected legacy-row snapshot fingerprint is `65ea90c81f7b6b6b47c07e3ad74e83b8c899b21f19b922ae1c73b0661b248936`; its expected chained-prefix snapshot fingerprint is `1396aaf8ed0f9b0157ee7f117cd4b7fde8fa2042ee342278738a5d6e0a837faa`. Startup compares deterministic full-row snapshots to these pinned values before anchoring; these SHA-256 values are snapshot checksums, not audit-entry hashes, and do not establish the historical authenticity of unchained records. A mismatch or missing expected history fails closed. This is intentionally deployment-specific: do not update the pinned values to accept another database without independently reviewing it against its own verified backup. Other databases with pre-v2 audit entries but no matching anchor also fail verification until their history is explicitly reviewed; empty databases and chains containing only v2 entries are unaffected.
+
+Existing chained rows with no `canonical_version` retain their original canonicalization and HMACs. Their previously unsigned attribution fields are protected from the anchoring point by an attribution snapshot included in the newly HMAC-signed anchor event. New entries use canonicalization version 2, which signs `user_name`, `user_role`, and `ip_address` along with the existing fields. Legacy rows remain `ANCHORED_UNVERIFIED`; they are not retroactively cryptographically verified.
+
 ---
 
 ## 2. Database Field Encryption Classification

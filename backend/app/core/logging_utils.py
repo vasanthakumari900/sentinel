@@ -41,12 +41,18 @@ class PIIRedactionFilter(logging.Filter):
 class RedactingFormatter(logging.Formatter):
     """Wraps a log formatter to guarantee formatted exceptions and messages have PII redacted."""
 
+    def __init__(self, wrapped_formatter: logging.Formatter):
+        super().__init__()
+        self.wrapped_formatter = wrapped_formatter
+        self._fmt = getattr(wrapped_formatter, "_fmt", self._fmt)
+        self.datefmt = wrapped_formatter.datefmt
+
     def formatException(self, ei) -> str:
-        formatted = super().formatException(ei)
+        formatted = self.wrapped_formatter.formatException(ei)
         return redact_pii(formatted) or formatted
 
     def format(self, record: logging.LogRecord) -> str:
-        rendered = super().format(record)
+        rendered = self.wrapped_formatter.format(record)
         return redact_pii(rendered) or rendered
 
 
@@ -75,6 +81,7 @@ def install_log_redaction() -> None:
             if not any(isinstance(f, PIIRedactionFilter) for f in handler.filters):
                 handler.addFilter(pii_filter)
             if not isinstance(handler.formatter, RedactingFormatter):
-                fmt = handler.formatter._fmt if handler.formatter else "%(levelname)s:%(name)s:%(message)s"
-                datefmt = handler.formatter.datefmt if handler.formatter else None
-                handler.setFormatter(RedactingFormatter(fmt=fmt, datefmt=datefmt))
+                formatter = handler.formatter or logging.Formatter(
+                    "%(levelname)s:%(name)s:%(message)s"
+                )
+                handler.setFormatter(RedactingFormatter(formatter))

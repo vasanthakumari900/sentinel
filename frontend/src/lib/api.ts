@@ -1,5 +1,8 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
+import { authTokenStore } from "./auth-token";
+import { formatApiErrorDetail } from "./clientHelpers";
+
 export class ApiError extends Error {
   status: number;
   data: unknown;
@@ -27,6 +30,11 @@ function buildHeaders(options: RequestInit): Record<string, string> {
     ...((options.headers as Record<string, string>) || {}),
   };
 
+  const token = authTokenStore.get();
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
   if (!(options.body instanceof FormData) && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
@@ -43,7 +51,7 @@ function buildHeaders(options: RequestInit): Record<string, string> {
   return headers;
 }
 
-async function tryRefreshSession(): Promise<boolean> {
+async function tryRefreshSession(): Promise<string | null> {
   try {
     const csrf = getCsrfToken();
     const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
@@ -55,9 +63,13 @@ async function tryRefreshSession(): Promise<boolean> {
         ...(csrf ? { "X-CSRF-Token": csrf } : {}),
       },
     });
-    return res.ok;
+    if (!res.ok) {
+      return null;
+    }
+    const data = (await res.json()) as { access_token?: string };
+    return data.access_token ?? null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -78,20 +90,26 @@ export async function apiRequest<T>(
     !endpoint.includes("/auth/login") &&
     !endpoint.includes("/auth/refresh")
   ) {
-    const refreshed = await tryRefreshSession();
-    if (refreshed) {
+    const newToken = await tryRefreshSession();
+    if (newToken) {
+      authTokenStore.set(newToken);
       return apiRequest<T>(endpoint, options, true);
     }
+    authTokenStore.clear();
   }
 
   if (!response.ok) {
-    let errorData: { detail?: string } | null = null;
+    let errorData: unknown = null;
     try {
-      errorData = (await response.json()) as { detail?: string };
+      errorData = await response.json();
     } catch {
       errorData = { detail: response.statusText };
     }
-    throw new ApiError(errorData?.detail || "Request failed", response.status, errorData);
+    throw new ApiError(
+      formatApiErrorDetail(errorData, response.statusText || "Request failed"),
+      response.status,
+      errorData
+    );
   }
 
   if (response.status === 204) {
@@ -100,16 +118,29 @@ export async function apiRequest<T>(
   return response.json() as Promise<T>;
 }
 
+function buildProtectedGetHeaders(): Record<string, string> {
+  const token = authTokenStore.get();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export async function fetchProtectedBlobUrl(endpoint: string): Promise<string> {
   let response = await fetch(`${API_BASE}${endpoint}`, {
     method: "GET",
     credentials: "include",
+    headers: buildProtectedGetHeaders(),
   });
-  if (response.status === 401 && (await tryRefreshSession())) {
-    response = await fetch(`${API_BASE}${endpoint}`, {
-      method: "GET",
-      credentials: "include",
-    });
+  if (response.status === 401) {
+    const newToken = await tryRefreshSession();
+    if (newToken) {
+      authTokenStore.set(newToken);
+      response = await fetch(`${API_BASE}${endpoint}`, {
+        method: "GET",
+        credentials: "include",
+        headers: buildProtectedGetHeaders(),
+      });
+    } else {
+      authTokenStore.clear();
+    }
   }
   if (!response.ok) {
     throw new ApiError("Failed to fetch protected artifact", response.status, null);
@@ -122,18 +153,26 @@ export async function downloadProtectedFile(endpoint: string, filename: string):
   let response = await fetch(`${API_BASE}${endpoint}`, {
     method: "GET",
     credentials: "include",
+    headers: buildProtectedGetHeaders(),
   });
-  if (response.status === 401 && (await tryRefreshSession())) {
-    response = await fetch(`${API_BASE}${endpoint}`, {
-      method: "GET",
-      credentials: "include",
-    });
+  if (response.status === 401) {
+    const newToken = await tryRefreshSession();
+    if (newToken) {
+      authTokenStore.set(newToken);
+      response = await fetch(`${API_BASE}${endpoint}`, {
+        method: "GET",
+        credentials: "include",
+        headers: buildProtectedGetHeaders(),
+      });
+    } else {
+      authTokenStore.clear();
+    }
   }
   if (!response.ok) {
     let msg = "Download failed";
     try {
-      const err = (await response.json()) as { detail?: string };
-      msg = err?.detail || msg;
+      const errData = await response.json();
+      msg = formatApiErrorDetail(errData, msg);
     } catch {}
     throw new ApiError(msg, response.status, null);
   }

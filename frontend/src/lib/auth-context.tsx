@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "./api";
+import { authTokenStore } from "./auth-token";
 
 export interface User {
   id: string;
@@ -15,8 +16,9 @@ export interface User {
 
 interface AuthContextType {
   user: User | null;
+  accessToken: string | null;
   isLoading: boolean;
-  login: (user: User) => void;
+  login: (accessToken: string, user: User) => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAdmin: boolean;
@@ -30,7 +32,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-
   const refreshUser = useCallback(async () => {
     try {
       const me = await apiRequest<User>("/api/v1/auth/me");
@@ -64,12 +65,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const login = (authenticatedUser: User) => {
+  const login = (accessToken: string, authenticatedUser: User) => {
+    authTokenStore.set(accessToken);
     setUser(authenticatedUser);
     setIsLoading(false);
   };
 
   const logout = async () => {
+    authTokenStore.clear();
     try {
       await apiRequest("/api/v1/auth/logout", { method: "POST" });
     } catch {}
@@ -81,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        accessToken: authTokenStore.get(),
         isLoading,
         login,
         logout,

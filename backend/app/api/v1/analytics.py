@@ -46,10 +46,11 @@ async def get_analytics_summary(
     processing_cases = status_counts.get("PROCESSING", 0)
     pending_cases = queued_pending_cases + processing_cases
     failed_cases = status_counts.get("FAILED", 0)
+    closed_cases = status_counts.get("CLOSED", 0)
     other_status_cases = sum(
         cnt
         for st, cnt in status_counts.items()
-        if st not in ("COMPLETED", "PENDING", "PROCESSING", "FAILED")
+        if st not in ("COMPLETED", "PENDING", "PROCESSING", "FAILED", "CLOSED")
     )
 
     status_distribution: Dict[str, int] = {
@@ -58,6 +59,8 @@ async def get_analytics_summary(
         "PROCESSING": processing_cases,
         "FAILED": failed_cases,
     }
+    if closed_cases > 0:
+        status_distribution["CLOSED"] = closed_cases
     if other_status_cases > 0:
         status_distribution["OTHER"] = other_status_cases
 
@@ -151,6 +154,7 @@ async def get_analytics_summary(
         "queued_pending_cases": queued_pending_cases,
         "processing_cases": processing_cases,
         "failed_cases": failed_cases,
+        "closed_cases": closed_cases,
         "inconclusive_cases": inconclusive_cases,
         "high_risk_cases": high_risk_cases,
         "scored_cases": scored_cases,

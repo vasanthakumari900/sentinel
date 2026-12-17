@@ -20,5 +20,21 @@ class AuditLogResponse(AuditLogCreate):
     prev_hash: Optional[str] = None
     entry_hash: Optional[str] = None
     timestamp: datetime
+    canonical_version: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class LegacyAuditHistoryVerification(BaseModel):
+    status: str
+    record_count: int
+    cryptographically_verified: bool
+
+
+class AuditChainVerificationResponse(BaseModel):
+    valid: bool
+    checked_entries: int
+    cryptographically_verified_entries: int
+    chain_status: str
+    legacy_history: LegacyAuditHistoryVerification
+    message: str

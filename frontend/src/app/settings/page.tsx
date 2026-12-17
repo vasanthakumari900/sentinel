@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
+import AdminOperationsPanel from "@/components/AdminOperationsPanel";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { SystemSettingsData } from "@/lib/types";
@@ -15,6 +16,9 @@ export default function SettingsPage() {
   const [noiseThreshold, setNoiseThreshold] = useState("22.0");
   const [blockchainRpc, setBlockchainRpc] = useState("");
   const [ocrEngine, setOcrEngine] = useState("AUTO_SELECT");
+  const [evidenceRetentionDays, setEvidenceRetentionDays] = useState("90");
+  const [reportRetentionDays, setReportRetentionDays] = useState("30");
+  const [autoPurgeEnabled, setAutoPurgeEnabled] = useState(true);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -35,8 +39,19 @@ export default function SettingsPage() {
         setNoiseThreshold(String(cfg.noise_anomaly_threshold));
         setOcrEngine(cfg.preferred_ocr_engine || "AUTO_SELECT");
         setBlockchainRpc(cfg.blockchain_rpc_url || "");
+        if (cfg.evidence_retention_days !== undefined) {
+          setEvidenceRetentionDays(String(cfg.evidence_retention_days));
+        }
+        if (cfg.report_retention_days !== undefined) {
+          setReportRetentionDays(String(cfg.report_retention_days));
+        }
+        if (cfg.auto_purge_enabled !== undefined) {
+          setAutoPurgeEnabled(Boolean(cfg.auto_purge_enabled));
+        }
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        setErrorMsg(getErrorMessage(err, "Failed to load system settings."));
+      });
   }, [isAdmin]);
 
   const handleSaveThresholds = async (e: React.FormEvent) => {
@@ -52,9 +67,12 @@ export default function SettingsPage() {
           noise_anomaly_threshold: parseFloat(noiseThreshold),
           preferred_ocr_engine: ocrEngine,
           blockchain_rpc_url: blockchainRpc,
+          evidence_retention_days: parseInt(evidenceRetentionDays, 10),
+          report_retention_days: parseInt(reportRetentionDays, 10),
+          auto_purge_enabled: autoPurgeEnabled,
         }),
       });
-      setStatusMsg("System thresholds saved and audited.");
+      setStatusMsg("System thresholds and retention policy saved and audited.");
     } catch (err: unknown) {
       setErrorMsg(getErrorMessage(err, "Failed to save settings."));
     }
@@ -128,8 +146,14 @@ export default function SettingsPage() {
   };
 
   const handleLogoutAll = async () => {
-    await apiRequest("/api/v1/auth/logout-all", { method: "POST" });
-    await logout();
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      await apiRequest("/api/v1/auth/logout-all", { method: "POST" });
+      await logout();
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, "Failed to revoke active sessions."));
+    }
   };
 
   return (
@@ -363,6 +387,46 @@ export default function SettingsPage() {
 
             <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
+                <Shield className="w-4 h-4 text-zinc-300" />
+                <span>DOCUMENT &amp; REPORT RETENTION POLICY</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <div>
+                  <label className="block text-zinc-400 uppercase mb-1">EVIDENCE RETENTION (DAYS)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="3650"
+                    value={evidenceRetentionDays}
+                    onChange={(e) => setEvidenceRetentionDays(e.target.value)}
+                    className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-zinc-400 uppercase mb-1">REPORT RETENTION (DAYS)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="3650"
+                    value={reportRetentionDays}
+                    onChange={(e) => setReportRetentionDays(e.target.value)}
+                    className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
+                  />
+                </div>
+                <label className="inline-flex items-center space-x-2 pb-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoPurgeEnabled}
+                    onChange={(e) => setAutoPurgeEnabled(e.target.checked)}
+                    className="rounded border-zinc-700 bg-black text-white"
+                  />
+                  <span className="text-zinc-300">Auto-purge expired records</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 font-mono text-xs">
+              <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Database className="w-4 h-4 text-zinc-300" />
                 <span>INTEGRITY LEDGER RPC ENDPOINT (OPTIONAL)</span>
               </div>
@@ -374,7 +438,7 @@ export default function SettingsPage() {
                 className="w-full bg-black border border-zinc-800 focus:border-zinc-500 rounded-lg p-2.5 text-white outline-none"
               />
               <p className="text-[10px] text-zinc-500">
-                When left blank, document fingerprints are stored in the internal sequential SHA-256 hash-chain ledger (distinct from the HMAC-SHA256 system audit log).
+                External blockchain anchoring is currently NOT IMPLEMENTED; entries are stored in the internal sequential SHA-256 / HMAC-SHA256 hash-chain ledger regardless of RPC URL configuration.
               </p>
             </div>
 
@@ -394,6 +458,7 @@ export default function SettingsPage() {
             <span>Global forensic thresholds and RPC settings are managed exclusively by Administrators.</span>
           </div>
         )}
+        {isAdmin && <AdminOperationsPanel />}
       </div>
     </AppShell>
   );

@@ -301,12 +301,18 @@ export interface ScreeningCaseItem {
   case_id: string;
   title?: string | null;
   created_by: string;
+  assigned_to?: string | null;
   status: string;
   final_risk_level: string;
   trust_score: number | null;
   summary_notes?: string | null;
   biometric_consent_granted?: boolean;
   biometric_consent_at?: string | null;
+  biometric_consent_status?: BiometricConsentStatusValue;
+  biometric_consent_version?: number;
+  biometric_erasure_status?: BiometricErasureStatusValue;
+  legal_hold?: boolean;
+  legal_hold_reason?: string | null;
   created_at: string;
   updated_at: string;
   documents?: DocumentItem[];
@@ -330,6 +336,7 @@ export interface AnalyticsSummary {
   queued_pending_cases?: number;
   processing_cases?: number;
   failed_cases?: number;
+  closed_cases?: number;
   inconclusive_cases?: number;
   high_risk_cases: number;
   scored_cases?: number;
@@ -356,9 +363,18 @@ export interface AuditLogItem {
   timestamp: string;
 }
 
+export interface LegacyAuditHistoryVerification {
+  status: string;
+  record_count: number;
+  cryptographically_verified: boolean;
+}
+
 export interface ChainVerifyResult {
   valid: boolean;
   checked_entries?: number;
+  cryptographically_verified_entries?: number;
+  chain_status?: string;
+  legacy_history?: LegacyAuditHistoryVerification;
   checked_blocks?: number;
   message: string;
 }
@@ -380,6 +396,12 @@ export interface LedgerStatusInfo {
   status: string;
   ledger_type: string;
   rpc_configured: boolean;
+  rpc_endpoint?: string;
+  contract_address?: string | null;
+  external_anchoring_implemented?: boolean;
+  external_anchoring_status?: string;
+  external_tx_created?: boolean;
+  anchoring_mode?: string;
   cryptographic_algorithm: string;
   notes?: string;
 }
@@ -391,10 +413,188 @@ export interface VerifyHashResult {
   record?: LedgerRecordItem | null;
 }
 
+export type BiometricConsentStatusValue = "NOT_REQUESTED" | "GRANTED" | "WITHDRAWN";
+
+export type BiometricErasureStatusValue =
+  | "NONE"
+  | "PENDING"
+  | "ERASED"
+  | "SUSPENDED_LEGAL_HOLD"
+  | "PARTIAL_FAILURE";
+
+export type BiometricLegalHoldScope = "NONE" | "CASE" | "DOCUMENT" | "MIXED";
+
+export interface BiometricConsentLifecycleState {
+  biometric_consent_granted: boolean;
+  biometric_consent_at: string | null;
+  biometric_consent_status: BiometricConsentStatusValue;
+  biometric_consent_version: number;
+  biometric_consent_granted_by: string | null;
+  biometric_consent_withdrawn_at: string | null;
+  biometric_consent_withdrawn_by: string | null;
+  biometric_consent_withdrawal_reason: string | null;
+  biometric_erasure_status: BiometricErasureStatusValue;
+}
+
+export interface BiometricConsentStatusResponse {
+  case_id: string;
+  consent_state: BiometricConsentLifecycleState;
+  legal_hold_active: boolean;
+  legal_hold_scope: BiometricLegalHoldScope;
+  active_selfie_count: number;
+  deleted_selfie_count: number;
+  biometric_processing_allowed: boolean;
+}
+
+export interface BiometricConsentEventItem {
+  id: string;
+  case_id: string;
+  action: "GRANTED" | "WITHDRAWN";
+  status_before: BiometricConsentStatusValue;
+  status_after: BiometricConsentStatusValue;
+  consent_version: number;
+  actor_user_id?: string | null;
+  reason?: string | null;
+  created_at: string;
+  retention_action?: "NONE" | "IMMEDIATE_BIOMETRIC_PURGE" | "DEFERRED_LEGAL_HOLD";
+  legal_hold_active?: boolean;
+}
+
+export interface BiometricFailedArtifact {
+  artifact_type?: string;
+  artifact_id?: string;
+  error?: string;
+}
+
+export interface BiometricDisposalSummary {
+  selfie_documents_erased: number;
+  selfie_documents_held: number;
+  selfie_documents_failed: number;
+  derived_files_erased: number;
+  derived_files_held: number;
+  derived_files_failed: number;
+  ocr_records_deleted: number;
+  forensic_records_deleted: number;
+  reports_invalidated: number;
+  reports_held: number;
+  reports_failed: number;
+  case_analysis_scrubbed: boolean;
+  case_analysis_recalculated: boolean;
+  non_biometric_documents_preserved: number;
+  ledger_records_preserved: number;
+  failed_artifacts: BiometricFailedArtifact[];
+}
+
+export interface BiometricConsentWithdrawResponse {
+  case_id: string;
+  biometric_consent_granted: boolean;
+  biometric_consent_status: BiometricConsentStatusValue;
+  biometric_consent_version: number;
+  biometric_consent_withdrawn_at: string;
+  biometric_consent_withdrawn_by?: string | null;
+  biometric_consent_withdrawal_reason?: string | null;
+  biometric_erasure_status: BiometricErasureStatusValue;
+  idempotent_replay: boolean;
+  legal_hold_active: boolean;
+  legal_hold_scope: BiometricLegalHoldScope;
+  erasure_note: string;
+  disposal_summary: BiometricDisposalSummary;
+  updated_case_risk: {
+    status: string;
+    final_risk_level: string;
+    trust_score?: number | null;
+    authenticity_assurance_level?: string | null;
+  };
+  latest_consent_event?: BiometricConsentEventItem | null;
+}
+
 export interface SystemSettingsData {
   face_similarity_threshold: number;
   ela_anomaly_threshold: number;
   noise_anomaly_threshold: number;
   preferred_ocr_engine: string;
   blockchain_rpc_url?: string | null;
+  evidence_retention_days?: number;
+  report_retention_days?: number;
+  auto_purge_enabled?: boolean;
+  updated_at?: string | null;
+}
+
+export interface AnalysisRunItem {
+  id: string;
+  case_id: string;
+  run_number: number;
+  trigger: string;
+  created_at: string;
+  created_by?: string | null;
+  evidence_fingerprint?: string | null;
+  evidence_fingerprint_version?: number;
+  evidence_count: number;
+  consent_version: number;
+  candidate_risk_level: string;
+  candidate_trust_score: number | null;
+  effective_risk_level?: string | null;
+  effective_trust_score?: number | null;
+  assurance_level?: string | null;
+  sufficiency_state?: string | null;
+  summary?: string | null;
+  downgrade_blocked: boolean;
+  blocked_reason?: string | null;
+  contains_biometric_reference?: boolean;
+  biometric_scrub_state?: string;
+}
+
+export interface RiskOverrideItem {
+  id: string;
+  case_id: string;
+  original_risk_level: string;
+  requested_risk_level: string;
+  reason: string;
+  requested_by: string;
+  requested_at: string;
+  status: string;
+  approved_by?: string | null;
+  rejected_by?: string | null;
+  decided_at?: string | null;
+  decision_reason?: string | null;
+}
+
+export interface UserListItem {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+  mfa_enabled: boolean;
+  must_change_password?: boolean;
+  created_at?: string;
+  last_login?: string | null;
+}
+
+export interface RetentionStatusResponse {
+  policy: {
+    evidence_retention_days: number;
+    report_retention_days: number;
+    auto_purge_enabled: boolean;
+  };
+  scheduler_lock?: Record<string, unknown>;
+  documents: {
+    active: number;
+    expired_pending: number;
+    legal_hold: number;
+    deleted: number;
+  };
+  reports: {
+    active: number;
+    expired_pending: number;
+    deleted: number;
+  };
+  cases_under_legal_hold: number;
+}
+
+export interface KeyStatusResponse {
+  active_key_id: string;
+  configured_key_ids: string[];
+  ciphertext_distribution: Record<string, number>;
+  pending_reencryption: Record<string, number>;
 }

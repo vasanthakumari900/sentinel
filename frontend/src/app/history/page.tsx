@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiRequest, downloadProtectedFile, getErrorMessage } from "@/lib/api";
+import { formatLocalDateTime } from "@/lib/clientHelpers";
 import { useAuth } from "@/lib/auth-context";
 import {
   formatNullableNumber,
@@ -33,6 +34,7 @@ export default function HistoryPage() {
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [hideEmptyPending, setHideEmptyPending] = useState(true);
   const [actionError, setActionError] = useState("");
   const { isInvestigator, isAdmin } = useAuth();
 
@@ -99,6 +101,11 @@ export default function HistoryPage() {
     }
   };
 
+  const visibleCases = hideEmptyPending
+    ? cases.filter((c) => !(c.status === "PENDING" && (c.documents?.length ?? 0) === 0))
+    : cases;
+  const hiddenEmptyCount = cases.length - visibleCases.length;
+
   const getStatusAndOutcomeCell = (caseItem: ScreeningCaseItem) => {
     const workflowStatus = (caseItem.status || "").trim().toUpperCase();
     const riskLevel = (caseItem.final_risk_level || "").trim().toUpperCase();
@@ -121,6 +128,17 @@ export default function HistoryPage() {
             PROCESSING
           </span>
           <div className="text-[10px] font-mono text-zinc-500">Analysis in progress</div>
+        </div>
+      );
+    }
+
+    if (workflowStatus === "CLOSED") {
+      return (
+        <div className="space-y-1">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-zinc-200 border-zinc-600">
+            CLOSED
+          </span>
+          <div className="text-[10px] font-mono text-zinc-500">Evidence retained</div>
         </div>
       );
     }
@@ -216,10 +234,21 @@ export default function HistoryPage() {
             >
               <option value="">ALL STATUSES</option>
               <option value="COMPLETED">COMPLETED</option>
+              <option value="CLOSED">CLOSED</option>
               <option value="PENDING">PENDING</option>
               <option value="PROCESSING">PROCESSING</option>
               <option value="FAILED">FAILED</option>
             </select>
+
+            <label className="inline-flex items-center space-x-1.5 text-[11px] text-zinc-400 cursor-pointer select-none whitespace-nowrap">
+              <input
+                type="checkbox"
+                checked={hideEmptyPending}
+                onChange={(e) => setHideEmptyPending(e.target.checked)}
+                className="rounded border-zinc-700 bg-black text-white"
+              />
+              <span>Hide 0-file drafts</span>
+            </label>
 
             <button
               onClick={loadCases}
@@ -230,26 +259,40 @@ export default function HistoryPage() {
           </div>
         </div>
 
+        {hiddenEmptyCount > 0 && (
+          <div className="text-[11px] font-mono text-zinc-500 flex items-center justify-between px-1">
+            <span>
+              Hiding {hiddenEmptyCount} empty 0-file PENDING draft case(s). Screened documents appear immediately at the top.
+            </span>
+            <button
+              type="button"
+              onClick={() => setHideEmptyPending(false)}
+              className="text-zinc-300 underline hover:text-white"
+            >
+              Show all
+            </button>
+          </div>
+        )}
+
         <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800">
           {loading ? (
             <div className="py-12 text-center text-xs font-mono text-zinc-400">QUERYING ARCHIVES...</div>
-          ) : cases.length > 0 ? (
+          ) : visibleCases.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
                   <tr className="border-b border-zinc-800 text-zinc-400">
-                    <th className="pb-3 pr-3">CASE ID</th>
-                    <th className="pb-3 pr-3">TITLE</th>
-                    <th className="pb-3 pr-3">TIMESTAMP</th>
-                    <th className="pb-3 pr-3">DOCUMENTS</th>
-                    <th className="pb-3 pr-3">TECHNICAL SCORE</th>
-                    <th className="pb-3 pr-3">ASSURANCE &amp; EVIDENCE</th>
-                    <th className="pb-3 pr-3">STATUS / OUTCOME</th>
+                    <th className="pb-3 pr-3">CASE</th>
+                    <th className="pb-3 pr-3">DATE</th>
+                    <th className="pb-3 pr-3">FILES</th>
+                    <th className="pb-3 pr-3">SCORE</th>
+                    <th className="pb-3 pr-3">ASSURANCE</th>
+                    <th className="pb-3 pr-3">STATUS</th>
                     <th className="pb-3 text-right">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/80">
-                  {cases.map((c) => {
+                  {visibleCases.map((c) => {
                     const workflowStatus = (c.status || "").trim().toUpperCase();
                     const isNonCompletedWorkflow =
                       workflowStatus === "FAILED" ||
@@ -277,61 +320,46 @@ export default function HistoryPage() {
 
                     return (
                       <tr key={c.case_id} className="hover:bg-zinc-900/60 transition">
-                        <td className="py-3 pr-3 font-semibold text-white whitespace-nowrap">{c.case_id}</td>
-                        <td className="py-3 pr-3 text-zinc-300 truncate max-w-[160px]">{c.title || "Untitled"}</td>
-                        <td className="py-3 pr-3 text-zinc-400 whitespace-nowrap">
-                          {new Date(c.created_at).toLocaleString()}
+                        <td className="py-3 pr-3 max-w-[210px]">
+                          <div className="font-semibold text-white whitespace-nowrap">{c.case_id}</div>
+                          <div className="text-[11px] text-zinc-400 truncate">{c.title || "Untitled"}</div>
                         </td>
                         <td className="py-3 pr-3 text-zinc-400 whitespace-nowrap">
-                          {c.documents?.length ?? 0} file(s)
+                          {formatLocalDateTime(c.created_at)}
+                        </td>
+                        <td className="py-3 pr-3 text-zinc-400 whitespace-nowrap">
+                          {c.documents?.length ?? 0}
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">
                           {hasScore ? (
-                            <div>
-                              <span className="font-bold text-white">
-                                {formatNullableNumber(resolvedScore, "/100", "N/A")}
-                              </span>
-                              <div className="text-[10px] text-zinc-500">Technical index</div>
-                            </div>
+                            <span className="font-bold text-white">
+                              {formatNullableNumber(resolvedScore, "/100", "N/A")}
+                            </span>
                           ) : (
-                            <div>
-                              <span className="text-zinc-400 font-semibold">N/A</span>
-                              <div className="text-[10px] text-zinc-500">
-                                {workflowStatus === "FAILED"
-                                  ? "Failed run"
-                                  : isNonCompletedWorkflow
-                                  ? "Not completed"
-                                  : "Not scored"}
-                              </div>
-                            </div>
+                            <span className="text-zinc-500">N/A</span>
                           )}
                         </td>
                         <td className="py-3 pr-3">
                           {assuranceMeta ? (
-                            <div className="space-y-1">
+                            <div className="space-y-0.5">
                               <span
                                 className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold ${assuranceMeta.badgeStyle}`}
                               >
                                 {assuranceMeta.label}
                               </span>
-                              {rb?.evidence_sufficiency_state && (
-                                <div className="text-[10px] text-zinc-400">
-                                  {getSufficiencyStateLabel(rb.evidence_sufficiency_state)}
-                                </div>
-                              )}
                               {hasUsableEvidenceGap ? (
-                                <div className="text-[10px] text-amber-300">
-                                  Insufficient usable baseline evidence
-                                </div>
+                                <div className="text-[10px] text-amber-300">Insufficient baseline evidence</div>
                               ) : hasAssuranceGap ? (
-                                <div className="text-[10px] text-amber-200/80">
-                                  Insufficient for independent assurance
+                                <div className="text-[10px] text-amber-200/80">No issuer assurance</div>
+                              ) : rb?.evidence_sufficiency_state ? (
+                                <div className="text-[10px] text-zinc-500">
+                                  {getSufficiencyStateLabel(rb.evidence_sufficiency_state)}
                                 </div>
                               ) : null}
                             </div>
                           ) : (
                             <span className="text-zinc-500">
-                              {isNonCompletedWorkflow ? "N/A" : "NOT AVAILABLE"}
+                              {isNonCompletedWorkflow ? "—" : "N/A"}
                             </span>
                           )}
                         </td>

@@ -35,13 +35,16 @@ export default function LandingPage() {
       <header className="border-b border-zinc-800 bg-black/90 backdrop-blur sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded bg-white flex items-center justify-center text-black font-bold shadow-sm">
-              <ShieldAlert className="w-5 h-5 text-black" />
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/sentinel-logo.png"
+              alt="SENTINEL ID Logo"
+              className="w-9 h-9 rounded-lg border border-zinc-800 bg-black object-contain p-0.5 shrink-0"
+            />
             <div>
               <div className="font-bold text-white text-base tracking-widest">SENTINEL ID</div>
-              <div className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase">
-                MINISTRY OF HOME AFFAIRS • SIH26188
+              <div className="text-[10px] text-sky-400/90 font-mono tracking-widest uppercase">
+                Enterprise &amp; Campus Identity Screening
               </div>
             </div>
           </div>

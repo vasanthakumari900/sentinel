@@ -1,180 +1,105 @@
 # SENTINEL ID
 
 > **Intelligence for a Safer Tomorrow**  
-> **Problem Statement:** SIH26188 | **Organization:** Ministry of Home Affairs | **Domain:** Blockchain & Cybersecurity | **Event:** Smart India Hackathon 2026
+> **Problem Statement:** SIH26188 | **Organization:** Ministry of Home Affairs | **Domain:** Cybersecurity & Internal Integrity | **Event:** Smart India Hackathon 2026
 
 ---
 
 ## 1. Project Overview
 
-**SENTINEL ID** is a production-grade, AI-powered fake identity and document screening web platform built for high-assurance border control, law enforcement investigations, and official document verification. The platform performs multi-layered forensic inspection on uploaded identity documents (Aadhaar, PAN, Passport, Driving Licence, National IDs, and live biometric captures) and aggregates deterministic evidence into an explainable **Identity Trust Score (0 to 100)** and categorical **Risk Level**.
+**SENTINEL ID** is a modular document screening and case-investigation platform designed around **conservative, evidence-based verification**, privacy protection, and auditability. It processes uploaded identity documents (Aadhaar, PAN, Passport, Driving Licence, supporting documents, and consent-gated optional live selfies) and outputs:
 
-### Critical Non-Negotiable Rule: Zero Mock Data
-Every score, extracted text snippet, and forensic highlight displayed by SENTINEL ID originates from actual mathematical and algorithmic execution on the uploaded files. If a specialized external neural weight or government database integration is unconfigured, the system explicitly reports `FEATURE NOT CONFIGURED` or `INCONCLUSIVE` with configuration instructions instead of fabricating results.
+- A **non-probabilistic Identity Trust Score** (technical assessment index — **not** an authenticity probability or proof of issuer authenticity)
+- An explicit **Authenticity Assurance Level** (`CRYPTOGRAPHICALLY_VERIFIED`, `CONSISTENCY_CORROBORATED`, `SYNTACTIC_AND_HEURISTIC_ONLY`, `UNVERIFIED_INSUFFICIENT`, `COMPROMISED_OR_CONTRADICTORY`)
+- An **Evidence Sufficiency State** separating missing baseline execution from insufficient assurance
+- Per-check evidence ledger entries distinguishing scoring-eligible checks from zero-weight diagnostic telemetry
 
----
-
-## 2. Core Forensic & AI Capabilities
-
-1. **Document Preprocessing & Boundary Detection:**
-   - Binary magic-byte header validation (JPEG, PNG, WEBP, PDF).
-   - High-resolution rendering and embedded image extraction from PDF streams.
-   - Laplacian blur variance detection, contrast analysis, and noise floor estimation.
-2. **Deep Neural OCR & Structured Field Extraction:**
-   - Deep OCR engine powered by EasyOCR and PyMuPDF text stream extraction.
-   - Document-aware pattern tokenizers extracting: Name, DOB, Document Number (PAN, Aadhaar, Passport, DL), Gender, Dates.
-3. **Multi-Layer Image Forensics:**
-   - **Error Level Analysis (ELA):** Recompression at 90% JPEG quality to highlight digital splicing, altered text regions, and photo tampering.
-   - **Noise Inconsistency Analysis:** 32×32 grid variance evaluation revealing disparate background camera noise floors.
-   - **Copy-Move Forgery Detection:** ORB feature keypoint matching detecting cloned signatures, duplicated stamps, or replicated digits.
-   - **Suspicious Region Visualization:** Interactive zoom/pan image viewer with ELA heatmap opacity overlays.
-4. **Biometric Facial Consistency:**
-   - Face detection and normalization via OpenCV cascades.
-   - Structural HOG and luminance gradient face embedding generation.
-   - Cosine similarity comparison between document photograph and live selfie capture.
-5. **Synthetic Media & Deepfake Analysis:**
-   - 2D Fast Fourier Transform (FFT) azimuthal power spectrum analysis detecting periodic high-frequency GAN / diffusion checkerboard artifacts.
-6. **QR Code & Barcode Cross-Validation:**
-   - Real-time decoding of QR codes and 2D barcodes.
-   - Cross-consistency checks against extracted OCR text fields.
-7. **ICAO Doc 9303 MRZ Validation:**
-   - Parses Machine Readable Zones (TD1, TD2, TD3 format).
-   - Modulus-10 checksum validation with ICAO weights `[7, 3, 1]`.
-8. **Cross-Document Intelligence:**
-   - Multi-document comparison (e.g. Passport + PAN) with Indian naming convention token normalization (handling initials e.g. "THARUN B S" vs "Tharun B.S.").
-9. **Cryptographic Blockchain Integrity Ledger:**
-   - Generates SHA-256 fingerprint for every uploaded evidence file.
-   - Immutably records document hashes into a blockchain-backed ledger with block numbers and transaction hashes.
-   - Dedicated **Verify Previously Screened Document** tool for instant tamper detection.
-10. **Official PDF Screening Dossier:**
-    - ReportLab PDF generator exporting official dossiers with SIH26188 branding, timeline, forensic breakdown, and statutory disclaimers.
+> **Zero Fabricated Data & Honest Boundaries:** No dummy data, fake verification results, or simulated blockchain transactions are generated. Unconfigured models, unreadable weights, missing PKI trust anchors, and unimplemented external anchoring are explicitly reported (`NOT_IMPLEMENTED`, `NOT_CONFIGURED`, `NOT_PRESENT`, or `INCONCLUSIVE`).
 
 ---
 
-## 3. Technology Stack
+## 2. Technology Stack
 
-- **Frontend:** Next.js 14, React 18, TypeScript, Tailwind CSS, Lucide Icons.
-- **Backend:** Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy 2.0 (asyncio).
-- **Database:** PostgreSQL (with automatic asynchronous SQLite fallback for zero-config local runs).
-- **Computer Vision & AI:** OpenCV, EasyOCR, PyTorch, PyMuPDF, PyPDF, ReportLab.
-- **Security:** Bcrypt password hashing, PyJWT, RBAC authorization, SHA-256 hashing.
-- **DevOps:** Docker, Docker Compose.
+- **Frontend:** Next.js `16.5.1` (App Router, Turbopack), React `19.3.1`, TypeScript `5.5`, Tailwind CSS `3.4`, Lucide Icons.
+- **Backend:** Python `3.11+` (tested locally on `3.14.2`), FastAPI, Pydantic v2, SQLAlchemy `2.x` (async).
+- **Database:** SQLite (`aiosqlite`) for local evaluation; PostgreSQL 16 (`asyncpg`) target configuration with Alembic scaffolding (`backend/alembic/`).
+- **Rate Limiting:** Redis 7 atomic sliding-window Lua adapter (`RATE_LIMIT_BACKEND=redis|auto|memory`) with fail-closed (`503`) or bounded in-memory degraded fallback (`4096` bucket cap).
+- **Document & Vision Libraries:** PyPDF, PyMuPDF, OpenCV (`opencv-python-headless`), Pillow, SciPy, NumPy, EasyOCR / PyTesseract adapters, ReportLab (PDF dossiers), `qrcode`.
+- **Security:** bcrypt password hashing, PyJWT (`HS256`, short-lived access + rotating refresh tokens), TOTP MFA (`RFC 6238`), versioned AES-256-GCM encryption (`DATA_ENCRYPTION_KEY` / `DATA_ENCRYPTION_KEYS_JSON`), independent `AUDIT_HMAC_KEY`, HttpOnly cookies + double-submit CSRF (`hmac.compare_digest`), strict CORS allowlist, production CSP without `'unsafe-eval'`.
 
 ---
 
-## 4. System Architecture
+## 3. Architecture & Screening Pipeline
 
-```
-                                 ┌───────────────────────────────────────────────┐
-                                 │       SENTINEL ID Next.js 14 Frontend         │
-                                 │     (Tailwind CSS, Lucide, Cyber Theme)       │
-                                 └───────────────────────┬───────────────────────┘
-                                                         │ REST API / SSE
-                                                         ▼
-                                 ┌───────────────────────────────────────────────┐
-                                 │           FastAPI Modular Backend             │
-                                 │     (Python 3.14, Pydantic v2, SQLAlchemy)    │
-                                 └───────┬───────────────────────────────┬───────┘
-                                         │                               │
-                 ┌───────────────────────┴─────────┐         ┌───────────┴───────────────────────┐
-                 ▼                                 ▼         ▼                                   ▼
-┌─────────────────────────────────┐   ┌──────────────────────────────┐   ┌───────────────────────────────┐
-│     Relational Database         │   │   Secure Storage Engine      │   │   Blockchain Integrity        │
-│ PostgreSQL / SQLite (asyncpg)   │   │ Original Evidence Retention  │   │ SHA-256 Ledger & EVM Adapter  │
-│ Users, Cases, Documents, Audits │   │ Isolated Derived Forensics   │   │ Tamper-Evident Verification   │
-└─────────────────────────────────┘   └──────────────────────────────┘   └───────────────────────────────┘
-                                                   │
-                                                   ▼
-                                 ┌───────────────────────────────────────────────┐
-                                 │         AI & Forensic Engine Pipeline         │
-                                 ├───────────────────────────────────────────────┤
-                                 │ 1. Document Preprocessing (EXIF, Blur, Noise) │
-                                 │ 2. OCR & Field Extractor (EasyOCR/PyMuPDF)    │
-                                 │ 3. Document Classifier (Heuristic/Structure)  │
-                                 │ 4. Tampering Forensics (ELA, Noise, Copy-Move)│
-                                 │ 5. Face Detection & Similarity (CV2/DNN/HOG)  │
-                                 │ 6. Synthetic Face Analysis (FFT Spectrum)     │
-                                 │ 7. QR / Barcode Decoding & Cross-Validation   │
-                                 │ 8. MRZ Checksum Parser (ICAO Doc 9303 TD1-3)  │
-                                 │ 9. Cross-Document Identity Reconciler         │
-                                 │ 10. Transparent Risk Aggregation (0-100 Score)│
-                                 └───────────────────────────────────────────────┘
+1. **Authentication & Session Layer:** Login with account lockout and optional TOTP MFA, HttpOnly access/refresh cookies, CSRF enforcement on mutations and `/api/v1/auth/refresh`, token revocation (`RevokedToken` + `token_version`), and RBAC (`ADMINISTRATOR`, `INVESTIGATOR`, `VERIFICATION_OFFICER`).
+2. **File Validation & Encrypted Storage:** Extension + magic-byte parity (`.jpg`, `.jpeg`, `.png`, `.webp`, `.pdf`), 15 MB / 8000 px / 25 MP limits, PIL decompression-bomb protection, PDF active-content blocking (`/JavaScript`, `/JS`, `/OpenAction`, `/Launch`, `/RichMedia`, `/EmbeddedFiles`), SHA-256 fingerprinting, AES-256-GCM encryption at rest.
+3. **Document Screening & Verification:**
+   - **OCR (`ocr_service.py`):** Native PDF text extraction (`PyPDF`/`PyMuPDF`) and optional `EasyOCR`/`Tesseract` adapters with readability-verified runtime health checks. OCR confidence is an extraction readability metric, **not** authenticity proof.
+   - **QR (`qr_service.py`):** Bounded multi-stage decoding and strict identifier consistency checks (masked UIDs return `MASKED_PARTIAL_MATCH` / `INCONCLUSIVE`, never `VERIFIED`).
+   - **MRZ (`mrz_service.py`):** ICAO Doc 9303 TD1/TD2/TD3 parsing, modulus-10 check digits (**non-cryptographic** syntax checks only), strict normalized OCR reconciliation, and calendar-validated document expiry status (`EXPIRED`, `VALID_DATE`, `INVALID_DATE`).
+   - **Image Forensics (`image_forensics.py`):** ELA heuristic (`NO_ELA_ANOMALY_DETECTED` naming); Noise inconsistency and ORB copy-move are **diagnostic telemetry only (`weight 0.0`)**.
+   - **Biometrics & Synthetic Media (`face_service.py`, `synthetic_media_service.py`):** Strictly gated behind explicit biometric consent (`BiometricConsentEvent` append-only lifecycle, withdrawal + erasure + legal-hold preservation). HOG face similarity and 2D FFT spectral checks are **uncalibrated heuristics**.
+   - **Risk Engine (`risk_engine.py`):** Deterministic caps on critical contradictions, no phantom points for missing checks, append-only `CaseAnalysisRun` history, evidence-tamper/removal downgrade guard, and two-person manual risk overrides (`requested_by != approved_by`).
+4. **Investigation & Audit Integrity:**
+   - Full case lifecycle: create, list/search/filter, edit (encrypted `title`/`summary_notes`), assign/reassign, close (`CLOSED` retains evidence and blocks mutation), reopen (admin-only), legal hold, retention purge, and two-phase tombstone deletion.
+   - Privacy-preserving cross-case SHA-256 duplicate fingerprint detection (`GET /api/v1/documents/{document_id}/duplicates` — redacts unauthorized case/document IDs).
+   - Separate HMAC-SHA256 chained `audit_logs` (with legacy anchor pinning + admin CSV/JSON export with spreadsheet formula neutralization) and internal sequential SHA-256/HMAC `blockchain_records` ledger.
+
+---
+
+## 4. Key API Route Groups (`/api/v1`)
+
+| Prefix | Purpose |
+| --- | --- |
+| `/auth` | `login`, `register` (admin when public disabled), `refresh` (CSRF-protected), `logout`, `logout-all`, `me`, `change-password`, `mfa/{setup,enable,disable}` |
+| `/cases` | `POST/GET /cases`, `GET/PATCH/DELETE /cases/{id}`, `PATCH /cases/{id}/assign`, `POST /cases/{id}/{close,reopen}`, `GET /cases/{id}/analysis-runs`, `GET/POST /cases/{id}/risk-overrides`, `GET /cases/risk-overrides/pending`, `POST /cases/risk-overrides/{id}/{approve,reject}` |
+| `/consent` | Biometric consent status, history, withdrawal, and authorized admin retained-evidence disclosure |
+| `/documents` | `POST /upload`, `GET /{id}/file` (decrypted stream), `GET /{id}/duplicates` |
+| `/screening` | `POST /process/{case_id}` (consent-snapshot protected pipeline) |
+| `/reports` | `GET /{case_id}/download` (ReportLab PDF dossier) |
+| `/blockchain` | `GET /records`, `GET /status`, `GET /verify-chain`, `POST /verify-hash`, `POST /verify-file` (cross-case redacted) |
+| `/analytics` | `GET /summary` (real DB counts incl. `closed_cases`, `inconclusive_cases`, nullable `average_trust_score`) |
+| `/audit` | `GET /audit`, `GET /audit/verify-chain`, `GET /audit/export?format=csv|json` (admin-only) |
+| `/retention` | `GET /status`, `POST /purge` (dry-run / execute), `POST /{cases,documents}/{id}/legal-hold` (admin-only) |
+| `/security` | `GET /keys/status`, `POST /keys/reencrypt` (admin-only, never returns key material) |
+| `/users` | `GET /users`, `PATCH /{id}/{role,status}`, `POST /{id}/unlock` (admin-only) |
+| `/settings` | `GET/PUT /settings`, `GET /settings/runtime-health` (admin-only) |
+| `/health` & `/health/ready` | Liveness and readiness probes (DB, rate limiter, OCR runtime) |
+
+---
+
+## 5. Local Development & Testing
+
+```powershell
+# Backend tests (from backend/)
+.\.venv\Scripts\python.exe -m pytest -q
+
+# Read-only schema drift check & offline backup verification
+.\.venv\Scripts\python.exe scripts\check_schema_drift.py --database-url "sqlite:///sentinel.db"
+.\.venv\Scripts\python.exe scripts\backup_verify.py backup --db <path> --storage <path> --out <dir>
+
+# Frontend checks (from frontend/)
+npx tsc --noEmit
+npm run lint
+npm test
+npm run build
 ```
 
 ---
 
-## 5. Quick Start Installation
+## 6. Explicitly Unimplemented / External Capabilities
 
-### Prerequisites
-- Python 3.10+
-- Node.js 18+ and npm
-- (Optional) Docker and Docker Compose
-
-### 1. Backend Setup
-```bash
-# Clone repository
-cd sentinel
-
-# Install backend dependencies
-pip install -r backend/requirements.txt
-
-# Seed default demo roles (Admin, Investigator, Verifier)
-python backend/seed.py
-
-# Launch FastAPI backend
-uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-The backend API and Swagger UI will be live at `http://localhost:8000/docs`.
-
-### 2. Frontend Setup
-```bash
-# In a new terminal:
-cd sentinel/frontend
-
-# Install dependencies
-npm install
-
-# Start Next.js development server
-npm run dev
-```
-The application will be accessible at `http://localhost:3000`.
+Defined as fail-closed integration contracts in `backend/app/services/ai/integration_interfaces.py`:
+- **ONNX synthetic-media inference** (`NOT_IMPLEMENTED` — requires licensed model & evaluated dataset)
+- **Calibrated biometric face verification** (`NOT_IMPLEMENTED` — requires licensed embeddings & FAR/FRR calibration)
+- **Issuer PKI / ICAO Passive Authentication** (`NOT_IMPLEMENTED` — requires CSCA trust store & SOD verifier)
+- **External blockchain anchoring** (`NOT_IMPLEMENTED` — internal DB hash chain only)
 
 ---
 
-## 6. Bootstrapping Accounts & Role Security
+## 7. Operational Documentation
 
-For local evaluation, run `python backend/seed.py` (optionally setting `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in your environment). If passwords are not provided via environment variables, `seed.py` generates strong one-time credentials at initialization and flags them for rotation (`must_change_password=True`).
-
-| Role | Default Email | Permissions |
-|---|---|---|
-| **Administrator** | `admin@sentinel.gov.in` | Full Access, Audit Logs & HMAC Verification, Settings, User Management |
-| **Investigator** | `investigator@sentinel.gov.in` | Create Owned Cases, Upload Encrypted Evidence, Run Forensics, Export Dossiers |
-| **Verification Officer** | `officer@sentinel.gov.in` | View Assigned Screenings (Read-Only), Verify Hashes, Inspect Reports |
-
-*All operators can enroll RFC 6238 TOTP Multi-Factor Authentication (AAL2) and rotate passwords from `/settings`.*
-
----
-
-## 7. Running Backend Unit Tests
-
-A comprehensive test suite validates authentication, ELA execution, noise variance, ICAO MRZ checksums, and risk aggregation bounds:
-```bash
-python -m pytest backend/app/tests -v
-```
-
----
-
-## 8. Docker Deployment & Security Operations
-
-To launch the full stack (PostgreSQL + FastAPI + Next.js) in containerized mode (ensure `.env` defines independent `SECRET_KEY`, `DATA_ENCRYPTION_KEY`, and `AUDIT_HMAC_KEY`):
-```bash
-docker compose up --build
-```
-
-For production key separation, backup/recovery procedures, retention scheduler coordination, and cryptographic-erasure guidance, see [SECURITY_ARCHITECTURE_OPERATIONS.md](docs/SECURITY_ARCHITECTURE_OPERATIONS.md).
-
----
-
-## 9. Statutory Disclaimer
-
-SENTINEL ID provides algorithmic risk intelligence designed to support human investigators and officers. All scores, classifications, and ELA heatmaps are automated assessments. This system does not constitute an official government certification or legal determination of authenticity.
+- [Security Architecture & Operations](docs/SECURITY_ARCHITECTURE_OPERATIONS.md)
+- [Backup & Recovery Runbook](docs/BACKUP_AND_RECOVERY.md)
+- [PostgreSQL, Redis, Alembic, OCR & Docker Guide](docs/DEPLOYMENT_AND_POSTGRES_REDIS_GUIDE.md)
+- [Playwright E2E Suite Guide](frontend/e2e/README.md)

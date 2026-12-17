@@ -445,3 +445,9 @@ class CaseUpdate(BaseModel):
                     f"Server-controlled consent lifecycle fields cannot be supplied by client input: {', '.join(forbidden)}"
                 )
         return value
+
+
+class CaseAssign(BaseModel):
+    assigned_to: Optional[str] = Field(default=None, max_length=128)
+
+    model_config = ConfigDict(extra="forbid")

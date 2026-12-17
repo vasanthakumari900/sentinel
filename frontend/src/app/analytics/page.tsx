@@ -70,6 +70,13 @@ export default function AnalyticsPage() {
       ? Math.max(0, totalCases - processedCases - pendingQueueCases)
       : null
     : null;
+  const closedCases = hasSummary
+    ? typeof data.closed_cases === "number" && Number.isFinite(data.closed_cases)
+      ? Math.max(0, data.closed_cases)
+      : hasStatusDist && typeof data.status_distribution?.CLOSED === "number"
+      ? Math.max(0, data.status_distribution.CLOSED)
+      : 0
+    : 0;
   const otherStatusCases =
     hasStatusDist && typeof data.status_distribution?.OTHER === "number"
       ? Math.max(0, data.status_distribution.OTHER)
@@ -408,6 +415,16 @@ export default function AnalyticsPage() {
                         barColor: "bg-red-500/80",
                         note: "Terminated pipeline errors (excluded from completed risk counts)",
                       },
+                      ...(closedCases > 0
+                        ? [
+                            {
+                              label: "CLOSED (EVIDENCE RETAINED)",
+                              count: closedCases,
+                              barColor: "bg-zinc-600",
+                              note: "Closed cases excluded from active completed risk counts; evidence retained",
+                            },
+                          ]
+                        : []),
                       ...(otherStatusCases > 0
                         ? [
                             {

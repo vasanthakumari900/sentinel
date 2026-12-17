@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, JSON, String, UniqueConstraint, text
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, JSON, String, UniqueConstraint, false
 from sqlalchemy.orm import relationship
 from app.database.base import Base
 
@@ -34,7 +34,7 @@ class CaseAnalysisRun(Base):
     evidence_fingerprint = Column(String(64), nullable=True)
     evidence_fingerprint_version = Column(Integer, default=1, nullable=False)
     evidence_manifest_json = Column(JSON, nullable=True)
-    biometric_manifest_minimized = Column(Boolean, default=False, server_default=text("FALSE"), nullable=False)
+    biometric_manifest_minimized = Column(Boolean, default=False, server_default=false(), nullable=False)
     evidence_count = Column(Integer, default=0, nullable=False)
     document_ids_json = Column(JSON, default=list)
     consent_version = Column(Integer, default=0, nullable=False)

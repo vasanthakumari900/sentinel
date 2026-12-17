@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from sqlalchemy import desc, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,6 +38,37 @@ async def list_ledger_records(
     return result.scalars().all()
 
 
+async def _authorize_ledger_record(
+    db: AsyncSession,
+    record: Optional[dict],
+    current_user: User,
+) -> tuple[Optional[dict], bool]:
+    """Return (record, authorized) so cross-case ledger metadata is never leaked."""
+    if not record:
+        return None, True
+    if current_user.role == UserRole.ADMINISTRATOR.value:
+        return record, True
+    case_ref = record.get("case_reference")
+    if not case_ref:
+        return None, False
+    case_row = (
+        await db.execute(
+            select(ScreeningCase.created_by, ScreeningCase.assigned_to).where(
+                ScreeningCase.case_id == case_ref
+            )
+        )
+    ).first()
+    if case_row and (case_row[0] == current_user.id or case_row[1] == current_user.id):
+        return record, True
+    return None, False
+
+
+_RESTRICTED_MATCH_MESSAGE = (
+    "A matching SHA-256 fingerprint exists in the internal integrity ledger for a case "
+    "outside your authorization scope. Record details are restricted."
+)
+
+
 @router.post("/verify-hash", response_model=IntegrityVerifyResponse)
 async def verify_hash(
     verify_req: IntegrityVerifyRequest,
@@ -46,6 +77,7 @@ async def verify_hash(
     db: AsyncSession = Depends(get_db),
 ):
     res = await ledger_service.verify_hash_integrity(db, verify_req.sha256_hash)
+    visible_record, authorized = await _authorize_ledger_record(db, res["record"], current_user)
     await audit_service.log_event(
         db,
         action="VERIFY_DOCUMENT_HASH",
@@ -53,16 +85,16 @@ async def verify_hash(
         user_name=current_user.name,
         user_role=current_user.role,
         resource=verify_req.sha256_hash[:16],
-        status="SUCCESS",
+        status="SUCCESS" if authorized else "DENIED",
         ip_address=get_client_ip(request),
-        details=f"Hash verification result: {res['status']}",
+        details=f"Hash verification result: {res['status']} (details_visible={authorized})",
         commit=True,
     )
     return IntegrityVerifyResponse(
         sha256_hash=verify_req.sha256_hash,
         status=res["status"],
-        record=res["record"],
-        message=res["message"],
+        record=visible_record,
+        message=res["message"] if authorized else _RESTRICTED_MATCH_MESSAGE,
     )
 
 
@@ -80,6 +112,7 @@ async def verify_uploaded_file(
 
     sha256_hash = calculate_sha256(content)
     res = await ledger_service.verify_hash_integrity(db, sha256_hash)
+    visible_record, authorized = await _authorize_ledger_record(db, res["record"], current_user)
     await audit_service.log_event(
         db,
         action="VERIFY_DOCUMENT_FILE",
@@ -87,16 +120,16 @@ async def verify_uploaded_file(
         user_name=current_user.name,
         user_role=current_user.role,
         resource=sha256_hash[:16],
-        status="SUCCESS",
+        status="SUCCESS" if authorized else "DENIED",
         ip_address=get_client_ip(request),
-        details=f"File hash verification result: {res['status']}",
+        details=f"File hash verification result: {res['status']} (details_visible={authorized})",
         commit=True,
     )
     return IntegrityVerifyResponse(
         sha256_hash=sha256_hash,
         status=res["status"],
-        record=res["record"],
-        message=res["message"],
+        record=visible_record,
+        message=res["message"] if authorized else _RESTRICTED_MATCH_MESSAGE,
     )
 
 
@@ -129,14 +162,18 @@ async def get_blockchain_status(current_user: User = Depends(get_current_user)):
             "configured and external anchoring is NOT IMPLEMENTED."
         )
 
-    safe_rpc_endpoint = sanitize_audit_text(raw_rpc_url, max_len=300) if rpc_configured else "INTERNAL_DB_ONLY"
+    is_admin = current_user.role == UserRole.ADMINISTRATOR.value
+    if rpc_configured:
+        safe_rpc_endpoint = sanitize_audit_text(raw_rpc_url, max_len=300) if is_admin else "CONFIGURED_RESTRICTED"
+    else:
+        safe_rpc_endpoint = "INTERNAL_DB_ONLY"
 
     return {
         "status": "ONLINE",
         "ledger_type": ledger_type,
         "rpc_configured": rpc_configured,
         "rpc_endpoint": safe_rpc_endpoint,
-        "contract_address": settings.BLOCKCHAIN_CONTRACT_ADDRESS,
+        "contract_address": settings.BLOCKCHAIN_CONTRACT_ADDRESS if is_admin else None,
         "external_anchoring_implemented": external_implemented,
         "external_anchoring_status": "NOT_IMPLEMENTED" if not external_implemented else "AVAILABLE",
         "external_tx_created": False,

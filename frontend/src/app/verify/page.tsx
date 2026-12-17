@@ -6,6 +6,8 @@ import { apiRequest, getErrorMessage } from "@/lib/api";
 import { VerifyHashResult } from "@/lib/types";
 import { Upload, Search, CheckCircle2, HelpCircle, Info } from "lucide-react";
 
+const MAX_VERIFY_BYTES = 15 * 1024 * 1024;
+
 export default function DocumentVerificationPage() {
   const [hashInput, setHashInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -15,6 +17,11 @@ export default function DocumentVerificationPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const computeSHA256 = async (file: File): Promise<string> => {
+    if (typeof crypto === "undefined" || !crypto.subtle?.digest) {
+      throw new Error(
+        "Browser SHA-256 hashing (Web Crypto API) requires HTTPS or localhost."
+      );
+    }
     const buffer = await file.arrayBuffer();
     const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
@@ -25,9 +32,24 @@ export default function DocumentVerificationPage() {
     if (!files || files.length === 0) return;
     setErrorMsg("");
     const file = files[0];
-    setSelectedFile(file);
-    const hash = await computeSHA256(file);
-    setHashInput(hash);
+    if (file.size <= 0) {
+      setErrorMsg("Selected file is empty (0 bytes).");
+      return;
+    }
+    if (file.size > MAX_VERIFY_BYTES) {
+      setErrorMsg("Selected file exceeds the 15 MB client hashing limit.");
+      return;
+    }
+    try {
+      const hash = await computeSHA256(file);
+      setSelectedFile(file);
+      setHashInput(hash);
+    } catch (err: unknown) {
+      setSelectedFile(null);
+      setErrorMsg(getErrorMessage(err, "Unable to compute SHA-256 fingerprint in this browser."));
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const executeVerification = async () => {

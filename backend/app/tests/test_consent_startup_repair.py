@@ -31,14 +31,14 @@ async def _make_engine():
     return engine
 
 
-async def _insert_case(conn, case_id, *, granted, status, version, erasure="NONE", legal_hold=False):
+async def _insert_case(conn, case_id, *, granted, status, version, erasure="NONE", legal_hold=False, is_deleted=False):
     await conn.execute(
         text(
             "INSERT INTO cases (case_id, title, created_by, status, final_risk_level, "
             "biometric_consent_granted, biometric_consent_status, biometric_consent_version, "
-            "biometric_erasure_status, legal_hold) "
+            "biometric_erasure_status, legal_hold, is_deleted) "
             "VALUES (:case_id, NULL, 'u-system', 'COMPLETED', 'REQUIRES_REVIEW', "
-            ":granted, :status, :version, :erasure, :legal_hold)"
+            ":granted, :status, :version, :erasure, :legal_hold, :is_deleted)"
         ),
         {
             "case_id": case_id,
@@ -47,6 +47,7 @@ async def _insert_case(conn, case_id, *, granted, status, version, erasure="NONE
             "version": version,
             "erasure": erasure,
             "legal_hold": legal_hold,
+            "is_deleted": is_deleted,
         },
     )
 

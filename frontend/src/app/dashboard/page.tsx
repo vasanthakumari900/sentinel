@@ -31,9 +31,13 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [casesError, setCasesError] = useState<string | null>(null);
-  const { isInvestigator } = useAuth();
+  const { user, isInvestigator } = useAuth();
 
   useEffect(() => {
+    if (!user) {
+      // Only load dashboard telemetry once an authenticated session is established.
+      return;
+    }
     async function loadDashboardData() {
       setSummaryError(null);
       setCasesError(null);
@@ -69,7 +73,7 @@ export default function DashboardPage() {
       setLoading(false);
     }
     loadDashboardData();
-  }, []);
+  }, [user]);
 
   const getStatusAndRiskBadge = (caseItem: ScreeningCaseItem) => {
     const workflowStatus = (caseItem.status || "").trim().toUpperCase();
@@ -93,6 +97,17 @@ export default function DashboardPage() {
             PROCESSING
           </span>
           <div className="text-[10px] font-mono text-zinc-500">Analysis in progress</div>
+        </div>
+      );
+    }
+
+    if (workflowStatus === "CLOSED") {
+      return (
+        <div className="space-y-1">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-zinc-200 border-zinc-600">
+            CLOSED
+          </span>
+          <div className="text-[10px] font-mono text-zinc-500">Evidence retained</div>
         </div>
       );
     }

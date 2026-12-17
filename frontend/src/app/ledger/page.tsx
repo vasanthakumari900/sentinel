@@ -3,15 +3,18 @@
 import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { apiRequest, getErrorMessage } from "@/lib/api";
+import { formatLocalDateTime } from "@/lib/clientHelpers";
 import { useAuth } from "@/lib/auth-context";
 import { ChainVerifyResult, LedgerRecordItem, LedgerStatusInfo } from "@/lib/types";
-import { Search, ShieldCheck, Copy, Check, Info } from "lucide-react";
+import { Search, ShieldCheck, Copy, Check, Info, AlertCircle } from "lucide-react";
 
 export default function IntegrityLedgerPage() {
   const [records, setRecords] = useState<LedgerRecordItem[]>([]);
   const [status, setStatus] = useState<LedgerStatusInfo | null>(null);
   const [chainResult, setChainResult] = useState<ChainVerifyResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [copyError, setCopyError] = useState("");
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const { isInvestigator } = useAuth();
@@ -25,8 +28,9 @@ export default function IntegrityLedgerPage() {
         ]);
         setRecords(recordsData);
         setStatus(statusData);
-      } catch (e) {
-        console.error("Failed to load integrity ledger", e);
+        setLoadError("");
+      } catch (e: unknown) {
+        setLoadError(getErrorMessage(e, "Failed to load internal integrity ledger."));
       } finally {
         setLoading(false);
       }
@@ -43,10 +47,18 @@ export default function IntegrityLedgerPage() {
     }
   };
 
-  const copyText = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+  const copyText = async (id: string, text: string) => {
+    setCopyError("");
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      setCopyError("Clipboard copy failed in this browser context. Select and copy the hash manually.");
+    }
   };
 
   const filtered = records.filter(
@@ -76,6 +88,19 @@ export default function IntegrityLedgerPage() {
           )}
         </div>
 
+        {loadError && (
+          <div className="p-3 rounded-lg bg-red-950/30 border border-red-800/60 text-xs font-mono text-red-200 flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>API ERROR: {loadError}</span>
+          </div>
+        )}
+
+        {copyError && (
+          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-amber-200">
+            {copyError}
+          </div>
+        )}
+
         <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
           <div className="flex items-center space-x-3">
             <div className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
@@ -95,8 +120,10 @@ export default function IntegrityLedgerPage() {
             <span className="text-white font-bold">
               {status === null
                 ? "UNKNOWN"
+                : status.external_anchoring_implemented === false
+                ? "NOT IMPLEMENTED (NOT ANCHORED)"
                 : status.rpc_configured
-                ? `RPC CONFIGURED (${status.ledger_type})`
+                ? `RPC CONFIGURED (${status.external_anchoring_status || "UNVERIFIED"})`
                 : "NONE (INTERNAL DB ONLY)"}
             </span>
           </div>
@@ -105,13 +132,18 @@ export default function IntegrityLedgerPage() {
         <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
           <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
           <div className="space-y-1 leading-relaxed">
-            {status && !status.rpc_configured ? (
+            {status && status.external_anchoring_implemented === false ? (
               <p>
-                This ledger is an <span className="text-zinc-200 font-semibold">internal sequential SHA-256 / HMAC-SHA256 hash-chain integrity mechanism</span> stored within the application database (`rpc_configured: false`). Entries are not independently anchored to any external blockchain network, do not provide external immutability, and record prior file byte ingestion only rather than document authenticity.
+                {status.notes ||
+                  "External blockchain anchoring is NOT IMPLEMENTED. Entries are stored only in the internal sequential SHA-256 / HMAC-SHA256 database hash chain and are NOT ANCHORED externally."}
+              </p>
+            ) : status && !status.rpc_configured ? (
+              <p>
+                This ledger is an <span className="text-zinc-200 font-semibold">internal sequential SHA-256 / HMAC-SHA256 hash-chain integrity mechanism</span> stored within the application database. Entries are not independently anchored to any external blockchain network and record prior file byte ingestion only rather than document authenticity.
               </p>
             ) : status && status.rpc_configured ? (
               <p>
-                Backend reports <span className="text-zinc-200 font-semibold">rpc_configured: true</span> (`{status.ledger_type}`).{status.notes ? ` API note: ${status.notes}` : ""} RPC configuration alone does not confirm independent on-chain anchoring for stored records; verify each entry&apos;s Store field below.
+                Backend reports <span className="text-zinc-200 font-semibold">rpc_configured: true</span>.{status.notes ? ` API note: ${status.notes}` : ""} RPC configuration alone does not confirm independent on-chain anchoring for stored records.
               </p>
             ) : (
               <p>
@@ -143,6 +175,10 @@ export default function IntegrityLedgerPage() {
           {loading ? (
             <div className="py-12 text-center text-xs font-mono text-zinc-400">
               LOADING INTERNAL INTEGRITY LEDGER...
+            </div>
+          ) : loadError ? (
+            <div className="py-12 text-center text-xs font-mono text-zinc-400">
+              Integrity ledger records unavailable due to API error above.
             </div>
           ) : filtered.length > 0 ? (
             <div className="overflow-x-auto">
@@ -182,7 +218,7 @@ export default function IntegrityLedgerPage() {
                       <td className="py-3 pr-3 text-zinc-400 truncate max-w-[160px]" title={rec.tx_hash || undefined}>
                         {rec.tx_hash || "N/A"}
                       </td>
-                      <td className="py-3 pr-3 text-zinc-400">{new Date(rec.timestamp).toLocaleString()}</td>
+                      <td className="py-3 pr-3 text-zinc-400">{formatLocalDateTime(rec.timestamp)}</td>
                       <td className="py-3 text-right">
                         <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-white border border-zinc-700">
                           {rec.integrity_status}

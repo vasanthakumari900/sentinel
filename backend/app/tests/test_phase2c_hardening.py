@@ -6,14 +6,20 @@ from datetime import datetime, timedelta, timezone
 import cv2
 import numpy as np
 import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
+from app.main import app as fastapi_app
 from app.core.config import Settings, settings
 from app.core.crypto import crypto_service
+from app.core.security import get_password_hash
 from app.database.base import Base
+from app.database.session import get_db
 from app.models.document import Document
 from app.models.report import ReportArtifact
+from app.models.user import User, UserRole
 from app.services.security.audit_service import audit_service
 from app.services.security.retention_service import RetentionService, retention_service
 
@@ -27,13 +33,78 @@ def _make_synthetic_png() -> bytes:
     return enc.tobytes()
 
 
-@pytest.mark.asyncio
-async def test_sensitive_case_and_analysis_fields_encrypted_at_rest_and_searchable(
-    client, admin_headers, db_session, tmp_path, monkeypatch
-):
+@pytest_asyncio.fixture
+async def isolated_encryption_env(tmp_path, monkeypatch):
+    """Isolated database + storage for the bulk re-encrypt test.
+
+    The shared session-scoped test DB accumulates rows from other test modules;
+    a bulk re-encrypt would then attempt to touch files stored outside the
+    current test's designated storage root and be correctly rejected. This
+    fixture gives the test its own engine/session/client so the bulk operation
+    only ever sees its own evidence.
+    """
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        echo=False,
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    IsoSession = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    admin_email = f"phase2c_iso_{secrets.token_hex(4)}@example.com"
+    admin_password = f"P2C!{secrets.token_hex(8)}9A"
+    async with IsoSession() as session:
+        session.add(
+            User(
+                name="Phase2C Isolated Admin",
+                email=admin_email,
+                role=UserRole.ADMINISTRATOR.value,
+                password_hash=get_password_hash(admin_password),
+                is_active=True,
+            )
+        )
+        await session.commit()
+
+    async def override_get_db():
+        async with IsoSession() as session:
+            try:
+                yield session
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
+
+    previous_override = fastapi_app.dependency_overrides.get(get_db)
+    fastapi_app.dependency_overrides[get_db] = override_get_db
+
     monkeypatch.setattr(settings, "STORAGE_DIR", str(tmp_path / "evidence"))
     monkeypatch.setattr(settings, "DERIVED_DIR", str(tmp_path / "derived"))
     monkeypatch.setattr(settings, "REPORTS_DIR", str(tmp_path / "reports"))
+
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=fastapi_app), base_url="http://testserver"
+        ) as client:
+            login = await client.post(
+                "/api/v1/auth/login",
+                json={"email": admin_email, "password": admin_password},
+            )
+            assert login.status_code == 200
+            headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+            async with IsoSession() as session:
+                yield client, headers, session, tmp_path
+    finally:
+        fastapi_app.dependency_overrides[get_db] = previous_override
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_sensitive_case_and_analysis_fields_encrypted_at_rest_and_searchable(
+    isolated_encryption_env,
+):
+    client, admin_headers, db_session, tmp_path = isolated_encryption_env
 
     case_title = "Phase2C Encrypted Case Alpha"
     case_notes = "Confidential synthetic assessment notes 2C"

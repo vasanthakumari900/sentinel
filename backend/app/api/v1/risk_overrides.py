@@ -5,7 +5,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from app.api.deps import get_client_ip, get_current_user, require_role
+from app.api.deps import get_client_ip, get_current_user, require_role, verify_case_access
 from app.database.session import get_db
 from app.models.case import ScreeningCase
 from app.models.manual_risk_override import ManualRiskOverride
@@ -269,6 +269,33 @@ async def request_risk_override(
         ),
     )
     return override
+
+
+@router.get("/{case_id}/risk-overrides", response_model=List[RiskOverrideResponse])
+async def list_case_risk_overrides(
+    case_id: str,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List manual risk override requests for a specific case using case-read RBAC."""
+    case = (
+        await db.execute(
+            select(ScreeningCase).where(ScreeningCase.case_id == case_id)
+        )
+    ).scalars().first()
+    if case is None:
+        raise HTTPException(status_code=404, detail="Screening case not found.")
+
+    await verify_case_access(case, current_user, db, request=request, require_write=False)
+
+    return (
+        await db.execute(
+            select(ManualRiskOverride)
+            .where(ManualRiskOverride.case_id == case_id)
+            .order_by(ManualRiskOverride.requested_at.desc())
+        )
+    ).scalars().all()
 
 
 @router.get("/risk-overrides/pending", response_model=List[RiskOverrideResponse])

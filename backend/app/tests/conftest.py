@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 import app.models  # noqa: F401 - ensure all ORM models are registered on Base.metadata
 from app.core.security import get_password_hash
+from app.core.rate_limiter import rate_limiter
 from app.database.base import Base
 from app.database.session import get_db
 from app.main import app
@@ -62,6 +63,14 @@ async def override_get_db():
 
 
 app.dependency_overrides[get_db] = override_get_db
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def _reset_rate_limiter():
+    """Reset in-memory rate-limiter state before each test so tests are isolated."""
+    rate_limiter._buckets.clear()
+    yield
+    rate_limiter._buckets.clear()
 
 
 @pytest_asyncio.fixture

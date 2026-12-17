@@ -649,6 +649,11 @@ async def process_screening_case(
         raise HTTPException(status_code=404, detail="Screening case not found.")
 
     await verify_case_access(case, current_user, db, request=request, require_write=True)
+    if case.status == "CLOSED":
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot reprocess a closed case. An administrator must reopen the case first.",
+        )
     case_status_before_processing = case.status
     expected_analysis_run_count = int(case.analysis_run_count or 0)
 

@@ -180,9 +180,10 @@ async def test_legacy_sqlite_migration_preserves_existing_consent_and_timestamps
                 )
             )
 
-        # Create new tables, then seed a valid historical entry using the active chain writer.
+        # Prepare additive columns before the current chain writer is used.
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            await _ensure_schema_columns(conn, schema_only=True)
 
         async with AsyncSession(engine) as session:
             audit_entry = await audit_service.log_event(

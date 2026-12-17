@@ -358,4 +358,112 @@ async def test_blocked_downgrade_audit_failure_rolls_back_analysis_finalization(
         assert analysis.final_risk_level == "HIGH_FRAUD_RISK"
         assert analysis.trust_score == 18.0
         assert head.last_sequence == before_sequence + 1
+
+
+@pytest.mark.asyncio
+async def test_concurrent_reprocess_never_reduces_retained_risk(
+    isolated_screening_app, monkeypatch
+):
+    """Concurrent LOW-risk reprocesses against a retained HIGH risk never lower it.
+
+    Whichever request finalizes must retain HIGH_FRAUD_RISK; a concurrent stale
+    result is rejected, and the retained projections stay consistent with no partial
+    writes.
+    """
+    session_factory, client, headers = isolated_screening_app
+    case_id, _document_id = await _create_case_with_document(client, headers)
+
+    # Establish a retained HIGH_FRAUD_RISK assessment with a prior analysis run.
+    async with session_factory() as session:
+        case = (
+            await session.execute(
+                select(ScreeningCase).where(ScreeningCase.case_id == case_id)
+            )
+        ).scalars().one()
+        case.status = "COMPLETED"
+        case.final_risk_level = "HIGH_FRAUD_RISK"
+        case.trust_score = 18.0
+        session.add(
+            CaseAnalysis(
+                case_id=case_id,
+                risk_breakdown={
+                    "risk_level": "HIGH_FRAUD_RISK",
+                    "final_trust_score": 18.0,
+                    "identity_trust_score": 18.0,
+                    "score_dimensions": {"identity_trust_score": 18.0},
+                },
+                final_risk_level="HIGH_FRAUD_RISK",
+                trust_score=18.0,
+            )
+        )
+        session.add(
+            CaseAnalysisRun(
+                case_id=case_id,
+                run_number=1,
+                trigger="INITIAL",
+                risk_level="HIGH_FRAUD_RISK",
+                trust_score=18.0,
+                effective_risk_level="HIGH_FRAUD_RISK",
+                effective_trust_score=18.0,
+                evidence_fingerprint="0" * 64,
+                evidence_manifest_json=[],
+                evidence_count=1,
+                document_ids_json=[_document_id],
+            )
+        )
+        await session.commit()
+
+    # Concurrent reprocesses both compute a LOW_RISK candidate.
+    _risk_candidate(monkeypatch, level="LOW_RISK", score=94.0)
+
+    async def screen():
+        async with AsyncClient(
+            transport=ASGITransport(app=fastapi_app),
+            base_url="http://testserver",
+        ) as peer:
+            return await peer.post(
+                f"/api/v1/screening/process/{case_id}",
+                headers=headers,
+            )
+
+    results = await asyncio.gather(screen(), screen())
+    # At least one finalizes (200) and the other is either finalized-but-blocked or rejected (409).
+    assert any(r.status_code == 200 for r in results)
+    assert all(r.status_code in (200, 409) for r in results)
+
+    async with session_factory() as session:
+        runs = (
+            await session.execute(
+                select(CaseAnalysisRun).where(CaseAnalysisRun.case_id == case_id)
+            )
+        ).scalars().all()
+        case = (
+            await session.execute(
+                select(ScreeningCase).where(ScreeningCase.case_id == case_id)
+            )
+        ).scalars().one()
+        analysis = (
+            await session.execute(
+                select(CaseAnalysis).where(CaseAnalysis.case_id == case_id)
+            )
+        ).scalars().one()
+
+        # Retained risk must never be reduced below the pre-existing HIGH assessment.
+        assert case.final_risk_level == "HIGH_FRAUD_RISK"
+        assert case.trust_score == 18.0
+        assert analysis.final_risk_level == "HIGH_FRAUD_RISK"
+        assert analysis.trust_score == 18.0
+        assert analysis.risk_breakdown["risk_level"] == "HIGH_FRAUD_RISK"
+        assert analysis.risk_breakdown["final_trust_score"] == 18.0
+
+        # Every finalized run that lowered the candidate must be blocked and consistent.
+        for run in runs:
+            if run.downgrade_blocked:
+                assert run.effective_risk_level == "HIGH_FRAUD_RISK"
+                assert run.effective_trust_score == 18.0
+                assert run.blocked_reason
+        # No run may be recorded with an effective level lower than the retained HIGH.
+        assert all(run.effective_risk_level != "LOW_RISK" for run in runs)
+        # Audit chain must remain valid and consistent with the committed runs.
+        assert (await audit_service.verify_audit_chain(session))["valid"] is True
         assert (await audit_service.verify_audit_chain(session))["valid"] is True

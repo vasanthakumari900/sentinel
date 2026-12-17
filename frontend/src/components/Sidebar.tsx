@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import {
-  ShieldAlert,
   LayoutDashboard,
   PlusCircle,
   History,
@@ -17,9 +16,15 @@ import {
   Settings,
   LogOut,
   ShieldCheck,
+  X,
 } from "lucide-react";
 
-export default function Sidebar() {
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout, isAdmin, isInvestigator } = useAuth();
 
@@ -35,17 +40,34 @@ export default function Sidebar() {
     { label: "SECURITY & SETTINGS", href: "/settings", icon: Settings, show: true },
   ];
 
-  return (
-    <aside className="w-64 bg-black border-r border-zinc-800 flex flex-col justify-between shrink-0 select-none">
+  const content = (
+    <aside className="w-64 h-full bg-black border-r border-zinc-800 flex flex-col justify-between shrink-0 select-none overflow-y-auto">
       <div>
-        <div className="p-5 border-b border-zinc-800 flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center text-black font-bold shadow-sm">
-            <ShieldAlert className="w-5 h-5 text-black" />
+        <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/sentinel-logo.png"
+              alt="SENTINEL ID Logo"
+              className="w-9 h-9 rounded-lg border border-zinc-800 bg-black object-contain p-0.5 shrink-0"
+            />
+            <div>
+              <span className="font-bold text-white tracking-widest text-sm">SENTINEL ID</span>
+              <div className="text-[10px] text-sky-400/80 font-mono tracking-widest uppercase">
+                ENTERPRISE • CAMPUS
+              </div>
+            </div>
           </div>
-          <div>
-            <span className="font-bold text-white tracking-widest text-sm">SENTINEL ID</span>
-            <div className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase">MHA • SIH26188</div>
-          </div>
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1.5 rounded text-zinc-400 hover:text-white hover:bg-zinc-900"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <nav className="p-3 space-y-1">
@@ -60,6 +82,7 @@ export default function Sidebar() {
                 <Link
                   key={item.label}
                   href={item.href}
+                  onClick={onCloseMobile}
                   className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg text-xs font-mono tracking-wide transition-all ${
                     isActive
                       ? "bg-zinc-800 text-white border border-zinc-700 font-bold"
@@ -103,5 +126,21 @@ export default function Sidebar() {
         </div>
       )}
     </aside>
+  );
+
+  return (
+    <>
+      <div className="hidden lg:flex h-full shrink-0">{content}</div>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 h-full">{content}</div>
+        </div>
+      )}
+    </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { apiRequest, getErrorMessage } from "@/lib/api";
@@ -33,9 +33,32 @@ export default function NewScreeningPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const uploadsRef = useRef<UploadItem[]>([]);
   const router = useRouter();
 
+  useEffect(() => {
+    uploadsRef.current = uploads;
+  }, [uploads]);
+
+  useEffect(() => {
+    return () => {
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+      }
+      uploadsRef.current.forEach((item) => {
+        if (item.preview) URL.revokeObjectURL(item.preview);
+      });
+    };
+  }, []);
+
   const computeSHA256 = async (file: File): Promise<string> => {
+    if (typeof crypto === "undefined" || !crypto.subtle?.digest) {
+      throw new Error(
+        "Browser SHA-256 hashing (Web Crypto API) requires HTTPS or localhost."
+      );
+    }
     const buffer = await file.arrayBuffer();
     const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
@@ -74,8 +97,14 @@ export default function NewScreeningPage() {
         continue;
       }
 
+      let sha256: string;
+      try {
+        sha256 = await computeSHA256(file);
+      } catch (err: unknown) {
+        validationErrors.push(getErrorMessage(err, `Failed to hash "${file.name}".`));
+        continue;
+      }
       const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : "";
-      const sha256 = await computeSHA256(file);
       const isFirstDocument = uploads.length === 0 && acceptedOffset === 0;
       acceptedOffset += 1;
 
@@ -107,6 +136,10 @@ export default function NewScreeningPage() {
   };
 
   const stopCameraStream = () => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      mediaStreamRef.current = null;
+    }
     if (videoRef.current?.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
       stream.getTracks().forEach((t) => t.stop());
@@ -125,6 +158,7 @@ export default function NewScreeningPage() {
     setCameraActive(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      mediaStreamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
@@ -145,9 +179,13 @@ export default function NewScreeningPage() {
       canvas.toBlob(async (blob) => {
         if (blob) {
           const file = new File([blob], `live_capture_${Date.now()}.png`, { type: "image/png" });
-          const preview = URL.createObjectURL(file);
-          const sha256 = await computeSHA256(file);
-          setUploads((prev) => [...prev, { file, preview, sha256, docType: "LIVE_SELFIE" }]);
+          try {
+            const sha256 = await computeSHA256(file);
+            const preview = URL.createObjectURL(file);
+            setUploads((prev) => [...prev, { file, preview, sha256, docType: "LIVE_SELFIE" }]);
+          } catch (err: unknown) {
+            setErrorMsg(getErrorMessage(err, "Failed to hash captured selfie."));
+          }
         }
       }, "image/png");
     }
@@ -202,7 +240,7 @@ export default function NewScreeningPage() {
       }
 
       setCurrentStep(
-        "Running OCR Extraction, Forensic ELA/Diagnostics, Conditional QR/MRZ & Consistency Checks..."
+        "Running OCR Extraction, Forensic ELA/Diagnostics, Conditional QR/MRZ & Consistency Checks (CPU OCR can take 30–60s)..."
       );
       setPipelineProgress(75);
 
@@ -210,16 +248,41 @@ export default function NewScreeningPage() {
         ? `/api/v1/screening/process/${caseId}?require_selfie=true`
         : `/api/v1/screening/process/${caseId}`;
 
-      await apiRequest(processEndpoint, {
-        method: "POST",
-      });
+      try {
+        await apiRequest(processEndpoint, {
+          method: "POST",
+        });
+      } catch (procErr: unknown) {
+        // Recover gracefully if the proxy timed out while the backend finished saving results.
+        let recovered = false;
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+          try {
+            const check = await apiRequest<ScreeningCaseItem>(`/api/v1/cases/${caseId}`);
+            if (check.status === "COMPLETED") {
+              recovered = true;
+              break;
+            }
+            if (check.status === "FAILED") {
+              break;
+            }
+          } catch {
+            // Keep retrying briefly while backend commits.
+          }
+        }
+        if (!recovered) {
+          throw new Error(
+            `${getErrorMessage(procErr, "Screening request did not return in time.")} Case ${caseId} was created — open Screening History to check its final status.`
+          );
+        }
+      }
 
       setCurrentStep("Screening Complete. Opening Dossier...");
       setPipelineProgress(100);
 
       setTimeout(() => {
         router.push(`/screening/${caseId}`);
-      }, 400);
+      }, 300);
     } catch (err: unknown) {
       setErrorMsg(getErrorMessage(err, "Failed to process screening case."));
       setIsProcessing(false);

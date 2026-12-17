@@ -20,3 +20,4 @@ class AuditLog(Base):
     prev_hash = Column(String(64), nullable=True)
     entry_hash = Column(String(64), nullable=True, index=True)
     timestamp = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
+    canonical_version = Column(Integer, nullable=True)

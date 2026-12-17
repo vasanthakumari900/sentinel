@@ -4,10 +4,11 @@ from datetime import datetime, timedelta, timezone
 import secrets
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 import qrcode
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.deps import get_client_ip, get_current_user, oauth2_scheme, require_role
+from app.api.deps import _verify_cookie_csrf, get_client_ip, get_current_user, oauth2_scheme, require_role
 from app.core.config import settings
 from app.core.security import (
     create_access_token,
@@ -266,6 +267,15 @@ async def login(
     }
 
 
+def _unauthorized_clearing_cookies(detail: str) -> JSONResponse:
+    resp = JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": detail},
+    )
+    _clear_auth_cookies(resp)
+    return resp
+
+
 @router.post("/refresh", response_model=Token)
 async def refresh_session(
     request: Request,
@@ -274,21 +284,27 @@ async def refresh_session(
 ):
     refresh_tok = request.cookies.get("sentinel_refresh_token")
     if not refresh_tok:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token missing.")
+        return _unauthorized_clearing_cookies("Refresh token missing.")
 
-    payload = decode_token(refresh_tok, expected_type="refresh")
+    # Enforce Origin/Referer allowlist and double-submit CSRF token on cookie-backed refresh.
+    _verify_cookie_csrf(request)
+
+    try:
+        payload = decode_token(refresh_tok, expected_type="refresh")
+    except HTTPException as exc:
+        return _unauthorized_clearing_cookies(str(exc.detail))
     jti = payload.get("jti")
     user_id = payload.get("sub")
     token_ver = payload.get("ver")
 
     revoked = await db.execute(select(RevokedToken).where(RevokedToken.jti == jti))
     if revoked.scalars().first():
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token already revoked.")
+        return _unauthorized_clearing_cookies("Refresh token already revoked.")
 
     res = await db.execute(select(User).where(User.id == user_id))
     user = res.scalars().first()
     if not user or not user.is_active or token_ver != user.token_version:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session invalid or expired.")
+        return _unauthorized_clearing_cookies("Session invalid or expired.")
 
     # Rotate refresh token by revoking old jti
     db.add(
@@ -431,6 +447,11 @@ async def setup_mfa(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    if current_user.mfa_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="MFA is already enabled. Disable MFA with your password and current TOTP code before re-enrolling.",
+        )
     secret = generate_totp_secret()
     current_user.totp_secret = secret
     current_user.mfa_enabled = False

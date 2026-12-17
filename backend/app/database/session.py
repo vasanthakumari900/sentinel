@@ -80,6 +80,8 @@ _COLUMN_MIGRATIONS = [
     ("audit_logs", "sequence_num", "INTEGER"),
     ("audit_logs", "prev_hash", "VARCHAR(64)"),
     ("audit_logs", "entry_hash", "VARCHAR(64)"),
+    ("audit_logs", "canonical_version", "INTEGER"),
+    ("audit_legacy_anchors", "attribution_snapshot_fingerprint_sha256", "VARCHAR(64)"),
     ("blockchain_records", "block_index", "INTEGER"),
     ("blockchain_records", "prev_hash", "VARCHAR(64)"),
     ("blockchain_records", "record_hash", "VARCHAR(64)"),
@@ -158,6 +160,47 @@ async def _ensure_audit_chain_head(conn) -> None:
 
     async with AsyncSession(bind=conn, join_transaction_mode="rollback_only") as audit_db:
         await audit_service.ensure_chain_head(audit_db)
+
+
+async def _migrate_legacy_audit_history(target_engine=None) -> None:
+    """Anchor the approved legacy snapshot under a database-level migration lock."""
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.services.security.audit_service import audit_service
+
+    target_engine = target_engine or engine
+    dialect_name = target_engine.dialect.name
+
+    async def migrate(conn) -> None:
+        async with AsyncSession(
+            bind=conn,
+            join_transaction_mode="rollback_only",
+        ) as migration_db:
+            await audit_service.anchor_legacy_history(migration_db)
+
+    if dialect_name == "sqlite":
+        async with target_engine.connect() as conn:
+            await conn.exec_driver_sql("BEGIN IMMEDIATE")
+            try:
+                await migrate(conn)
+                await conn.commit()
+            except BaseException:
+                await conn.rollback()
+                raise
+        return
+
+    if dialect_name == "postgresql":
+        async with target_engine.begin() as conn:
+            await conn.execute(
+                text("SELECT pg_advisory_xact_lock(:namespace, :migration_key)"),
+                {"namespace": 1397040724, "migration_key": 1096041801},
+            )
+            await migrate(conn)
+        return
+
+    raise RuntimeError(
+        f"Legacy audit migration is unsupported for database dialect {dialect_name!r}."
+    )
 
 
 async def _backfill_analysis_runs(conn) -> int:
@@ -525,25 +568,42 @@ async def _sanitize_existing_analysis_runs(conn) -> None:
                 )
 
 
-async def _ensure_schema_columns(conn) -> List[Dict[str, Any]]:
+async def _ensure_schema_columns(
+    conn,
+    *,
+    schema_only: bool = False,
+    apply_schema: bool = True,
+) -> List[Dict[str, Any]]:
     is_sqlite = conn.dialect.name == "sqlite"
-    for table_name, col_name, col_type in _COLUMN_MIGRATIONS:
-        if is_sqlite:
-            res = await conn.execute(text(f"PRAGMA table_info({table_name})"))
-            existing = {row[1] for row in res.fetchall()}
-            if col_name not in existing:
-                await conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}"))
-        else:
-            pg_type = col_type.replace("TIMESTAMP", "TIMESTAMPTZ")
-            await conn.execute(
-                text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col_name} {pg_type}")
+    if apply_schema:
+        for table_name, col_name, col_type in _COLUMN_MIGRATIONS:
+            if is_sqlite:
+                res = await conn.execute(text(f"PRAGMA table_info({table_name})"))
+                existing = {row[1] for row in res.fetchall()}
+                if col_name not in existing:
+                    await conn.execute(
+                        text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}")
+                    )
+            else:
+                pg_type = col_type.replace("TIMESTAMP", "TIMESTAMPTZ")
+                await conn.execute(
+                    text(
+                        f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS "
+                        f"{col_name} {pg_type}"
+                    )
+                )
+
+        await conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_cases_biometric_consent_status "
+                "ON cases (biometric_consent_status)"
             )
+        )
+    if schema_only:
+        return []
 
     from app.models.consent import BiometricErasureStatus
 
-    await conn.execute(
-        text("CREATE INDEX IF NOT EXISTS ix_cases_biometric_consent_status ON cases (biometric_consent_status)")
-    )
     await _ensure_audit_chain_head(conn)
 
     # STATEMENT ORDER IS A SECURITY CONTROL. Keep this order:
@@ -717,7 +777,12 @@ async def init_db() -> None:
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        await _ensure_schema_columns(conn)
+        await _ensure_schema_columns(conn, schema_only=True)
+
+    await _migrate_legacy_audit_history()
+
+    async with engine.begin() as conn:
+        await _ensure_schema_columns(conn, apply_schema=False)
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

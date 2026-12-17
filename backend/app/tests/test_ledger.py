@@ -89,10 +89,23 @@ async def test_ledger_verification_flow_exact_match_and_mismatch(client, admin_h
     assert len(rec.record_hash) == 64
     assert rec.tx_hash.startswith("0x") and len(rec.tx_hash) == 66
 
-    match_res = await client.post(
+    # Unassigned verification officer receives status match without cross-case metadata.
+    unauth_match_res = await client.post(
         "/api/v1/blockchain/verify-hash",
         json={"sha256_hash": sample_sha.upper()},
         headers=headers,
+    )
+    assert unauth_match_res.status_code == 200
+    unauth_match_data = unauth_match_res.json()
+    assert unauth_match_data["status"] == "EXACT_MATCH"
+    assert unauth_match_data["record"] is None
+    assert "restricted" in unauth_match_data["message"].lower()
+
+    # Authorized administrator sees the full ledger record and honest non-authenticity copy.
+    match_res = await client.post(
+        "/api/v1/blockchain/verify-hash",
+        json={"sha256_hash": sample_sha.upper()},
+        headers=admin_headers,
     )
     assert match_res.status_code == 200
     match_data = match_res.json()
@@ -107,7 +120,7 @@ async def test_ledger_verification_flow_exact_match_and_mismatch(client, admin_h
     file_match_res = await client.post(
         "/api/v1/blockchain/verify-file",
         files={"file": ("evidence.bin", io.BytesIO(sample_bytes), "application/octet-stream")},
-        headers=headers,
+        headers=admin_headers,
     )
     assert file_match_res.status_code == 200
     assert file_match_res.json()["status"] == "EXACT_MATCH"

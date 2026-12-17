@@ -3,8 +3,8 @@ import json
 import re
 import secrets
 import base64
-from typing import Dict, List, Optional
-from pydantic import model_validator
+from typing import Any, Dict, List, Optional
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 _KEY_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
@@ -71,16 +71,26 @@ class Settings(BaseSettings):
     BLOCKCHAIN_CONTRACT_ADDRESS: Optional[str] = None
     BLOCKCHAIN_PRIVATE_KEY: Optional[str] = None
 
+    # Distributed Rate Limiting (Redis-backed when configured; bounded in-memory fallback otherwise)
+    REDIS_URL: Optional[str] = None
+    RATE_LIMIT_BACKEND: str = "auto"  # auto | redis | memory
+    RATE_LIMIT_FAIL_CLOSED: bool = False
+    RATE_LIMIT_REDIS_KEY_PREFIX: str = "sentinel:rl"
+    RATE_LIMIT_REDIS_TIMEOUT_SECONDS: float = 1.5
+    READINESS_REQUIRE_REDIS: bool = False
+
     # OCR & AI
     TESSERACT_CMD: Optional[str] = None
     USE_EASYOCR: bool = True
+    EASYOCR_MODEL_DIR: Optional[str] = None
+    EASYOCR_DOWNLOAD_ENABLED: Optional[bool] = None
 
     # Risk & Forensic Thresholds
     FACE_SIMILARITY_THRESHOLD: float = 0.60
     ELA_ANOMALY_THRESHOLD: float = 18.0
     NOISE_ANOMALY_THRESHOLD: float = 22.0
 
-    # Strict CORS Origin Allowlist (no wildcard '*')
+    # Strict CORS Origin Allowlist (JSON array or comma-separated; never wildcard '*')
     BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
     model_config = {
@@ -88,6 +98,27 @@ class Settings(BaseSettings):
         "env_file": ".env",
         "extra": "ignore",
     }
+
+    @field_validator("BACKEND_CORS_ORIGINS", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            raw = v.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                return json.loads(raw)
+            return [item.strip() for item in raw.split(",") if item.strip()]
+        return v
+
+    @field_validator("COOKIE_SECURE", mode="before")
+    @classmethod
+    def _cookie_secure_before(cls, v: Any) -> Any:
+        # docker-compose substitutes an empty string when the variable is unset.
+        # Treat that as "not set" so the model_validator default applies.
+        if v == "" or v is None:
+            return None
+        return v
 
     @staticmethod
     def _load_or_create_dev_key(filepath: str, byte_length: int = 32, as_base64: bool = False) -> str:
@@ -116,11 +147,27 @@ class Settings(BaseSettings):
             raise ValueError("ENCRYPTION_ACTIVE_KEY_ID must match ^[A-Za-z0-9_-]{1,32}$.")
 
         # Reject wildcard CORS origins when credentials are allowed
-        self.BACKEND_CORS_ORIGINS = [origin for origin in self.BACKEND_CORS_ORIGINS if origin.strip() != "*"]
+        self.BACKEND_CORS_ORIGINS = [
+            origin.strip().rstrip("/")
+            for origin in self.BACKEND_CORS_ORIGINS
+            if origin.strip() and origin.strip() != "*"
+        ]
+
+        rl_backend = (self.RATE_LIMIT_BACKEND or "auto").strip().lower()
+        if rl_backend not in {"auto", "redis", "memory"}:
+            raise ValueError("RATE_LIMIT_BACKEND must be one of: auto, redis, memory.")
+        self.RATE_LIMIT_BACKEND = rl_backend
+        if self.EASYOCR_DOWNLOAD_ENABLED is None:
+            self.EASYOCR_DOWNLOAD_ENABLED = env != "production"
 
         if self.EXPOSE_API_DOCS is None:
             self.EXPOSE_API_DOCS = env != "production"
-        if self.COOKIE_SECURE is None:
+        # Treat empty string as unset so docker-compose can omit the variable
+        # and let the environment-driven default apply.
+        cookie_secure_raw = self.COOKIE_SECURE
+        if cookie_secure_raw == "":
+            cookie_secure_raw = None
+        if cookie_secure_raw is None:
             self.COOKIE_SECURE = env == "production"
 
         parsed_keys = self._parse_keys_json(self.DATA_ENCRYPTION_KEYS_JSON)
@@ -157,6 +204,12 @@ class Settings(BaseSettings):
 
             if self.ALLOW_PUBLIC_REGISTRATION:
                 raise ValueError("ALLOW_PUBLIC_REGISTRATION cannot be enabled in production.")
+
+            # Secure cookies are mandatory in production (HttpOnly + Secure + SameSite=lax).
+            if not self.COOKIE_SECURE:
+                raise ValueError(
+                    "COOKIE_SECURE must be true in production. Set COOKIE_SECURE=true in the environment."
+                )
         elif env == "test":
             if not self.SECRET_KEY:
                 self.SECRET_KEY = secrets.token_hex(32)

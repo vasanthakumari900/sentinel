@@ -14,7 +14,7 @@ from app.models.document import Document
 from app.models.report import ReportArtifact
 from app.models.user import User, UserRole
 from app.schemas.analysis_run import AnalysisRunResponse
-from app.schemas.case import CaseCreate, CaseResponse
+from app.schemas.case import CaseAssign, CaseCreate, CaseResponse, CaseUpdate
 from app.services.security.audit_service import audit_service
 from app.services.security.consent_service import consent_service
 from app.services.security.retention_service import retention_service
@@ -199,6 +199,226 @@ async def get_case(
 
     await verify_case_access(case, current_user, db, request=request, require_write=False)
     return case
+
+
+@router.patch("/{case_id}", response_model=CaseResponse)
+async def update_case(
+    case_id: str,
+    case_in: CaseUpdate,
+    request: Request,
+    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update mutable case metadata (title / summary_notes) with RBAC and audit logging."""
+    stmt = (
+        select(ScreeningCase)
+        .options(
+            selectinload(ScreeningCase.documents),
+            selectinload(ScreeningCase.analysis),
+        )
+        .where(ScreeningCase.case_id == case_id)
+    )
+    case = (await db.execute(stmt)).scalars().first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Screening case not found.")
+
+    await verify_case_access(
+        case,
+        current_user,
+        db,
+        request=request,
+        require_write=True,
+        allow_deleted=False,
+    )
+    if case.status == "CLOSED":
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot edit a closed case. An administrator must reopen the case first.",
+        )
+
+    updated_fields: List[str] = []
+    if "title" in case_in.model_fields_set:
+        if case_in.title is None or not case_in.title.strip():
+            raise HTTPException(status_code=422, detail="Case title cannot be empty.")
+        case.title = case_in.title.strip()
+        updated_fields.append("title")
+
+    if "summary_notes" in case_in.model_fields_set:
+        case.summary_notes = case_in.summary_notes.strip() if case_in.summary_notes is not None else None
+        updated_fields.append("summary_notes")
+
+    if updated_fields:
+        await audit_service.log_event(
+            db,
+            action="CASE_UPDATED",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            user_role=current_user.role,
+            resource=case.case_id,
+            status="SUCCESS",
+            ip_address=get_client_ip(request),
+            details=f"Updated case fields: {', '.join(updated_fields)}",
+            commit=False,
+        )
+        await db.commit()
+        await db.refresh(case)
+        case = (await db.execute(stmt)).scalars().one()
+
+    return case
+
+
+@router.patch("/{case_id}/assign", response_model=CaseResponse)
+async def assign_case(
+    case_id: str,
+    payload: CaseAssign,
+    request: Request,
+    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value])),
+    db: AsyncSession = Depends(get_db),
+):
+    """Assign or unassign a screening case to an active user (administrator only)."""
+    stmt = (
+        select(ScreeningCase)
+        .options(
+            selectinload(ScreeningCase.documents),
+            selectinload(ScreeningCase.analysis),
+        )
+        .where(ScreeningCase.case_id == case_id)
+    )
+    case = (await db.execute(stmt)).scalars().first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Screening case not found.")
+    if case.is_deleted:
+        raise HTTPException(status_code=410, detail="This screening case has been deleted.")
+
+    target_id = payload.assigned_to.strip() if payload.assigned_to is not None else None
+    if target_id == "":
+        target_id = None
+
+    if target_id is not None:
+        assignee = (
+            await db.execute(select(User).where(User.id == target_id))
+        ).scalars().first()
+        if not assignee:
+            raise HTTPException(status_code=404, detail="Assignee user not found.")
+        if not assignee.is_active:
+            raise HTTPException(status_code=400, detail="Cannot assign a case to a deactivated user.")
+
+    previous_assignee = case.assigned_to
+    case.assigned_to = target_id
+    await audit_service.log_event(
+        db,
+        action="CASE_ASSIGNED",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        resource=case.case_id,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details=f"Case assignment changed from {previous_assignee or 'unassigned'} to {target_id or 'unassigned'}.",
+        commit=False,
+    )
+    await db.commit()
+    return (await db.execute(stmt)).scalars().one()
+
+
+@router.post("/{case_id}/close", response_model=CaseResponse)
+async def close_case(
+    case_id: str,
+    request: Request,
+    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    db: AsyncSession = Depends(get_db),
+):
+    """Close a screening case without deleting evidence, reports, or audit history."""
+    stmt = (
+        select(ScreeningCase)
+        .options(
+            selectinload(ScreeningCase.documents),
+            selectinload(ScreeningCase.analysis),
+        )
+        .where(ScreeningCase.case_id == case_id)
+    )
+    case = (await db.execute(stmt)).scalars().first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Screening case not found.")
+
+    await verify_case_access(
+        case,
+        current_user,
+        db,
+        request=request,
+        require_write=True,
+        allow_deleted=False,
+    )
+    if case.status == "CLOSED":
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot edit a closed case. An administrator must reopen the case first.",
+        )
+    if case.status == "PROCESSING":
+        raise HTTPException(status_code=409, detail="Cannot close a case while screening is actively processing.")
+    if case.status == "CLOSED":
+        raise HTTPException(status_code=409, detail="Case is already closed.")
+
+    previous_status = case.status
+    case.status = "CLOSED"
+    case.updated_at = datetime.now(timezone.utc)
+    await audit_service.log_event(
+        db,
+        action="CASE_CLOSED",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        resource=case.case_id,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details=f"Closed case {case.case_id} (previous_status={previous_status}); evidence and audit trail retained.",
+        commit=False,
+    )
+    await db.commit()
+    return (await db.execute(stmt)).scalars().one()
+
+
+@router.post("/{case_id}/reopen", response_model=CaseResponse)
+async def reopen_case(
+    case_id: str,
+    request: Request,
+    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value])),
+    db: AsyncSession = Depends(get_db),
+):
+    """Reopen a closed case (administrator only), restoring COMPLETED if analyzed else PENDING."""
+    stmt = (
+        select(ScreeningCase)
+        .options(
+            selectinload(ScreeningCase.documents),
+            selectinload(ScreeningCase.analysis),
+        )
+        .where(ScreeningCase.case_id == case_id)
+    )
+    case = (await db.execute(stmt)).scalars().first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Screening case not found.")
+    if case.is_deleted:
+        raise HTTPException(status_code=410, detail="This screening case has been deleted.")
+    if case.status != "CLOSED":
+        raise HTTPException(status_code=409, detail="Only closed cases can be reopened.")
+
+    restored_status = "COMPLETED" if case.analysis is not None else "PENDING"
+    case.status = restored_status
+    case.updated_at = datetime.now(timezone.utc)
+    await audit_service.log_event(
+        db,
+        action="CASE_REOPENED",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        user_role=current_user.role,
+        resource=case.case_id,
+        status="SUCCESS",
+        ip_address=get_client_ip(request),
+        details=f"Reopened closed case {case.case_id} to status={restored_status}.",
+        commit=False,
+    )
+    await db.commit()
+    return (await db.execute(stmt)).scalars().one()
 
 
 @router.get("/{case_id}/analysis-runs", response_model=List[AnalysisRunResponse])

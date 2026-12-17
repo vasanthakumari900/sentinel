@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
-from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, String, text
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, String, false, text
 from sqlalchemy.orm import relationship, validates
 from app.core.crypto import EncryptedText
 from app.database.base import Base
@@ -51,7 +51,7 @@ class ScreeningCase(Base):
     deleted_by = Column(String(36), nullable=True)
     deletion_status = Column(String(30), nullable=True)
     analysis_run_count = Column(Integer, default=0, nullable=False, server_default=text("0"))
-    risk_downgrade_blocked = Column(Boolean, default=False, nullable=False, server_default=text("0"))
+    risk_downgrade_blocked = Column(Boolean, default=False, nullable=False, server_default=false())
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at = Column(
         DateTime(timezone=True),

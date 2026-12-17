@@ -4,9 +4,12 @@ import time
 import zlib
 import cv2
 import numpy as np
+import pytest
 import qrcode
 from PIL import Image, ImageDraw
+import app.services.ai.qr_service as qr_module
 from app.services.ai.qr_service import (
+    MAX_DECODE_BUDGET_SEC,
     MAX_TOTAL_ATTEMPTS,
     QRBarcodeService,
     qr_service,
@@ -34,8 +37,9 @@ def _render_qr_card(
     )
     qr.add_data(payload)
     qr.make(fit=True)
+    # Deterministic rendering: keep the native QR size. The module grid is an
+    # exact integer scale (box_size), so no non-integer resize is introduced.
     qr_img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
-    qr_img = qr_img.resize((220, 220), Image.Resampling.NEAREST)
     canvas.paste(qr_img, (460, 100))
 
     if scale != 1.0:
@@ -388,3 +392,78 @@ def test_qr_resource_limits_and_malformed_images():
     assert res_big["consistency_status"] == "NOT_PRESENT"
     assert res_big["verification_details"]["attempts"] <= MAX_TOTAL_ATTEMPTS
     assert elapsed_ms < 4000.0
+
+
+def _aadhaar_ocr() -> dict:
+    return {
+        "document_number": "9000 0000 0301",
+        "document_type_hint": "NATIONAL_ID_AADHAAR",
+        "name": "SYNTHETIC HOLDER",
+        "dob": "11/05/1991",
+        "gender": "MALE",
+    }
+
+
+_AADHAAR_QR_PAYLOAD = (
+    '<PrintLetterBarcodeData uid="900000000301" name="SYNTHETIC HOLDER" '
+    'dob="11/05/1991" gender="MALE"/>'
+)
+
+
+def test_qr_upright_render_is_deterministic():
+    """The upright fixture decodes at the first stage on repeated runs."""
+    img = _render_qr_card(_AADHAAR_QR_PAYLOAD)
+    for _ in range(5):
+        out = qr_service.decode_and_validate(img, _aadhaar_ocr())
+        assert out["detected"] is True
+        assert out["payload_decoded"] is True
+        assert out["consistency_status"] == "CONSISTENT"
+
+
+def test_qr_rotation_fallback_stage(monkeypatch):
+    """The dedicated rotation stage recovers a QR that every earlier stage misses."""
+    img = _render_qr_card(_AADHAAR_QR_PAYLOAD)
+
+    def fake_decode(candidate, track_geometry=True):
+        # Only the 90-degree rotated full image has shape (720, 420).
+        if candidate.shape[0] == 720 and candidate.shape[1] == 420:
+            return "NAME:SYNTH HOLDER;ID:SYNPT0001A;DOB:11/05/1991", True
+        return "", False
+
+    monkeypatch.setattr(qr_service, "_decode_single_candidate", fake_decode)
+    out = qr_service.decode_and_validate(
+        img,
+        {
+            "document_number": "SYNPT0001A",
+            "document_type_hint": "TAX_IDENTITY_PAN",
+            "name": "SYNTH HOLDER",
+            "dob": "11/05/1991",
+        },
+    )
+    assert out["payload_decoded"] is True
+    assert out["consistency_status"] == "CONSISTENT"
+    assert out["verification_details"]["decode_stage"] == "rotated"
+
+
+def test_qr_budget_expiry_stops_without_decoding(monkeypatch):
+    """A mocked clock proves the decode budget stops before any attempt runs."""
+
+    class _ExpiredClock:
+        def __init__(self):
+            self.calls = 0
+
+        def perf_counter(self):
+            self.calls += 1
+            return 0.0 if self.calls == 1 else 10.0
+
+    img = _render_qr_card(_AADHAAR_QR_PAYLOAD)
+    monkeypatch.setattr(qr_module, "time", _ExpiredClock())
+    monkeypatch.setattr(qr_service, "barcode_detector", None)
+
+    assert MAX_DECODE_BUDGET_SEC == 1.5  # production budget must not be raised
+    out = qr_service.decode_and_validate(img, _aadhaar_ocr())
+    assert out["detected"] is False
+    assert out["payload_decoded"] is False
+    assert out["consistency_status"] == "NOT_PRESENT"
+    assert out["verification_details"]["attempts"] == 0
+    assert out["verification_details"]["decode_stage"] == "exhausted"
