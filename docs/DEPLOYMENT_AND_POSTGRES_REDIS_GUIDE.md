@@ -1,6 +1,6 @@
 # SENTINEL ID — PostgreSQL, Redis, Alembic, OCR & Docker Verification Guide
 
-This runbook documents exact verification commands for infrastructure components that were not installed in the local Windows sandbox (`docker`, `psql`, `redis-server`, `tesseract`, `alembic`, `redis` Python client, and Playwright Chromium).
+This runbook documents exact verification commands for infrastructure components that were not installed in the local Windows environment (`docker`, `psql`, `redis-server`, `tesseract`, `redis` Python client, `psycopg2`, `onnxruntime`, and Playwright Chromium). Note: `alembic` **is** installed locally and `0001_initial_schema` has been live-validated (`upgrade head` -> drift check -> `downgrade base` -> `upgrade head` -> drift check) against an isolated SQLite database; `EasyOCR` offline inference has been live-validated on host weights (`10.8s` cold CPU); `backup_verify.py` isolated backup/verify/restore drill has been live-validated on SQLite (`17/17` tables, `0` drift, skips `.env`/`.dev_*`).
 
 ## 1. PostgreSQL 16 Verification
 
@@ -98,7 +98,7 @@ npx playwright test
 ## 7. Explicitly Unimplemented External / ML Capabilities
 
 The following remain `NOT_IMPLEMENTED` pending licensed models, authorized datasets, PKI trust anchors, or blockchain credentials:
-- **ONNX synthetic-media inference** (currently uncalibrated 2D FFT heuristic only)
-- **Calibrated biometric face verification** (currently uncalibrated HOG similarity only)
-- **Issuer PKI / ICAO Passive Authentication** (requires CSCA certificate trust store & SOD CMS signature parsing)
+- **ONNX synthetic-media inference** (fail-closed `ONNXSyntheticMediaAdapter` with SHA-256 pinning implemented; awaiting `onnxruntime` + licensed weights; currently uncalibrated 2D FFT heuristic only)
+- **Calibrated biometric face verification** (face-crop quality & empirical FAR/FRR/EER helper implemented; awaiting licensed embedding model + authorized dataset; currently uncalibrated HOG similarity only)
+- **Issuer PKI / ICAO Passive Authentication** (fail-closed `StandardPKIPassiveAuthVerifier` X.509/signed-manifest verifier implemented; awaiting official CSCA Master List, CRL/OCSP & binary ASN.1/CMS `EF.SOD` parser)
 - **External blockchain anchoring** (internal SHA-256 / HMAC-SHA256 database hash chain only)

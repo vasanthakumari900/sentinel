@@ -29,8 +29,45 @@ function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTES.some((route) => pathname === route);
 }
 
+function generateNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function buildContentSecurityPolicy(nonce: string): string {
+  const isProduction = process.env.NODE_ENV === "production";
+  // Production eliminates 'unsafe-inline' and 'unsafe-eval' from script-src via per-request nonces.
+  const scriptSrc = isProduction
+    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+  const directives = [
+    "default-src 'self'",
+    scriptSrc,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    ...(isProduction ? ["upgrade-insecure-requests"] : []),
+  ];
+  return directives.join("; ");
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const nonce = generateNonce();
+  const csp = buildContentSecurityPolicy(nonce);
+
   const token = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   // UX-only expiry check to prevent /login <-> /dashboard loops on stale cookies;
   // the backend always performs authoritative JWT signature/revocation verification.
@@ -38,17 +75,29 @@ export function middleware(request: NextRequest) {
 
   // Redirect users with a non-expired access cookie away from login and landing pages.
   if (hasUsableCookie && (isAuthRoute(pathname) || pathname === "/")) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    const redirectRes = NextResponse.redirect(new URL("/dashboard", request.url));
+    redirectRes.headers.set("Content-Security-Policy", csp);
+    return redirectRes;
   }
 
   // Redirect unauthenticated users to login for protected routes.
   if (!hasUsableCookie && isProtected(pathname)) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectRes = NextResponse.redirect(loginUrl);
+    redirectRes.headers.set("Content-Security-Policy", csp);
+    return redirectRes;
   }
 
-  return NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
 }
 
 export const config = {

@@ -80,14 +80,14 @@ class DocumentPreprocessor:
         """Rasterizes first PDF page with PyMuPDF, or extracts embedded raster image."""
         if _HAS_PYMUPDF:
             try:
-                doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-                metadata["page_count"] = len(doc)
-                if len(doc) == 0:
-                    raise ValueError("PDF has no pages.")
-                page = doc[0]
-                pix = page.get_pixmap(dpi=200, alpha=False)
-                img_array = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
-                return cv2.cvtColor(img_array, cv2.COLOR_RGB2BGR)
+                with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
+                    metadata["page_count"] = len(doc)
+                    if len(doc) == 0:
+                        raise ValueError("PDF has no pages.")
+                    page = doc[0]
+                    pix = page.get_pixmap(dpi=200, alpha=False)
+                    img_array = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
+                    return cv2.cvtColor(img_array, cv2.COLOR_RGB2BGR)
             except Exception as exc:
                 logger.warning("PyMuPDF PDF rasterization failed, falling back to PyPDF image extraction: %s", exc)
 
@@ -111,12 +111,18 @@ class DocumentPreprocessor:
     def analyze_quality(image: np.ndarray) -> Dict[str, Any]:
         """Performs OpenCV-based blur, contrast, brightness, and noise quality assessment."""
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image
+        h, w = gray.shape[:2]
 
         laplacian_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
         is_blurry = laplacian_var < 100.0
 
         brightness = float(np.mean(gray))
         contrast = float(np.std(gray))
+        overexposed_ratio = float(np.mean(gray >= 245))
+        underexposed_ratio = float(np.mean(gray <= 15))
+        low_resolution = min(w, h) < 400
+        has_glare_risk = overexposed_ratio > 0.15
+        is_underexposed = brightness < 45.0 or underexposed_ratio > 0.35
 
         blurred = cv2.GaussianBlur(gray, (5, 5), 0)
         noise_diff = cv2.absdiff(gray, blurred)
@@ -126,6 +132,12 @@ class DocumentPreprocessor:
             quality_status = "POOR_BLURRY"
         elif contrast < 20.0:
             quality_status = "LOW_CONTRAST"
+        elif low_resolution:
+            quality_status = "LOW_RESOLUTION"
+        elif has_glare_risk:
+            quality_status = "OVEREXPOSED_GLARE"
+        elif is_underexposed:
+            quality_status = "UNDEREXPOSED"
         elif noise_variance > 100.0:
             quality_status = "HIGH_NOISE"
         else:
@@ -137,6 +149,12 @@ class DocumentPreprocessor:
             "brightness": round(brightness, 2),
             "contrast": round(contrast, 2),
             "estimated_noise_var": round(noise_variance, 2),
+            "resolution": {"width": int(w), "height": int(h)},
+            "low_resolution": low_resolution,
+            "overexposed_ratio": round(overexposed_ratio, 4),
+            "underexposed_ratio": round(underexposed_ratio, 4),
+            "has_glare_risk": has_glare_risk,
+            "is_underexposed": is_underexposed,
             "quality_status": quality_status,
         }
 

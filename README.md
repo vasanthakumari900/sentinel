@@ -25,20 +25,21 @@
 - **Database:** SQLite (`aiosqlite`) for local evaluation; PostgreSQL 16 (`asyncpg`) target configuration with Alembic scaffolding (`backend/alembic/`).
 - **Rate Limiting:** Redis 7 atomic sliding-window Lua adapter (`RATE_LIMIT_BACKEND=redis|auto|memory`) with fail-closed (`503`) or bounded in-memory degraded fallback (`4096` bucket cap).
 - **Document & Vision Libraries:** PyPDF, PyMuPDF, OpenCV (`opencv-python-headless`), Pillow, SciPy, NumPy, EasyOCR / PyTesseract adapters, ReportLab (PDF dossiers), `qrcode`.
-- **Security:** bcrypt password hashing, PyJWT (`HS256`, short-lived access + rotating refresh tokens), TOTP MFA (`RFC 6238`), versioned AES-256-GCM encryption (`DATA_ENCRYPTION_KEY` / `DATA_ENCRYPTION_KEYS_JSON`), independent `AUDIT_HMAC_KEY`, HttpOnly cookies + double-submit CSRF (`hmac.compare_digest`), strict CORS allowlist, production CSP without `'unsafe-eval'`.
+- **Security:** bcrypt password hashing, PyJWT (`HS256`, short-lived access + rotating refresh tokens), TOTP MFA (`RFC 6238`), versioned AES-256-GCM encryption (`DATA_ENCRYPTION_KEY` / `DATA_ENCRYPTION_KEYS_JSON`), independent `AUDIT_HMAC_KEY`, HttpOnly cookies + double-submit CSRF (`hmac.compare_digest`), strict CORS allowlist, per-request **nonce-based production CSP** (`'nonce-...' 'strict-dynamic'`, eliminating `'unsafe-inline'` and `'unsafe-eval'` from `script-src`), HSTS, COOP, and CORP headers.
 
 ---
 
 ## 3. Architecture & Screening Pipeline
 
 1. **Authentication & Session Layer:** Login with account lockout and optional TOTP MFA, HttpOnly access/refresh cookies, CSRF enforcement on mutations and `/api/v1/auth/refresh`, token revocation (`RevokedToken` + `token_version`), and RBAC (`ADMINISTRATOR`, `INVESTIGATOR`, `VERIFICATION_OFFICER`).
-2. **File Validation & Encrypted Storage:** Extension + magic-byte parity (`.jpg`, `.jpeg`, `.png`, `.webp`, `.pdf`), 15 MB / 8000 px / 25 MP limits, PIL decompression-bomb protection, PDF active-content blocking (`/JavaScript`, `/JS`, `/OpenAction`, `/Launch`, `/RichMedia`, `/EmbeddedFiles`), SHA-256 fingerprinting, AES-256-GCM encryption at rest.
+2. **File Validation & Encrypted Storage:** Extension + magic-byte parity (`.jpg`, `.jpeg`, `.png`, `.webp`, `.pdf`), 15 MB / 8000 px / 25 MP limits, PIL decompression-bomb protection, encrypted/password-protected PDF rejection, PDF active-content blocking (`/JavaScript`, `/JS`, `/OpenAction`, `/AA`, `/XFA`, `/Launch`, `/RichMedia`, `/EmbeddedFiles`), SHA-256 fingerprinting, AES-256-GCM encryption at rest, and symlink-resolved (`os.path.realpath`) storage boundary enforcement.
 3. **Document Screening & Verification:**
-   - **OCR (`ocr_service.py`):** Native PDF text extraction (`PyPDF`/`PyMuPDF`) and optional `EasyOCR`/`Tesseract` adapters with readability-verified runtime health checks. OCR confidence is an extraction readability metric, **not** authenticity proof.
+   - **Preprocessing & Quality (`document_preprocessor.py`):** PyMuPDF context-managed rasterization plus deterministic blur, brightness, contrast, noise, resolution, overexposure/glare, and underexposure quality checks.
+   - **OCR (`ocr_service.py`):** Native PDF text extraction (`PyPDF`/`PyMuPDF`) and `EasyOCR`/`Tesseract` adapters with readability-verified runtime health checks (offline EasyOCR validated on synthetic image in `~10.8s` cold CPU). OCR confidence is an extraction readability metric, **not** authenticity proof.
    - **QR (`qr_service.py`):** Bounded multi-stage decoding and strict identifier consistency checks (masked UIDs return `MASKED_PARTIAL_MATCH` / `INCONCLUSIVE`, never `VERIFIED`).
    - **MRZ (`mrz_service.py`):** ICAO Doc 9303 TD1/TD2/TD3 parsing, modulus-10 check digits (**non-cryptographic** syntax checks only), strict normalized OCR reconciliation, and calendar-validated document expiry status (`EXPIRED`, `VALID_DATE`, `INVALID_DATE`).
    - **Image Forensics (`image_forensics.py`):** ELA heuristic (`NO_ELA_ANOMALY_DETECTED` naming); Noise inconsistency and ORB copy-move are **diagnostic telemetry only (`weight 0.0`)**.
-   - **Biometrics & Synthetic Media (`face_service.py`, `synthetic_media_service.py`):** Strictly gated behind explicit biometric consent (`BiometricConsentEvent` append-only lifecycle, withdrawal + erasure + legal-hold preservation). HOG face similarity and 2D FFT spectral checks are **uncalibrated heuristics**.
+   - **Biometrics & Synthetic Media (`face_service.py`, `synthetic_media_service.py`):** Strictly gated behind explicit biometric consent (`BiometricConsentEvent` append-only lifecycle, withdrawal + erasure + legal-hold preservation). Includes deterministic face-crop quality checks, multi-face flags, and an empirical FAR/FRR/TAR/EER evaluator (`evaluate_threshold_metrics`). HOG face similarity and 2D FFT spectral checks remain **uncalibrated heuristics**.
    - **Risk Engine (`risk_engine.py`):** Deterministic caps on critical contradictions, no phantom points for missing checks, append-only `CaseAnalysisRun` history, evidence-tamper/removal downgrade guard, and two-person manual risk overrides (`requested_by != approved_by`).
 4. **Investigation & Audit Integrity:**
    - Full case lifecycle: create, list/search/filter, edit (encrypted `title`/`summary_notes`), assign/reassign, close (`CLOSED` retains evidence and blocks mutation), reopen (admin-only), legal hold, retention purge, and two-phase tombstone deletion.
@@ -89,10 +90,10 @@ npm run build
 
 ## 6. Explicitly Unimplemented / External Capabilities
 
-Defined as fail-closed integration contracts in `backend/app/services/ai/integration_interfaces.py`:
-- **ONNX synthetic-media inference** (`NOT_IMPLEMENTED` — requires licensed model & evaluated dataset)
-- **Calibrated biometric face verification** (`NOT_IMPLEMENTED` — requires licensed embeddings & FAR/FRR calibration)
-- **Issuer PKI / ICAO Passive Authentication** (`NOT_IMPLEMENTED` — requires CSCA trust store & SOD verifier)
+Defined as fail-closed integration contracts and adapters in `backend/app/services/ai/integration_interfaces.py`:
+- **ONNX synthetic-media inference** (`NOT_IMPLEMENTED` — fail-closed `ONNXSyntheticMediaAdapter` with SHA-256 pinning implemented; awaiting `onnxruntime`, licensed model & evaluated dataset)
+- **Calibrated biometric face verification** (`NOT_IMPLEMENTED` — face quality checks & empirical `evaluate_threshold_metrics` FAR/FRR/EER helper implemented; awaiting licensed embeddings & authorized calibration dataset)
+- **Issuer PKI / ICAO Passive Authentication** (`NOT_IMPLEMENTED` in production — fail-closed `StandardPKIPassiveAuthVerifier` X.509 DS-to-CSCA chain & signed-manifest DG hash verifier implemented and tested with ephemeral synthetic certs; awaiting official CSCA Master List, CRL/OCSP, and binary CMS `EF.SOD` parser)
 - **External blockchain anchoring** (`NOT_IMPLEMENTED` — internal DB hash chain only)
 
 ---
@@ -103,3 +104,4 @@ Defined as fail-closed integration contracts in `backend/app/services/ai/integra
 - [Backup & Recovery Runbook](docs/BACKUP_AND_RECOVERY.md)
 - [PostgreSQL, Redis, Alembic, OCR & Docker Guide](docs/DEPLOYMENT_AND_POSTGRES_REDIS_GUIDE.md)
 - [Playwright E2E Suite Guide](frontend/e2e/README.md)
+- [User Guide & Workflow PDF](docs/SENTINEL_ID_User_Guide_and_Workflow.pdf)

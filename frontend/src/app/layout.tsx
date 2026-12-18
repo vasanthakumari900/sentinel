@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 
@@ -12,13 +13,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Reading x-nonce forces dynamic SSR rendering so Next.js attaches the per-request nonce to inline scripts.
+  const nonce = (await headers()).get("x-nonce") || undefined;
+
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" data-csp-nonce={nonce ? "active" : undefined}>
       <body className="bg-[#070A12] text-slate-100 min-h-screen">
         <AuthProvider>
           {children}

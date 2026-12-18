@@ -58,24 +58,30 @@ export default function ForensicViewer({
         <div className="flex items-center space-x-3 text-zinc-300">
           <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded p-1 space-x-1">
             <button
+              type="button"
               onClick={handleZoomOut}
               className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-white"
               title="Zoom Out"
+              aria-label="Zoom out"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
             <span className="px-2 text-[11px] font-mono text-white font-bold">{Math.round(zoom * 100)}%</span>
             <button
+              type="button"
               onClick={handleZoomIn}
               className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-white"
               title="Zoom In"
+              aria-label="Zoom in"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
             <button
+              type="button"
               onClick={handleReset}
               className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-white"
               title="Reset Zoom"
+              aria-label="Reset zoom and opacity"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -84,7 +90,9 @@ export default function ForensicViewer({
           {derivedHeatmapSrc && (
             <div className="flex items-center space-x-2 bg-zinc-900 border border-zinc-800 rounded px-2 py-1">
               <button
+                type="button"
                 onClick={() => setShowOverlay(!showOverlay)}
+                aria-pressed={showOverlay}
                 className={`flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-mono ${
                   showOverlay ? "bg-white text-black font-bold" : "text-zinc-500"
                 }`}
@@ -103,6 +111,7 @@ export default function ForensicViewer({
                   onChange={(e) => setOpacity(parseFloat(e.target.value))}
                   className="w-16 h-1 accent-white cursor-pointer"
                   title="Heatmap Opacity"
+                  aria-label="Heatmap opacity"
                 />
               )}
             </div>
@@ -110,7 +119,9 @@ export default function ForensicViewer({
 
           {suspiciousRegions.length > 0 && (
             <button
+              type="button"
               onClick={() => setShowBoxes(!showBoxes)}
+              aria-pressed={showBoxes}
               className={`flex items-center space-x-1 px-2 py-1 rounded border text-[11px] font-mono ${
                 showBoxes
                   ? "bg-zinc-800 text-white border-zinc-600"

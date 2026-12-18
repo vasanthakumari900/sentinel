@@ -10,11 +10,12 @@ from app.services.security.pii_redactor import sanitize_exception_message
 class StorageService:
     @staticmethod
     def _ensure_safe_path(filepath: str) -> str:
-        abs_target = os.path.abspath(filepath)
+        # Resolve symlinks so symlink targets cannot escape designated storage roots.
+        abs_target = os.path.realpath(os.path.abspath(filepath))
         allowed_roots = [
-            os.path.abspath(settings.STORAGE_DIR),
-            os.path.abspath(settings.DERIVED_DIR),
-            os.path.abspath(settings.REPORTS_DIR),
+            os.path.realpath(os.path.abspath(settings.STORAGE_DIR)),
+            os.path.realpath(os.path.abspath(settings.DERIVED_DIR)),
+            os.path.realpath(os.path.abspath(settings.REPORTS_DIR)),
         ]
         if not any(abs_target == root or abs_target.startswith(root + os.sep) for root in allowed_roots):
             raise ValueError("Access outside designated storage directories is forbidden.")

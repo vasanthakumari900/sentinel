@@ -196,8 +196,8 @@ class OCRService:
 
             if not extracted_text and _HAS_PYMUPDF:
                 try:
-                    doc = pymupdf.open(stream=file_bytes, filetype="pdf")
-                    mu_parts = [page.get_text("text") for page in doc if page.get_text("text").strip()]
+                    with pymupdf.open(stream=file_bytes, filetype="pdf") as doc:
+                        mu_parts = [page.get_text("text") for page in doc if page.get_text("text").strip()]
                     if mu_parts:
                         extracted_text = "\n".join(mu_parts).strip()
                         engine_used = "PYMUPDF_NATIVE_STREAM"
@@ -239,7 +239,8 @@ class OCRService:
 
         avg_confidence = float(np.mean(confidences)) if confidences else 0.0
         structured_fields = self._parse_structured_fields(extracted_text)
-        available = bool(extracted_text) or (_HAS_EASYOCR or _HAS_PYTESSERACT)
+        runtime_ready = bool(self.get_runtime_status().get("image_ocr_ready")) if not extracted_text else True
+        available = bool(extracted_text) or runtime_ready
         is_native_pdf_stream = engine_used in ("PYPDF_NATIVE_STREAM", "PYMUPDF_NATIVE_STREAM")
 
         if extracted_text and is_native_pdf_stream:

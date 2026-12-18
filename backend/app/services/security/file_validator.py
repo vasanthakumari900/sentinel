@@ -111,6 +111,8 @@ def _validate_pdf_container(content: bytes) -> None:
             )
     try:
         reader = PdfReader(io.BytesIO(content))
+        if reader.is_encrypted:
+            raise FileValidationError("PDF rejected: password-protected or encrypted PDFs are not permitted.")
         if len(reader.pages) == 0:
             raise FileValidationError("PDF contains zero pages.")
         root = reader.trailer.get("/Root", {})
@@ -119,6 +121,11 @@ def _validate_pdf_container(content: bytes) -> None:
         if isinstance(root, dict):
             if "/OpenAction" in root or "/AA" in root:
                 raise FileValidationError("PDF rejected: automatic action triggers are not permitted.")
+            if "/XFA" in str(root.get("/AcroForm", "")):
+                raise FileValidationError("PDF rejected: dynamic XFA forms are not permitted.")
+        for page in reader.pages[:20]:
+            if "/AA" in page:
+                raise FileValidationError("PDF rejected: page-level automatic action triggers are not permitted.")
     except FileValidationError:
         raise
     except Exception:

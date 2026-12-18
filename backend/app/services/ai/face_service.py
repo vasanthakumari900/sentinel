@@ -1,5 +1,5 @@
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 from app.core.config import settings
@@ -65,6 +65,88 @@ class FaceService:
             combined = combined / norm
         return combined
 
+    @staticmethod
+    def assess_face_crop_quality(crop_bgr: np.ndarray) -> Dict[str, Any]:
+        """Evaluates deterministic geometric/optical face-crop quality before uncalibrated matching."""
+        if crop_bgr is None or not isinstance(crop_bgr, np.ndarray) or crop_bgr.size == 0:
+            return {
+                "width": 0,
+                "height": 0,
+                "blur_score": 0.0,
+                "brightness": 0.0,
+                "quality_acceptable": False,
+                "issues": ["EMPTY_CROP"],
+            }
+        gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY) if crop_bgr.ndim == 3 else crop_bgr
+        h, w = gray.shape[:2]
+        blur_score = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+        brightness = float(np.mean(gray))
+        issues: List[str] = []
+        if min(w, h) < 48:
+            issues.append("LOW_RESOLUTION_FACE")
+        if blur_score < 40.0:
+            issues.append("BLURRY_FACE")
+        if brightness < 40.0:
+            issues.append("UNDEREXPOSED_FACE")
+        elif brightness > 225.0:
+            issues.append("OVEREXPOSED_FACE")
+        return {
+            "width": int(w),
+            "height": int(h),
+            "blur_score": round(blur_score, 2),
+            "brightness": round(brightness, 2),
+            "quality_acceptable": len(issues) == 0,
+            "issues": issues,
+        }
+
+    @staticmethod
+    def evaluate_threshold_metrics(
+        labeled_scores: List[Tuple[float, bool]],
+        thresholds: Optional[List[float]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Computes empirical FAR, FRR, TAR, and approximate EER strictly from caller-supplied
+        (raw_similarity_0_to_100, is_genuine_same_person) pairs. Never fabricates calibration data.
+        """
+        if not labeled_scores:
+            raise ValueError("labeled_scores must contain at least one genuine and one impostor pair.")
+        genuine = [float(s) for s, is_same in labeled_scores if is_same]
+        impostor = [float(s) for s, is_same in labeled_scores if not is_same]
+        if not genuine or not impostor:
+            raise ValueError("Both genuine (True) and impostor (False) labeled pairs are required for FAR/FRR.")
+
+        grid = thresholds if thresholds is not None else [float(t) for t in range(0, 101, 5)]
+        curve: List[Dict[str, float]] = []
+        best_eer_entry: Optional[Dict[str, float]] = None
+        best_gap = float("inf")
+        for thr in grid:
+            false_accepts = sum(1 for s in impostor if s >= thr)
+            false_rejects = sum(1 for s in genuine if s < thr)
+            far = false_accepts / len(impostor)
+            frr = false_rejects / len(genuine)
+            entry = {
+                "threshold": round(float(thr), 2),
+                "far": round(far, 4),
+                "frr": round(frr, 4),
+                "tar": round(1.0 - frr, 4),
+            }
+            curve.append(entry)
+            gap = abs(far - frr)
+            if gap < best_gap:
+                best_gap = gap
+                best_eer_entry = entry
+
+        assert best_eer_entry is not None
+        approx_eer = round((best_eer_entry["far"] + best_eer_entry["frr"]) / 2.0, 4)
+        return {
+            "genuine_count": len(genuine),
+            "impostor_count": len(impostor),
+            "approx_eer": approx_eer,
+            "eer_threshold": best_eer_entry["threshold"],
+            "curve": curve,
+            "calibrated_production_model": False,
+        }
+
     def compare_faces(
         self,
         doc_image_bgr: Optional[np.ndarray],
@@ -91,6 +173,11 @@ class FaceService:
             "biometric_identity_verified": False,
             "method": "OPENCV_HAAR_HOG_GRAYSCALE_UNCALIBRATED",
             "verification_scope": "UNCALIBRATED_HEURISTIC_SIMILARITY_ONLY",
+            "multiple_faces_in_document": False,
+            "multiple_faces_in_secondary": False,
+            "document_face_quality": None,
+            "secondary_face_quality": None,
+            "quality_warning": None,
             "details": "",
         }
 
@@ -137,6 +224,8 @@ class FaceService:
 
         df = doc_faces[0]
         sf = secondary_faces[0]
+        result["multiple_faces_in_document"] = len(doc_faces) > 1
+        result["multiple_faces_in_secondary"] = len(secondary_faces) > 1
         doc_crop = doc_image_bgr[df["y"]:df["y"] + df["h"], df["x"]:df["x"] + df["w"]]
         sec_crop = secondary_image_bgr[sf["y"]:sf["y"] + sf["h"], sf["x"]:sf["x"] + sf["w"]]
 
@@ -145,6 +234,22 @@ class FaceService:
             result["analysis_state"] = "NOT_APPLICABLE"
             result["details"] = "Invalid face crop dimensions."
             return result
+
+        doc_quality = self.assess_face_crop_quality(doc_crop)
+        sec_quality = self.assess_face_crop_quality(sec_crop)
+        result["document_face_quality"] = doc_quality
+        result["secondary_face_quality"] = sec_quality
+        warnings: List[str] = []
+        if result["multiple_faces_in_document"]:
+            warnings.append("Multiple faces detected in document image; largest face was selected.")
+        if result["multiple_faces_in_secondary"]:
+            warnings.append("Multiple faces detected in comparison capture; largest face was selected.")
+        if not doc_quality["quality_acceptable"]:
+            warnings.append(f"Document face quality issues: {', '.join(doc_quality['issues'])}.")
+        if not sec_quality["quality_acceptable"]:
+            warnings.append(f"Secondary face quality issues: {', '.join(sec_quality['issues'])}.")
+        if warnings:
+            result["quality_warning"] = " ".join(warnings)
 
         emb1 = self.extract_face_embedding(doc_crop)
         emb2 = self.extract_face_embedding(sec_crop)
