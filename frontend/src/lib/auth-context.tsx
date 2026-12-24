@@ -50,6 +50,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem("sentinel_token");
       localStorage.removeItem("sentinel_user");
     } catch {}
+    const hasCsrfCookie =
+      typeof document !== "undefined" && /(?:^|;\s*)sentinel_csrf=/.test(document.cookie);
+    const onPublicEntry =
+      typeof window !== "undefined" &&
+      (window.location.pathname === "/login" || window.location.pathname === "/");
+    if (onPublicEntry && !hasCsrfCookie) {
+      Promise.resolve().then(() => {
+        if (active) {
+          setUser(null);
+          setIsLoading(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }
     apiRequest<User>("/api/v1/auth/me")
       .then((me) => {
         if (active) setUser(me);

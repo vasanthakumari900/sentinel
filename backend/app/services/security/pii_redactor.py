@@ -5,9 +5,10 @@ from typing import Any, Optional
 _KV_SECRET_RE = re.compile(
     r"(?i)(?:[\"'])?\b(password|passwd|pwd|current_password|new_password|secret|totp_secret|"
     r"manual_key|otpauth_uri|token|access_token|refresh_token|csrf_token|api_key|apikey|"
-    r"private_key|data_encryption_key|secret_key|encryption_key|authorization|cookie|set-cookie)"
+    r"private_key|data_encryption_key|secret_key|encryption_key|audit_hmac_key|"
+    r"redis_password|postgres_password|blockchain_private_key|authorization|cookie|set-cookie)"
     r"(?:[\"'])?(\s*[:=]\s*)"
-    r"(?:\"([^\"]*)\"|'([^']*)'|([^\s,;}\]]+))"
+    r"(?:\"((?:\\.|[^\"\\])*)\"|'((?:\\.|[^'\\])*)'|([^\s,;}\]]+))"
 )
 
 _KV_PII_RE = re.compile(
@@ -22,7 +23,7 @@ _BEARER_RE = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9\-._~+/]+=*")
 _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")
 _OTPAUTH_RE = re.compile(r"(?i)otpauth://[^\s\"']+")
 _DB_CRED_URI_RE = re.compile(
-    r"(?i)\b([a-z][a-z0-9+.-]*://[^:/\s@]+:)([^@/\s]+)(@)"
+    r"(?i)\b([a-z][a-z0-9+.-]*://[^:/\s@]*:)([^@/\s]+)(@)"
 )
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")

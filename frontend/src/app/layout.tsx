@@ -1,7 +1,24 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-inter",
+  display: "swap",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+});
 
 export const metadata: Metadata = {
   title: "SENTINEL ID — Evidence-Based Document Screening & Integrity Assessment",
@@ -22,11 +39,13 @@ export default async function RootLayout({
   const nonce = (await headers()).get("x-nonce") || undefined;
 
   return (
-    <html lang="en" className="dark" data-csp-nonce={nonce ? "active" : undefined}>
-      <body className="bg-[#070A12] text-slate-100 min-h-screen">
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+    <html
+      lang="en"
+      className={`dark ${inter.variable} ${jetbrainsMono.variable}`}
+      data-csp-nonce={nonce ? "active" : undefined}
+    >
+      <body className="bg-[#0B1220] text-[#F8FAFC] font-sans antialiased min-h-screen">
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

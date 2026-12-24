@@ -81,6 +81,9 @@ export interface DocumentItem {
   doc_type: string;
   processing_status: string;
   upload_timestamp: string;
+  expires_at?: string | null;
+  legal_hold?: boolean;
+  legal_hold_reason?: string | null;
   derived_path?: string | null;
   ocr_result?: OCRResult | null;
   forensic_result?: DocumentForensic | null;
@@ -313,6 +316,8 @@ export interface ScreeningCaseItem {
   biometric_erasure_status?: BiometricErasureStatusValue;
   legal_hold?: boolean;
   legal_hold_reason?: string | null;
+  legal_hold_at?: string | null;
+  retention_expires_at?: string | null;
   created_at: string;
   updated_at: string;
   documents?: DocumentItem[];

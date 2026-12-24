@@ -1822,7 +1822,11 @@ class ConsentService:
                 )
                 await db.commit()
                 case = (await db.execute(stmt.execution_options(populate_existing=True))).scalars().first()
-                assert case is not None
+                if case is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="Screening case not found after consent withdrawal commit.",
+                    )
                 await db.refresh(latest_event)
                 docs = list(case.documents or [])
                 consent_events = list(case.consent_events or [])

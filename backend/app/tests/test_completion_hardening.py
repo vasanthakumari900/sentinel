@@ -168,6 +168,39 @@ def test_face_crop_quality_and_far_frr_calibration():
         FaceService.evaluate_threshold_metrics([(90.0, True)])
 
 
+def test_evaluate_threshold_metrics_rejects_empty_thresholds_under_optimized_python():
+    """Empty explicit threshold grids must fail with ValueError even under `python -O`."""
+    import subprocess
+    import sys
+
+    labeled = [(90.0, True), (20.0, False)]
+    with pytest.raises(ValueError, match="thresholds must contain at least one value"):
+        FaceService.evaluate_threshold_metrics(labeled, thresholds=[])
+
+    env = dict(
+        os.environ,
+        ENVIRONMENT="test",
+        PYTHONPATH=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
+    )
+    code = (
+        "from app.services.ai.face_service import FaceService\n"
+        "try:\n"
+        "    FaceService.evaluate_threshold_metrics([(90.0, True), (20.0, False)], thresholds=[])\n"
+        "except ValueError as exc:\n"
+        "    assert 'thresholds must contain at least one value' in str(exc)\n"
+        "else:\n"
+        "    raise SystemExit('expected ValueError for empty thresholds')\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-O", "-c", code],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=60,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
 def test_onnx_adapter_fails_closed_for_missing_unpinned_and_tampered(tmp_path):
     missing = ONNXSyntheticMediaAdapter(str(tmp_path / "missing.onnx"))
     res_missing = missing.infer(b"img")

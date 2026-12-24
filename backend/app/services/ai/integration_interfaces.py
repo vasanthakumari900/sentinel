@@ -18,6 +18,12 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
+from app.services.security.path_safety import (
+    UnsafePathError,
+    open_regular_file_no_follow,
+    validate_no_symlink_path,
+)
+
 
 @dataclass(frozen=True)
 class CapabilityStatus:
@@ -114,6 +120,26 @@ def get_postponed_capabilities_report() -> List[Dict[str, Any]]:
     return [cap.to_dict() for cap in POSTPONED_CAPABILITIES]
 
 
+def get_configured_icao_verifier(
+    *,
+    verification_time: Optional[datetime] = None,
+) -> Optional[IssuerPKIPassiveAuthProvider]:
+    """
+    Returns an `ICAOPassiveAuthVerifier` strictly when official local Master List and
+    pinned MLSC anchor paths are configured; returns None (fail-closed) otherwise.
+    """
+    from app.core.config import settings
+    from app.services.security.icao_passive_auth import ICAOPassiveAuthVerifier
+
+    return ICAOPassiveAuthVerifier.from_configured_settings(
+        master_list_path=settings.ICAO_MASTER_LIST_PATH,
+        mlsc_anchor_path=settings.ICAO_MLSC_ANCHOR_PATH,
+        crl_dir=settings.ICAO_CRL_DIR,
+        revocation_required=settings.ICAO_REVOCATION_REQUIRED,
+        verification_time=verification_time,
+    )
+
+
 def _verify_cert_signature_by_issuer(
     subject_cert: x509.Certificate,
     issuer_cert: x509.Certificate,
@@ -170,14 +196,23 @@ class ONNXSyntheticMediaAdapter:
 
     def get_readiness(self) -> Dict[str, Any]:
         ort_installed = importlib.util.find_spec("onnxruntime") is not None
-        model_exists = bool(self.model_path and os.path.isfile(self.model_path))
-        if not self.model_path or not model_exists:
+        if not self.model_path or not str(self.model_path).strip():
             return {
                 "ready": False,
                 "status": "MODEL_MISSING",
                 "onnxruntime_installed": ort_installed,
                 "model_hash_verified": False,
                 "reason": "No ONNX synthetic-media model artifact is configured or present on disk.",
+            }
+        try:
+            safe_model_path = validate_no_symlink_path(self.model_path, expect_dir=False)
+        except UnsafePathError as exc:
+            return {
+                "ready": False,
+                "status": "MODEL_MISSING",
+                "onnxruntime_installed": ort_installed,
+                "model_hash_verified": False,
+                "reason": f"Configured ONNX model path rejected: {exc}",
             }
         if not self.expected_sha256:
             return {
@@ -188,9 +223,19 @@ class ONNXSyntheticMediaAdapter:
                 "reason": "Refusing to load unpinned ONNX weights; configure expected SHA-256 digest.",
             }
         digest = hashlib.sha256()
-        with open(self.model_path, "rb") as fh:
-            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-                digest.update(chunk)
+        try:
+            fh, _ = open_regular_file_no_follow(safe_model_path, mode="rb")
+            with fh:
+                for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                    digest.update(chunk)
+        except UnsafePathError as exc:
+            return {
+                "ready": False,
+                "status": "MODEL_MISSING",
+                "onnxruntime_installed": ort_installed,
+                "model_hash_verified": False,
+                "reason": f"Configured ONNX model path rejected: {exc}",
+            }
         actual = digest.hexdigest()
         if not hmac.compare_digest(actual, self.expected_sha256):
             return {

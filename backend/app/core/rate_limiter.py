@@ -15,9 +15,11 @@ logger = logging.getLogger("sentinel.ratelimit")
 
 try:
     import redis.asyncio as redis_async  # type: ignore[import-not-found]
+    from redis.exceptions import AuthenticationError as RedisAuthenticationError  # type: ignore[import-not-found]
     _HAS_REDIS_CLIENT = True
 except Exception:
     redis_async = None
+    RedisAuthenticationError = ()  # type: ignore[assignment,misc]
     _HAS_REDIS_CLIENT = False
 
 # Atomic sliding-window Lua script shared across all backend workers.
@@ -118,14 +120,17 @@ class DistributedRateLimiter:
     def __init__(self, fallback: RateLimiter, redis_client: Any = None) -> None:
         self._fallback = fallback
         self._redis_client = redis_client
+        self._redis_client_managed: bool = False
         self._script_sha: Optional[str] = None
         self._last_error: Optional[str] = None
         self._last_error_logged_at: float = 0.0
+        self._last_secret_reload_at: float = 0.0
         self._degraded: bool = False
         self._fallback_hits: int = 0
 
     def set_redis_client(self, client: Any) -> None:
         self._redis_client = client
+        self._redis_client_managed = False
         self._script_sha = None
         self._last_error = None
         self._degraded = False
@@ -141,17 +146,62 @@ class DistributedRateLimiter:
     def _get_or_init_redis_client(self) -> Any:
         if self._redis_client is not None:
             return self._redis_client
-        if not settings.REDIS_URL or not _HAS_REDIS_CLIENT:
+        try:
+            redis_url = settings.resolved_redis_url()
+        except Exception as exc:
+            self._record_degraded(exc)
+            return None
+        if not redis_url or not _HAS_REDIS_CLIENT:
             return None
         timeout = max(0.2, float(settings.RATE_LIMIT_REDIS_TIMEOUT_SECONDS))
         self._redis_client = redis_async.from_url(
-            settings.REDIS_URL,
+            redis_url,
             encoding="utf-8",
             decode_responses=True,
             socket_connect_timeout=timeout,
             socket_timeout=timeout,
         )
+        self._redis_client_managed = True
         return self._redis_client
+
+    async def _reload_redis_client_for_rotation(self, failed_client: Any) -> Any:
+        """Reloads Redis credentials from REDIS_PASSWORD_FILE once per cooldown after auth failure.
+
+        Supports zero-downtime secret rotation without logging credential material or
+        creating reconnect storms when credentials are genuinely misconfigured.
+        """
+        if not self._redis_client_managed or not settings.REDIS_PASSWORD_FILE or not _HAS_REDIS_CLIENT:
+            return None
+        now = time.monotonic()
+        if self._last_secret_reload_at and (now - self._last_secret_reload_at) < 2.0:
+            return None
+        self._last_secret_reload_at = now
+        try:
+            redis_url = settings.resolved_redis_url()
+        except Exception as exc:
+            self._record_degraded(exc)
+            return None
+        if not redis_url:
+            return None
+        timeout = max(0.2, float(settings.RATE_LIMIT_REDIS_TIMEOUT_SECONDS))
+        new_client = redis_async.from_url(
+            redis_url,
+            encoding="utf-8",
+            decode_responses=True,
+            socket_connect_timeout=timeout,
+            socket_timeout=timeout,
+        )
+        self._redis_client = new_client
+        self._redis_client_managed = True
+        self._script_sha = None
+        logger.info("Reloaded Redis client credentials from REDIS_PASSWORD_FILE after authentication error.")
+        aclose = getattr(failed_client, "aclose", None)
+        if callable(aclose):
+            try:
+                await aclose()
+            except Exception:
+                pass
+        return new_client
 
     def _record_degraded(self, exc: Exception) -> None:
         self._degraded = True
@@ -192,15 +242,29 @@ class DistributedRateLimiter:
         window_ms = max(1000, int(window_seconds * 1000))
         member = f"{now_ms}-{uuid.uuid4().hex[:10]}"
         try:
-            res = await client.eval(
-                _SLIDING_WINDOW_LUA,
-                1,
-                redis_key,
-                str(now_ms),
-                str(window_ms),
-                str(int(limit)),
-                member,
-            )
+            try:
+                res = await client.eval(
+                    _SLIDING_WINDOW_LUA,
+                    1,
+                    redis_key,
+                    str(now_ms),
+                    str(window_ms),
+                    str(int(limit)),
+                    member,
+                )
+            except RedisAuthenticationError:
+                reloaded = await self._reload_redis_client_for_rotation(client)
+                if reloaded is None:
+                    raise
+                res = await reloaded.eval(
+                    _SLIDING_WINDOW_LUA,
+                    1,
+                    redis_key,
+                    str(now_ms),
+                    str(window_ms),
+                    str(int(limit)),
+                    member,
+                )
             allowed_flag, remaining_val, reset_ms = int(res[0]), int(res[1]), int(res[2])
             self._degraded = False
             self._last_error = None
@@ -226,7 +290,13 @@ class DistributedRateLimiter:
                 status_label = "DEGRADED"
             else:
                 try:
-                    await client.ping()
+                    try:
+                        await client.ping()
+                    except RedisAuthenticationError:
+                        reloaded = await self._reload_redis_client_for_rotation(client)
+                        if reloaded is None:
+                            raise
+                        await reloaded.ping()
                     redis_reachable = True
                     self._degraded = False
                 except Exception as exc:

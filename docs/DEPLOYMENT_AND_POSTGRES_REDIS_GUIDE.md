@@ -15,7 +15,7 @@ docker run --rm -d \
   postgres:16-alpine
 
 # Export test URL and run the complete suite (executes both previously skipped PG tests)
-export SENTINEL_TEST_POSTGRES_URL="postgresql+asyncpg://sentinel_test:replace_with_random_pw@127.0.0.1:54329/sentinel_test"
+export SENTINEL_TEST_POSTGRES_URL="postgresql+asyncpg://sentinel_test:<replace_with_random_pw>@127.0.0.1:54329/sentinel_test"
 cd backend
 pytest -v
 ```
@@ -30,7 +30,7 @@ cd backend
 pip install -r requirements.txt psycopg2-binary
 
 # Fresh disposable database
-export ALEMBIC_DATABASE_URL="postgresql+psycopg2://sentinel_test:replace_with_random_pw@127.0.0.1:54329/sentinel_test"
+export ALEMBIC_DATABASE_URL="postgresql+psycopg2://sentinel_test:<replace_with_random_pw>@127.0.0.1:54329/sentinel_test"
 alembic upgrade head
 python scripts/check_schema_drift.py --database-url "$ALEMBIC_DATABASE_URL"
 

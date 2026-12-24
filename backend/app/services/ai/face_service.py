@@ -116,6 +116,8 @@ class FaceService:
             raise ValueError("Both genuine (True) and impostor (False) labeled pairs are required for FAR/FRR.")
 
         grid = thresholds if thresholds is not None else [float(t) for t in range(0, 101, 5)]
+        if not grid:
+            raise ValueError("thresholds must contain at least one value when provided.")
         curve: List[Dict[str, float]] = []
         best_eer_entry: Optional[Dict[str, float]] = None
         best_gap = float("inf")
@@ -136,7 +138,8 @@ class FaceService:
                 best_gap = gap
                 best_eer_entry = entry
 
-        assert best_eer_entry is not None
+        if best_eer_entry is None:  # pragma: no cover - grid is validated non-empty above
+            raise ValueError("No threshold produced an EER entry.")
         approx_eer = round((best_eer_entry["far"] + best_eer_entry["frr"]) / 2.0, 4)
         return {
             "genuine_count": len(genuine),

@@ -312,95 +312,97 @@ export default function NewScreeningPage() {
   return (
     <AppShell>
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="border-b border-zinc-800 pb-4">
-          <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase font-semibold">
+        <div className="border-b border-[#24354F] pb-4">
+          <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase font-semibold">
             FORENSIC ADMISSION INTAKE
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">Initiate New Screening Case</h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-[#94A3B8] mt-1">
             Upload identity documents (Aadhaar, PAN, Passport, Driving Licence) and an optional live facial photo for multi-layer evidence screening.
           </p>
         </div>
 
-        <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2 text-xs font-mono">
-          <div className="flex items-center space-x-2 text-zinc-200 font-bold">
-            <Info className="w-4 h-4 text-zinc-400 shrink-0" />
+        <div className="p-4 rounded-xl bg-[#172438] border border-[#24354F] space-y-2 text-xs font-mono">
+          <div className="flex items-center space-x-2 text-[#E2E8F0] font-bold">
+            <Info className="w-4 h-4 text-[#94A3B8] shrink-0" />
             <span>VERIFICATION SCOPE &amp; TECHNICAL LIMITATIONS</span>
           </div>
-          <p className="text-[11px] text-zinc-400 leading-relaxed">
+          <p className="text-[11px] text-[#94A3B8] leading-relaxed">
             QR payload checks and ICAO MRZ check digits evaluate syntactic structure and local OCR consistency only; they do not establish cryptographic issuer authenticity. Image forensics (ELA/Noise/ORB), OCR extraction confidence, HOG facial similarity, and FFT spectral checks are uncalibrated diagnostic signals, and the resulting numeric score is a non-probabilistic technical assessment index rather than a guarantee of identity authenticity.
           </p>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-red-950/30 border border-red-800/60 text-xs font-mono text-red-200 flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+          <div className="p-3 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-xs font-mono text-red-200 flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+        <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
           <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">CASE METADATA &amp; WORKFLOW MODE</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-mono text-zinc-400 uppercase mb-1">
+              <label htmlFor="screening-case-title" className="block text-xs font-mono text-[#94A3B8] uppercase mb-1">
                 CASE TITLE / REFERENCE
               </label>
               <input
+                id="screening-case-title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Intake Review - Applicant Reference"
-                className="w-full bg-black border border-zinc-800 focus:border-white rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none font-mono"
+                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] rounded-lg px-3 py-2 text-xs text-white placeholder-[#64748B] outline-none font-mono"
               />
             </div>
             <div>
-              <label className="block text-xs font-mono text-zinc-400 uppercase mb-1">
+              <label htmlFor="screening-investigator-notes" className="block text-xs font-mono text-[#94A3B8] uppercase mb-1">
                 INVESTIGATOR NOTES (OPTIONAL)
               </label>
               <input
+                id="screening-investigator-notes"
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g., Document-only intake or selfie-corroborated workflow"
-                className="w-full bg-black border border-zinc-800 focus:border-white rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none font-mono"
+                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] rounded-lg px-3 py-2 text-xs text-white placeholder-[#64748B] outline-none font-mono"
               />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-zinc-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="pt-2 border-t border-[#24354F] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <label className="inline-flex items-start space-x-2.5 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={requireSelfie}
                 onChange={(e) => setRequireSelfie(e.target.checked)}
-                className="mt-0.5 rounded border-zinc-700 bg-black text-white focus:ring-0"
+                className="mt-0.5 rounded border-[#334B6E] bg-[#0F1A2C] text-white focus:ring-0"
               />
-              <span className="text-xs font-mono text-zinc-300">
+              <span className="text-xs font-mono text-[#CBD5E1]">
                 Require Live Selfie Check for this screening workflow
-                <span className="block text-[11px] text-zinc-500 font-normal mt-0.5">
+                <span className="block text-[11px] text-[#94A3B8] font-normal mt-0.5">
                   Optional by default: document-only screenings remain valid without a selfie and are not penalized for omitting biometric upload.
                 </span>
               </span>
             </label>
-            <span className="text-[10px] font-mono px-2 py-1 rounded border border-zinc-800 bg-zinc-900 text-zinc-300 shrink-0">
+            <span className="text-[10px] font-mono px-2 py-1 rounded border border-[#24354F] bg-[#0F1A2C] text-[#CBD5E1] shrink-0">
               MODE: {requireSelfie ? "SELFIE REQUIRED" : "DOCUMENT-ONLY (SELFIE OPTIONAL)"}
             </span>
           </div>
 
           {requireSelfie && !hasSelfieUpload && (
-            <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-700/50 text-[11px] font-mono text-amber-200">
+            <div className="p-3 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[11px] font-mono text-[#FCD34D]">
               Live selfie is marked required by this workflow option. Attach or capture a LIVE SELFIE image below, or uncheck to run a document-only screening. Submitting without one will mark facial evidence as missing required signal.
             </div>
           )}
         </div>
 
-        <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+        <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
               EVIDENCE INGESTION (.JPG, .JPEG, .PNG, .WEBP, .PDF)
             </h3>
-            <span className="text-[11px] font-mono text-zinc-400">
+            <span className="text-[11px] font-mono text-[#94A3B8]">
               Max 15MB per file • Up to 8000px / 25MP • AES-256-GCM Encrypted Storage
             </span>
           </div>
@@ -412,7 +414,7 @@ export default function NewScreeningPage() {
               e.preventDefault();
               void handleFilesSelected(e.dataTransfer.files);
             }}
-            className="border-2 border-dashed border-zinc-800 hover:border-zinc-500 rounded-xl p-8 text-center cursor-pointer transition bg-black group"
+            className="border-2 border-dashed border-[#24354F] hover:border-[#475569] rounded-xl p-8 text-center cursor-pointer transition bg-[#0F1A2C] group"
           >
             <input
               type="file"
@@ -422,47 +424,47 @@ export default function NewScreeningPage() {
               onChange={(e) => void handleFilesSelected(e.target.files)}
               className="hidden"
             />
-            <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-700 group-hover:border-white flex items-center justify-center mx-auto text-white mb-3 transition">
+            <div className="w-12 h-12 rounded-full bg-[#0F1A2C] border border-[#334B6E] group-hover:border-white flex items-center justify-center mx-auto text-white mb-3 transition">
               <Upload className="w-5 h-5" />
             </div>
             <p className="text-xs font-mono text-white font-bold">
               CLICK OR DRAG EVIDENCE FILES HERE TO ATTACH
             </p>
-            <p className="text-[11px] text-zinc-400 font-mono mt-1">
+            <p className="text-[11px] text-[#94A3B8] font-mono mt-1">
               Supported document types: Aadhaar, PAN, Passport, Driving Licence (plus optional Live Selfie)
             </p>
-            <p className="text-[10px] text-zinc-500 font-mono mt-1">
+            <p className="text-[10px] text-[#94A3B8] font-mono mt-1">
               Document-specific rules apply automatically; multiple documents enable local cross-document field reconciliation.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center space-x-2 text-[11px] font-mono text-zinc-500">
-              <ShieldCheck className="w-3.5 h-3.5 text-zinc-400" />
+            <div className="flex items-center space-x-2 text-[11px] font-mono text-[#94A3B8]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#94A3B8]" />
               <span>All files are sanitized and stored encrypted with SHA-256 integrity hashing.</span>
             </div>
             <button
               onClick={() => startCamera()}
-              className="flex items-center space-x-2 px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono text-zinc-200 transition"
+              className="flex items-center space-x-2 px-3 py-1.5 rounded bg-[#0F1A2C] hover:bg-[#24354F] border border-[#334B6E] text-xs font-mono text-[#E2E8F0] transition"
             >
-              <Camera className="w-3.5 h-3.5 text-zinc-400" />
+              <Camera className="w-3.5 h-3.5 text-[#94A3B8]" />
               <span>LIVE CAMERA SELFIE CAPTURE (OPTIONAL)</span>
             </button>
           </div>
 
           {cameraActive && (
-            <div className="p-4 rounded-xl bg-black border border-zinc-700 flex flex-col items-center space-y-3">
-              <video ref={videoRef} autoPlay playsInline className="w-80 h-60 rounded border border-zinc-700 object-cover" />
+            <div className="p-4 rounded-xl bg-[#0F1A2C] border border-[#334B6E] flex flex-col items-center space-y-3">
+              <video ref={videoRef} autoPlay playsInline className="w-80 h-60 rounded border border-[#334B6E] object-cover" />
               <div className="flex space-x-3">
                 <button
                   onClick={capturePhoto}
-                  className="px-4 py-1.5 rounded bg-white text-black font-mono text-xs font-bold"
+                  className="px-4 py-1.5 rounded bg-[#3B82F6] text-white font-mono text-xs font-bold"
                 >
                   CAPTURE FRAME
                 </button>
                 <button
                   onClick={stopCameraStream}
-                  className="px-4 py-1.5 rounded bg-zinc-900 text-zinc-300 font-mono text-xs"
+                  className="px-4 py-1.5 rounded bg-[#0F1A2C] text-[#CBD5E1] font-mono text-xs"
                 >
                   CANCEL
                 </button>
@@ -472,36 +474,37 @@ export default function NewScreeningPage() {
         </div>
 
         {uploads.length > 0 && (
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F] space-y-3">
             <div className="flex items-center justify-between text-xs font-mono text-white font-bold">
               <span>ATTACHED EVIDENCE QUEUE ({uploads.length})</span>
-              <span className="text-zinc-500 font-normal">CLIENT SHA-256 COMPUTED</span>
+              <span className="text-[#94A3B8] font-normal">CLIENT SHA-256 COMPUTED</span>
             </div>
 
-            <div className="divide-y divide-zinc-900">
+            <div className="divide-y divide-[#24354F]">
               {uploads.map((item, idx) => (
                 <div key={idx} className="py-3 flex items-center justify-between gap-4">
                   <div className="flex items-center space-x-3 overflow-hidden">
                     {item.preview ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.preview} alt="thumb" className="w-10 h-10 rounded object-cover border border-zinc-800 shrink-0" />
+                      <img src={item.preview} alt="thumb" className="w-10 h-10 rounded object-cover border border-[#24354F] shrink-0" />
                     ) : (
-                      <div className="w-10 h-10 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
-                        <FileText className="w-5 h-5 text-zinc-400" />
+                      <div className="w-10 h-10 rounded bg-[#0F1A2C] border border-[#24354F] flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5 text-[#94A3B8]" />
                       </div>
                     )}
                     <div className="overflow-hidden font-mono text-xs">
                       <div className="text-white font-semibold truncate">{item.file.name}</div>
-                      <div className="text-[10px] text-zinc-400 flex items-center space-x-2">
+                      <div className="text-[10px] text-[#94A3B8] flex items-center space-x-2">
                         <span>{Math.max(1, Math.round(item.file.size / 1024))} KB</span>
                         <span>•</span>
-                        <span className="text-zinc-400 truncate max-w-[240px]">SHA: {item.sha256}</span>
+                        <span className="text-[#94A3B8] truncate max-w-[240px]">SHA: {item.sha256}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center space-x-3 shrink-0">
                     <select
+                      aria-label={`Document type for ${item.file.name}`}
                       value={item.docType}
                       onChange={(e) => {
                         const newDocType = e.target.value;
@@ -509,7 +512,7 @@ export default function NewScreeningPage() {
                           prev.map((u, i) => (i === idx ? { ...u, docType: newDocType } : u))
                         );
                       }}
-                      className="bg-zinc-900 border border-zinc-700 text-zinc-300 text-[11px] font-mono rounded px-2 py-1 outline-none"
+                      className="bg-[#0F1A2C] border border-[#334B6E] text-[#CBD5E1] text-[11px] font-mono rounded px-2 py-1 outline-none"
                     >
                       <option value="PRIMARY_IDENTITY">PRIMARY IDENTITY (AUTO-CLASSIFY)</option>
                       <option value="SUPPORTING_DOCUMENT">SUPPORTING DOC (AUTO-CLASSIFY)</option>
@@ -521,8 +524,11 @@ export default function NewScreeningPage() {
                     </select>
 
                     <button
+                      type="button"
+                      aria-label={`Remove ${item.file.name}`}
+                      title={`Remove ${item.file.name}`}
                       onClick={() => removeUpload(idx)}
-                      className="text-zinc-500 hover:text-white p-1"
+                      className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -534,23 +540,23 @@ export default function NewScreeningPage() {
         )}
 
         {isProcessing && (
-          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-700 shadow-2xl space-y-4">
+          <div className="p-6 rounded-xl bg-[#172438] border border-[#334B6E] shadow-lg space-y-4">
             <div className="flex items-center justify-between text-xs font-mono text-white">
               <span className="font-bold flex items-center space-x-2">
-                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="w-3.5 h-3.5 border-2 border-[#3B82F6] border-t-transparent rounded-full animate-spin" />
                 <span>EXECUTING EVIDENCE SCREENING PIPELINE</span>
               </span>
               <span>{pipelineProgress}%</span>
             </div>
 
-            <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-[#0F1A2C] rounded-full overflow-hidden">
               <div
-                className="h-full bg-white transition-all duration-300"
+                className="h-full bg-[#3B82F6] transition-all duration-300"
                 style={{ width: `${pipelineProgress}%` }}
               />
             </div>
 
-            <div className="text-xs font-mono text-zinc-300">{currentStep}</div>
+            <div className="text-xs font-mono text-[#CBD5E1]">{currentStep}</div>
           </div>
         )}
 
@@ -558,7 +564,7 @@ export default function NewScreeningPage() {
           <button
             onClick={executePipeline}
             disabled={uploads.length === 0}
-            className="w-full py-4 rounded-xl bg-white hover:bg-zinc-200 text-black font-mono font-black text-xs tracking-wider uppercase shadow-xl transition disabled:opacity-50 flex items-center justify-center space-x-2"
+            className="w-full py-4 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-black text-xs tracking-wider uppercase shadow-md transition disabled:opacity-50 flex items-center justify-center space-x-2"
           >
             <Play className="w-4 h-4 fill-black" />
             <span>EXECUTE EVIDENCE SCREENING PIPELINE</span>
@@ -566,19 +572,19 @@ export default function NewScreeningPage() {
         )}
 
         {showBiometricConsent && (
-          <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="max-w-md w-full bg-zinc-950 border border-zinc-700 rounded-xl p-6 space-y-4 shadow-2xl">
+          <div className="fixed inset-0 bg-[#0B1220]/90 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+            <div className="max-w-md w-full bg-[#172438] border border-[#334B6E] rounded-xl p-6 space-y-4 shadow-lg">
               <div className="flex items-center space-x-3 text-white">
                 <Fingerprint className="w-6 h-6 text-white" />
                 <h3 className="font-mono font-bold text-base text-white">BIOMETRIC CONSENT PROTOCOL</h3>
               </div>
-              <p className="text-xs text-zinc-300 leading-relaxed font-sans">
+              <p className="text-xs text-[#CBD5E1] leading-relaxed font-sans">
                 Biometric facial captures are processed strictly for local 1:1 visual similarity heuristic comparison and uncalibrated spectral artifact checks, stored encrypted at rest, and never shared or used for external model training.
               </p>
               <div className="pt-2 flex justify-end space-x-3 text-xs font-mono">
                 <button
                   onClick={() => setShowBiometricConsent(false)}
-                  className="px-3 py-1.5 rounded bg-zinc-900 text-zinc-400 hover:text-white"
+                  className="px-3 py-1.5 rounded bg-[#0F1A2C] text-[#94A3B8] hover:text-[#F8FAFC]"
                 >
                   DECLINE
                 </button>
@@ -592,7 +598,7 @@ export default function NewScreeningPage() {
                       void runScreeningSubmission(true);
                     }
                   }}
-                  className="px-4 py-1.5 rounded bg-white text-black font-bold"
+                  className="px-4 py-1.5 rounded bg-[#3B82F6] text-white font-bold"
                 >
                   I CONSENT &amp; PROCEED
                 </button>

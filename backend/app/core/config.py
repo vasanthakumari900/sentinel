@@ -73,8 +73,10 @@ class Settings(BaseSettings):
 
     # Distributed Rate Limiting (Redis-backed when configured; bounded in-memory fallback otherwise)
     REDIS_URL: Optional[str] = None
+    REDIS_PASSWORD_FILE: Optional[str] = None
+    REDIS_ACL_USER: Optional[str] = None
     RATE_LIMIT_BACKEND: str = "auto"  # auto | redis | memory
-    RATE_LIMIT_FAIL_CLOSED: bool = False
+    RATE_LIMIT_FAIL_CLOSED: Optional[bool] = None
     RATE_LIMIT_REDIS_KEY_PREFIX: str = "sentinel:rl"
     RATE_LIMIT_REDIS_TIMEOUT_SECONDS: float = 1.5
     READINESS_REQUIRE_REDIS: bool = False
@@ -89,6 +91,20 @@ class Settings(BaseSettings):
     FACE_SIMILARITY_THRESHOLD: float = 0.60
     ELA_ANOMALY_THRESHOLD: float = 18.0
     NOISE_ANOMALY_THRESHOLD: float = 22.0
+
+    # Optional Stage 4 ONNX & Calibration Settings (all fail-closed / disabled by default)
+    ONNX_DEEPFAKE_MODEL_PATH: Optional[str] = None
+    ONNX_DEEPFAKE_EXPECTED_SHA256: Optional[str] = None
+    ONNX_DEEPFAKE_CONFIG_PATH: Optional[str] = None
+    BIOMETRIC_ONNX_MODEL_PATH: Optional[str] = None
+    BIOMETRIC_ONNX_EXPECTED_SHA256: Optional[str] = None
+    CALIBRATION_MANIFEST_PATH: Optional[str] = None
+
+    # Optional Stage 4B ICAO Doc 9303 Passive Authentication Settings (fail-closed by default)
+    ICAO_MASTER_LIST_PATH: Optional[str] = None
+    ICAO_MLSC_ANCHOR_PATH: Optional[str] = None
+    ICAO_CRL_DIR: Optional[str] = None
+    ICAO_REVOCATION_REQUIRED: bool = True
 
     # Strict CORS Origin Allowlist (JSON array or comma-separated; never wildcard '*')
     BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
@@ -111,7 +127,40 @@ class Settings(BaseSettings):
             return [item.strip() for item in raw.split(",") if item.strip()]
         return v
 
-    @field_validator("COOKIE_SECURE", mode="before")
+    @field_validator(
+        "REDIS_PASSWORD_FILE",
+        "REDIS_ACL_USER",
+        "ONNX_DEEPFAKE_MODEL_PATH",
+        "ONNX_DEEPFAKE_EXPECTED_SHA256",
+        "ONNX_DEEPFAKE_CONFIG_PATH",
+        "BIOMETRIC_ONNX_MODEL_PATH",
+        "BIOMETRIC_ONNX_EXPECTED_SHA256",
+        "CALIBRATION_MANIFEST_PATH",
+        "ICAO_MASTER_LIST_PATH",
+        "ICAO_MLSC_ANCHOR_PATH",
+        "ICAO_CRL_DIR",
+        mode="before",
+    )
+    @classmethod
+    def _normalize_optional_stage4_str(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        if isinstance(v, str):
+            trimmed = v.strip()
+            return trimmed if trimmed else None
+        return v
+
+    @field_validator("ONNX_DEEPFAKE_EXPECTED_SHA256", "BIOMETRIC_ONNX_EXPECTED_SHA256")
+    @classmethod
+    def _validate_optional_sha256_pin(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        norm = v.strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", norm):
+            raise ValueError("Expected ONNX SHA-256 pin must be a 64-character lowercase hexadecimal digest.")
+        return norm
+
+    @field_validator("COOKIE_SECURE", "RATE_LIMIT_FAIL_CLOSED", mode="before")
     @classmethod
     def _cookie_secure_before(cls, v: Any) -> Any:
         # docker-compose substitutes an empty string when the variable is unset.
@@ -124,18 +173,36 @@ class Settings(BaseSettings):
     def _load_or_create_dev_key(filepath: str, byte_length: int = 32, as_base64: bool = False) -> str:
         """Loads or creates a local gitignored key file for non-production development only."""
         if os.path.exists(filepath):
+            if os.name == "posix":
+                try:
+                    os.chmod(filepath, 0o600)
+                except OSError as exc:
+                    raise RuntimeError(
+                        f"Failed to enforce 0600 permissions on development key file {filepath!r}."
+                    ) from exc
             with open(filepath, "r", encoding="utf-8") as f:
                 existing = f.read().strip()
                 if len(existing) >= 32:
                     return existing
         raw = secrets.token_bytes(byte_length)
         value = base64.urlsafe_b64encode(raw).decode("ascii") if as_base64 else raw.hex()
-        with open(filepath, "w", encoding="utf-8") as f:
-            f.write(value)
+        # Create with 0600 from the outset and enforce it before writing key material.
+        # On POSIX a chmod failure must fail closed rather than leave a readable secret.
+        fd = os.open(filepath, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         try:
-            os.chmod(filepath, 0o600)
-        except OSError:
-            pass
+            if os.name == "posix":
+                try:
+                    os.fchmod(fd, 0o600)
+                except OSError as exc:
+                    raise RuntimeError(
+                        f"Failed to enforce 0600 permissions on development key file {filepath!r}."
+                    ) from exc
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                fd = -1
+                f.write(value)
+        finally:
+            if fd >= 0:
+                os.close(fd)
         return value
 
     @model_validator(mode="after")
@@ -157,6 +224,15 @@ class Settings(BaseSettings):
         if rl_backend not in {"auto", "redis", "memory"}:
             raise ValueError("RATE_LIMIT_BACKEND must be one of: auto, redis, memory.")
         self.RATE_LIMIT_BACKEND = rl_backend
+        if self.RATE_LIMIT_FAIL_CLOSED is None:
+            self.RATE_LIMIT_FAIL_CLOSED = env == "production"
+        elif env == "production" and not self.RATE_LIMIT_FAIL_CLOSED:
+            import logging
+
+            logging.getLogger("sentinel.config").warning(
+                "RATE_LIMIT_FAIL_CLOSED is explicitly disabled in production; "
+                "Redis outages will degrade to per-worker in-memory rate limiting."
+            )
         if self.EASYOCR_DOWNLOAD_ENABLED is None:
             self.EASYOCR_DOWNLOAD_ENABLED = env != "production"
 
@@ -293,6 +369,36 @@ class Settings(BaseSettings):
         if active_id not in keyring:
             raise RuntimeError(f"Active encryption key ID '{active_id}' is not present in configured keyring.")
         return keyring
+
+    def resolved_redis_url(self) -> Optional[str]:
+        """Returns Redis URL, injecting secret from REDIS_PASSWORD_FILE in memory when configured.
+
+        Uses path_safety symlink checks so secret files cannot be redirected via symlinks.
+        Never mutates REDIS_URL or logs the secret value.
+        """
+        if not self.REDIS_URL:
+            return None
+        if not self.REDIS_PASSWORD_FILE:
+            return self.REDIS_URL
+        from urllib.parse import quote, urlsplit, urlunsplit
+        from app.services.security.path_safety import open_regular_file_no_follow
+
+        fh, _ = open_regular_file_no_follow(self.REDIS_PASSWORD_FILE, mode="r", encoding="utf-8")
+        with fh:
+            password = fh.read(4096).strip()
+        if not password:
+            raise ValueError("REDIS_PASSWORD_FILE is empty.")
+        parsed = urlsplit(self.REDIS_URL)
+        if parsed.scheme not in ("redis", "rediss", "unix"):
+            raise ValueError("REDIS_URL scheme must be redis, rediss, or unix.")
+        user = quote(self.REDIS_ACL_USER, safe="") if self.REDIS_ACL_USER else (parsed.username or "")
+        pw_enc = quote(password, safe="")
+        host = parsed.hostname or ""
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        port = f":{parsed.port}" if parsed.port is not None else ""
+        netloc = f"{user}:{pw_enc}@{host}{port}"
+        return urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
 
     @property
     def resolved_secret_key(self) -> str:

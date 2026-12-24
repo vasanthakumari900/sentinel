@@ -54,13 +54,18 @@ function buildHeaders(options: RequestInit): Record<string, string> {
 async function tryRefreshSession(): Promise<string | null> {
   try {
     const csrf = getCsrfToken();
+    // Cookie-backed /auth/refresh requires the double-submit CSRF cookie; skip calling it
+    // when unauthenticated so public pages do not trigger spurious 401s or burn rate-limit quota.
+    if (!csrf) {
+      return null;
+    }
     const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
       method: "POST",
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
         "X-Requested-With": "XMLHttpRequest",
-        ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+        "X-CSRF-Token": csrf,
       },
     });
     if (!res.ok) {

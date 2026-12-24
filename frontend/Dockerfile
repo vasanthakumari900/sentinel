@@ -6,6 +6,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+ARG BACKEND_INTERNAL_URL=http://127.0.0.1:8000
+ENV BACKEND_INTERNAL_URL=${BACKEND_INTERNAL_URL}
 RUN npm run build && npm prune --omit=dev
 
 FROM node:20-alpine AS runner

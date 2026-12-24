@@ -157,19 +157,19 @@ export default function BiometricConsentPanel({
   const failedArtifactLines = outcome ? getFailedArtifactLines(outcome.disposal_summary) : [];
 
   return (
-    <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+    <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24354F] pb-3">
         <div className="flex items-start space-x-2">
           {consentMeta.isGranted ? (
-            <ShieldCheck className="w-4 h-4 text-emerald-300 mt-0.5" />
+            <ShieldCheck className="w-4 h-4 text-[#10B981] mt-0.5" />
           ) : (
-            <ShieldAlert className="w-4 h-4 text-amber-300 mt-0.5" />
+            <ShieldAlert className="w-4 h-4 text-[#F59E0B] mt-0.5" />
           )}
           <div>
             <h2 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
               BIOMETRIC CONSENT STATUS
             </h2>
-            <p className="text-[11px] font-mono text-zinc-400 mt-0.5">
+            <p className="text-[11px] font-mono text-[#94A3B8] mt-0.5">
               Case-scoped consent lifecycle, immutable event history, and erasure state.
             </p>
           </div>
@@ -177,7 +177,7 @@ export default function BiometricConsentPanel({
         <button
           onClick={() => loadConsent(true)}
           disabled={refreshing}
-          className="flex items-center space-x-1.5 px-3 py-1.5 rounded border border-zinc-800 bg-black font-mono text-[11px] text-zinc-300 hover:text-white hover:border-zinc-600 transition disabled:opacity-50"
+          className="flex items-center space-x-1.5 px-3 py-1.5 rounded border border-[#24354F] bg-[#0F1A2C] font-mono text-[11px] text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#334B6E] transition disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
           <span>REFRESH</span>
@@ -185,13 +185,13 @@ export default function BiometricConsentPanel({
       </div>
 
       {loading && (
-        <div className="p-4 rounded-lg bg-black border border-zinc-800 font-mono text-xs text-zinc-400">
+        <div className="p-4 rounded-lg bg-[#0F1A2C] border border-[#24354F] font-mono text-xs text-[#94A3B8]">
           LOADING CONSENT STATE...
         </div>
       )}
 
       {!loading && loadError && (
-        <div className="p-4 rounded-lg bg-red-950/30 border border-red-800/60 font-mono text-xs text-red-200">
+        <div className="p-4 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 font-mono text-xs text-red-200">
           {loadError}
         </div>
       )}
@@ -199,90 +199,90 @@ export default function BiometricConsentPanel({
       {!loading && !loadError && consent && state && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 font-mono text-xs">
-            <div className="p-3 rounded-lg bg-black border border-zinc-800">
-              <div className="text-[10px] text-zinc-500 uppercase">CONSENT STATUS</div>
+            <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
+              <div className="text-[10px] text-[#94A3B8] uppercase">CONSENT STATUS</div>
               <div className="mt-1">
                 <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${consentMeta.badgeStyle}`}>
                   {consentMeta.label}
                 </span>
               </div>
-              <div className="text-[10px] text-zinc-400 mt-1.5 leading-relaxed">{consentMeta.description}</div>
+              <div className="text-[10px] text-[#94A3B8] mt-1.5 leading-relaxed">{consentMeta.description}</div>
             </div>
 
-            <div className="p-3 rounded-lg bg-black border border-zinc-800">
-              <div className="text-[10px] text-zinc-500 uppercase">CONSENT VERSION</div>
+            <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
+              <div className="text-[10px] text-[#94A3B8] uppercase">CONSENT VERSION</div>
               <div className="text-base font-bold text-white mt-0.5">
                 {Number.isFinite(state.biometric_consent_version)
                   ? `V${state.biometric_consent_version}`
                   : "UNKNOWN"}
               </div>
-              <div className="text-[10px] text-zinc-400">Monotonic lifecycle version for this case</div>
+              <div className="text-[10px] text-[#94A3B8]">Monotonic lifecycle version for this case</div>
             </div>
 
-            <div className="p-3 rounded-lg bg-black border border-zinc-800">
-              <div className="text-[10px] text-zinc-500 uppercase">CONSENT GRANTED AT</div>
-              <div className="text-zinc-200 font-semibold mt-0.5 text-[11px]">
+            <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
+              <div className="text-[10px] text-[#94A3B8] uppercase">CONSENT GRANTED AT</div>
+              <div className="text-[#E2E8F0] font-semibold mt-0.5 text-[11px]">
                 {formatConsentTimestamp(state.biometric_consent_at)}
               </div>
-              <div className="text-[10px] text-zinc-500 break-all">
+              <div className="text-[10px] text-[#94A3B8] break-all">
                 GRANTED BY: {state.biometric_consent_granted_by || "NOT RECORDED"}
               </div>
             </div>
 
-            <div className="p-3 rounded-lg bg-black border border-zinc-800">
-              <div className="text-[10px] text-zinc-500 uppercase">ERASURE STATUS</div>
+            <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
+              <div className="text-[10px] text-[#94A3B8] uppercase">ERASURE STATUS</div>
               <div className="mt-1">
                 <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${erasureMeta.badgeStyle}`}>
                   {erasureMeta.label}
                 </span>
               </div>
-              <div className="text-[10px] text-zinc-400 mt-1.5 leading-relaxed">{erasureMeta.description}</div>
+              <div className="text-[10px] text-[#94A3B8] mt-1.5 leading-relaxed">{erasureMeta.description}</div>
             </div>
 
-            <div className="p-3 rounded-lg bg-black border border-zinc-800">
-              <div className="text-[10px] text-zinc-500 uppercase">LEGAL HOLD</div>
+            <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
+              <div className="text-[10px] text-[#94A3B8] uppercase">LEGAL HOLD</div>
               <div
                 className={`font-bold mt-0.5 text-[11px] ${
-                  consent.legal_hold_active ? "text-amber-200" : "text-zinc-200"
+                  consent.legal_hold_active ? "text-[#FCD34D]" : "text-[#E2E8F0]"
                 }`}
               >
                 {legalHoldLabel}
               </div>
-              <div className="text-[10px] text-zinc-500 leading-relaxed">
+              <div className="text-[10px] text-[#94A3B8] leading-relaxed">
                 Held biometric artifacts stay preserved with restricted access.
               </div>
             </div>
 
-            <div className="p-3 rounded-lg bg-black border border-zinc-800">
-              <div className="text-[10px] text-zinc-500 uppercase">BIOMETRIC PROCESSING</div>
+            <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
+              <div className="text-[10px] text-[#94A3B8] uppercase">BIOMETRIC PROCESSING</div>
               <div
                 className={`font-bold mt-0.5 text-[11px] ${
-                  consent.biometric_processing_allowed ? "text-emerald-300" : "text-amber-200"
+                  consent.biometric_processing_allowed ? "text-[#10B981]" : "text-[#FCD34D]"
                 }`}
               >
                 {consent.biometric_processing_allowed ? "ALLOWED" : "BLOCKED"}
               </div>
-              <div className="text-[10px] text-zinc-500">
+              <div className="text-[10px] text-[#94A3B8]">
                 ACTIVE SELFIES: {consent.active_selfie_count} • ERASED/DELETED: {consent.deleted_selfie_count}
               </div>
             </div>
 
             {isWithdrawn && (
-              <div className="p-3 rounded-lg bg-black border border-zinc-800">
-                <div className="text-[10px] text-zinc-500 uppercase">WITHDRAWN AT</div>
-                <div className="text-zinc-200 font-semibold mt-0.5 text-[11px]">
+              <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
+                <div className="text-[10px] text-[#94A3B8] uppercase">WITHDRAWN AT</div>
+                <div className="text-[#E2E8F0] font-semibold mt-0.5 text-[11px]">
                   {formatConsentTimestamp(state.biometric_consent_withdrawn_at)}
                 </div>
-                <div className="text-[10px] text-zinc-500 break-all">
+                <div className="text-[10px] text-[#94A3B8] break-all">
                   WITHDRAWN BY: {state.biometric_consent_withdrawn_by || "NOT RECORDED"}
                 </div>
               </div>
             )}
 
             {isWithdrawn && state.biometric_consent_withdrawal_reason && (
-              <div className="p-3 rounded-lg bg-black border border-zinc-800 sm:col-span-2">
-                <div className="text-[10px] text-zinc-500 uppercase">WITHDRAWAL REASON</div>
-                <div className="text-zinc-300 mt-0.5 text-[11px] leading-relaxed break-words">
+              <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F] sm:col-span-2">
+                <div className="text-[10px] text-[#94A3B8] uppercase">WITHDRAWAL REASON</div>
+                <div className="text-[#CBD5E1] mt-0.5 text-[11px] leading-relaxed break-words">
                   {state.biometric_consent_withdrawal_reason}
                 </div>
               </div>
@@ -307,7 +307,7 @@ export default function BiometricConsentPanel({
               <span>{withdrawLabel}</span>
             </button>
             {withdrawDisabledReason && (
-              <span className="font-mono text-[11px] text-zinc-500">{withdrawDisabledReason}</span>
+              <span className="font-mono text-[11px] text-[#94A3B8]">{withdrawDisabledReason}</span>
             )}
           </div>
 
@@ -335,14 +335,14 @@ export default function BiometricConsentPanel({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 {getDisposalSummaryRows(outcome.disposal_summary).map((row) => (
-                  <div key={row.label} className="p-2 rounded bg-black/50 border border-white/10">
+                  <div key={row.label} className="p-2 rounded bg-[#0B1220]/50 border border-[#24354F]">
                     <div className="text-[9px] opacity-70 uppercase">{row.label}</div>
                     <div
                       className={`text-sm font-bold ${
                         row.tone === "failed" && row.value > 0
-                          ? "text-red-300"
+                          ? "text-[#FCA5A5]"
                           : row.tone === "held" && row.value > 0
-                          ? "text-amber-200"
+                          ? "text-[#FCD34D]"
                           : "text-white"
                       }`}
                     >
@@ -374,25 +374,25 @@ export default function BiometricConsentPanel({
           )}
 
           {withdrawError && (
-            <div className="p-4 rounded-lg bg-red-950/30 border border-red-800/60 font-mono text-xs text-red-200">
+            <div className="p-4 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 font-mono text-xs text-red-200">
               {withdrawError}
             </div>
           )}
 
           <div className="space-y-2">
-            <div className="flex items-center space-x-2 text-[11px] font-mono font-bold text-zinc-300 uppercase">
+            <div className="flex items-center space-x-2 text-[11px] font-mono font-bold text-[#CBD5E1] uppercase">
               <History className="w-3.5 h-3.5" />
               <span>CONSENT EVENT HISTORY ({events.length})</span>
             </div>
             {events.length === 0 ? (
-              <div className="p-4 rounded-lg bg-black border border-zinc-800 font-mono text-xs text-zinc-400">
+              <div className="p-4 rounded-lg bg-[#0F1A2C] border border-[#24354F] font-mono text-xs text-[#94A3B8]">
                 No consent events recorded for this case.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left font-mono text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-zinc-800 text-[10px] text-zinc-400 uppercase">
+                    <tr className="border-b border-[#24354F] text-[10px] text-[#94A3B8] uppercase">
                       <th className="py-2 pr-3">VERSION</th>
                       <th className="py-2 pr-3">ACTION</th>
                       <th className="py-2 pr-3">TRANSITION</th>
@@ -403,35 +403,35 @@ export default function BiometricConsentPanel({
                       <th className="py-2">TIMESTAMP</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/80 text-[11px]">
+                  <tbody className="divide-y divide-[#24354F]/80 text-[11px]">
                     {events.map((evt) => (
-                      <tr key={evt.id} className="align-top hover:bg-zinc-900/40">
+                      <tr key={evt.id} className="align-top hover:bg-[#1E2F4A]/40">
                         <td className="py-2.5 pr-3 text-white font-semibold whitespace-nowrap">V{evt.consent_version}</td>
                         <td className="py-2.5 pr-3 whitespace-nowrap">
                           <span
                             className={`px-2 py-0.5 rounded border text-[10px] font-bold ${
                               evt.action === "GRANTED"
-                                ? "bg-emerald-950/50 text-emerald-300 border-emerald-700/60"
-                                : "bg-red-950/60 text-red-300 border-red-700/60"
+                                ? "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40"
+                                : "bg-[#EF4444]/15 text-[#FCA5A5] border-[#EF4444]/40"
                             }`}
                           >
                             {evt.action}
                           </span>
                         </td>
-                        <td className="py-2.5 pr-3 text-zinc-300 whitespace-nowrap">
+                        <td className="py-2.5 pr-3 text-[#CBD5E1] whitespace-nowrap">
                           {evt.status_before} → {evt.status_after}
                         </td>
-                        <td className="py-2.5 pr-3 text-zinc-400 break-all">{evt.actor_user_id || "NOT RECORDED"}</td>
-                        <td className="py-2.5 pr-3 text-zinc-300 min-w-[160px] break-words">
+                        <td className="py-2.5 pr-3 text-[#94A3B8] break-all">{evt.actor_user_id || "NOT RECORDED"}</td>
+                        <td className="py-2.5 pr-3 text-[#CBD5E1] min-w-[160px] break-words">
                           {evt.reason || "—"}
                         </td>
-                        <td className="py-2.5 pr-3 text-zinc-400 whitespace-nowrap">
+                        <td className="py-2.5 pr-3 text-[#94A3B8] whitespace-nowrap">
                           {evt.retention_action || "NONE"}
                         </td>
-                        <td className="py-2.5 pr-3 whitespace-nowrap text-zinc-300">
+                        <td className="py-2.5 pr-3 whitespace-nowrap text-[#CBD5E1]">
                           {evt.legal_hold_active ? "ACTIVE" : "NO"}
                         </td>
-                        <td className="py-2.5 text-zinc-400 whitespace-nowrap">
+                        <td className="py-2.5 text-[#94A3B8] whitespace-nowrap">
                           {formatConsentTimestamp(evt.created_at)}
                         </td>
                       </tr>
@@ -446,7 +446,7 @@ export default function BiometricConsentPanel({
 
       {confirmOpen && consent && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1220]/80"
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget && !withdrawing) setConfirmOpen(false);
@@ -456,11 +456,11 @@ export default function BiometricConsentPanel({
             role="dialog"
             aria-modal="true"
             aria-labelledby="withdraw-consent-title"
-            className="w-full max-w-lg p-6 rounded-xl bg-zinc-950 border border-red-800/70 space-y-4 font-mono"
+            className="w-full max-w-lg p-6 rounded-xl bg-[#172438] border border-[#EF4444]/40 space-y-4 font-mono"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start space-x-2">
-                <AlertTriangle className="w-5 h-5 text-red-400 mt-0.5 shrink-0" />
+                <AlertTriangle className="w-5 h-5 text-[#EF4444] mt-0.5 shrink-0" />
                 <h3 id="withdraw-consent-title" className="text-sm font-bold text-white">
                   {canRetryErasure ? "RETRY ERASURE DISPOSAL?" : "WITHDRAW BIOMETRIC CONSENT?"}
                 </h3>
@@ -468,19 +468,19 @@ export default function BiometricConsentPanel({
               <button
                 onClick={() => setConfirmOpen(false)}
                 disabled={withdrawing}
-                className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-900 disabled:opacity-50"
+                className="p-1 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1E2F4A] disabled:opacity-50"
                 aria-label="Close confirmation dialog"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="text-xs text-zinc-300 leading-relaxed space-y-2">
+            <div className="text-xs text-[#CBD5E1] leading-relaxed space-y-2">
               <p>
                 This action records a permanent consent withdrawal for case{" "}
                 <span className="text-white font-bold">{caseId}</span> and blocks biometric processing.
               </p>
-              <ul className="list-disc list-inside space-y-1 text-zinc-400">
+              <ul className="list-disc list-inside space-y-1 text-[#94A3B8]">
                 <li>Biometric artifacts are deleted or scrubbed where no legal hold applies.</li>
                 <li>Legally held artifacts are preserved with restricted access.</li>
                 <li>The consent version increments and the event history keeps this record.</li>
@@ -489,7 +489,7 @@ export default function BiometricConsentPanel({
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="withdraw-reason" className="text-[10px] text-zinc-400 uppercase block">
+              <label htmlFor="withdraw-reason" className="text-[10px] text-[#94A3B8] uppercase block">
                 REASON (OPTIONAL, MAX 255 CHARACTERS)
               </label>
               <textarea
@@ -499,14 +499,14 @@ export default function BiometricConsentPanel({
                 maxLength={255}
                 rows={3}
                 disabled={withdrawing}
-                className="w-full px-3 py-2 rounded bg-black border border-zinc-800 text-xs text-white focus:border-zinc-500 outline-none disabled:opacity-50"
+                className="w-full px-3 py-2 rounded bg-[#0F1A2C] border border-[#24354F] text-xs text-white focus:border-[#475569] outline-none disabled:opacity-50"
                 placeholder="Record why consent is withdrawn"
               />
-              <div className="text-[10px] text-zinc-500 text-right">{reason.length}/255</div>
+              <div className="text-[10px] text-[#94A3B8] text-right">{reason.length}/255</div>
             </div>
 
             {withdrawError && (
-              <div className="p-3 rounded bg-red-950/40 border border-red-800/60 text-[11px] text-red-200">
+              <div className="p-3 rounded bg-[#EF4444]/15 border border-[#EF4444]/40 text-[11px] text-red-200">
                 {withdrawError}
               </div>
             )}
@@ -515,7 +515,7 @@ export default function BiometricConsentPanel({
               <button
                 onClick={() => setConfirmOpen(false)}
                 disabled={withdrawing}
-                className="px-4 py-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+                className="px-4 py-2 rounded bg-[#0F1A2C] border border-[#334B6E] text-[#E2E8F0] hover:bg-[#24354F] disabled:opacity-50"
               >
                 CANCEL
               </button>

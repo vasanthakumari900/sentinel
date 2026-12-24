@@ -21,15 +21,30 @@ class PIIRedactionFilter(logging.Filter):
     """Sanitizes log records, arguments, and exception tracebacks before emission."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        if isinstance(record.msg, str):
-            record.msg = redact_pii(record.msg)
         if record.args:
-            if isinstance(record.args, tuple):
+            if (
+                record.name == "uvicorn.access"
+                and isinstance(record.args, tuple)
+                and len(record.args) == 5
+            ):
+                # Uvicorn AccessFormatter unpacks a 5-tuple from record.args;
+                # preserve its arity while redacting every element.
                 record.args = tuple(_redact_arg(a) for a in record.args)
-            elif isinstance(record.args, dict):
-                record.args = {k: _redact_arg(v) for k, v in record.args.items()}
             else:
-                record.args = _redact_arg(record.args)
+                try:
+                    record.msg = redact_pii(record.getMessage())
+                    record.args = ()
+                except Exception:
+                    if isinstance(record.msg, str):
+                        record.msg = redact_pii(record.msg)
+                    if isinstance(record.args, tuple):
+                        record.args = tuple(_redact_arg(a) for a in record.args)
+                    elif isinstance(record.args, dict):
+                        record.args = {k: _redact_arg(v) for k, v in record.args.items()}
+                    else:
+                        record.args = _redact_arg(record.args)
+        elif isinstance(record.msg, str):
+            record.msg = redact_pii(record.msg)
         if record.exc_info and not record.exc_text:
             rendered = "".join(traceback.format_exception(*record.exc_info)).rstrip("\r\n")
             record.exc_text = redact_pii(rendered)

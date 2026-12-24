@@ -9,12 +9,12 @@ test.describe("Authentication, Session Lifecycle & RBAC", () => {
   test("redirects unauthenticated access from protected routes to /login with callbackUrl", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fdashboard/);
-    await expect(page.getByText("SENTINEL ID")).toBeVisible();
+    await expect(page.getByText("SENTINEL ID", { exact: true }).locator("visible=true").first()).toBeVisible();
   });
 
   test("rejects invalid login credentials without leaking stack traces", async ({ page }) => {
     await page.goto("/login");
-    await page.getByPlaceholder("operator@sentinel.gov.in").fill("invalid@sentinel.test");
+    await page.getByPlaceholder("operator@sentinel.gov.in").fill("invalid@sentinel.example.com");
     await page.getByPlaceholder("••••••••••••").fill("WrongPassword!123");
     await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
     await expect(page.getByText(/incorrect|invalid|failed/i)).toBeVisible();
@@ -34,6 +34,10 @@ test.describe("Authentication, Session Lifecycle & RBAC", () => {
     await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
     await expect(page).toHaveURL(/\/dashboard/);
 
+    const mobileMenuBtn = page.getByRole("button", { name: /Open navigation menu/i });
+    if (await mobileMenuBtn.isVisible()) {
+      await mobileMenuBtn.click();
+    }
     await page.getByRole("button", { name: /SIGN OUT/i }).click();
     await expect(page).toHaveURL(/\/login/);
     expect(consoleErrors).toEqual([]);
@@ -59,6 +63,7 @@ test.describe("Authentication, Session Lifecycle & RBAC", () => {
     await page.getByPlaceholder("operator@sentinel.gov.in").fill(OFFICER_EMAIL);
     await page.getByPlaceholder("••••••••••••").fill(OFFICER_PASSWORD);
     await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
     await page.goto("/audit");
     await expect(page.getByText(/ACCESS RESTRICTED/i)).toBeVisible();
   });

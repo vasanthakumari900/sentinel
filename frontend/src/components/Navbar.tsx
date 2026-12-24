@@ -33,42 +33,47 @@ export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
   }, []);
 
   return (
-    <header className="h-14 bg-black/90 backdrop-blur border-b border-zinc-800 px-4 sm:px-6 flex items-center justify-between shrink-0">
-      <div className="flex items-center space-x-3 sm:space-x-4">
+    <header className="h-14 bg-[#111C2E]/95 backdrop-blur border-b border-[#24354F] px-4 sm:px-6 flex items-center justify-between shrink-0">
+      <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
         {onOpenMobileMenu && (
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="lg:hidden p-1.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white"
+            className="lg:hidden p-1.5 rounded-md bg-[#172438] border border-[#24354F] text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
           >
             <Menu className="w-4 h-4" />
           </button>
         )}
-        <div className="flex items-center space-x-2 text-xs text-zinc-400">
-          <Activity className="w-3.5 h-3.5 text-white" />
-          <span className="font-mono text-white font-bold tracking-wider">SENTINEL-SYSTEM-01</span>
-          <span className="text-zinc-700">|</span>
-          <span className="hidden sm:inline font-mono text-[11px] text-zinc-400">STATUS: SYSTEM ONLINE</span>
+        <div className="flex items-center space-x-2 text-xs min-w-0">
+          <Activity className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+          <span className="font-mono text-[#F8FAFC] font-semibold tracking-wider truncate">
+            SENTINEL-SYSTEM-01
+          </span>
+          <span className="hidden sm:inline text-[#24354F]" aria-hidden="true">
+            |
+          </span>
+          <span className="hidden sm:inline-flex items-center space-x-1.5 font-mono text-[11px] text-[#94A3B8] whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+            <span>STATUS: SYSTEM ONLINE</span>
+          </span>
         </div>
       </div>
 
-      <div className="flex items-center space-x-5 text-xs font-mono">
-        <div className="hidden md:flex items-center space-x-2 bg-zinc-900 px-3 py-1 rounded border border-zinc-800 text-zinc-300">
-          <Cpu className="w-3.5 h-3.5 text-zinc-400" />
+      <div className="flex items-center space-x-4 text-xs shrink-0">
+        <div className="hidden md:flex items-center space-x-2 bg-[#172438] px-3 py-1 rounded-md border border-[#24354F] text-[#94A3B8] font-mono text-[11px]">
+          <Cpu className="w-3.5 h-3.5 text-[#06B6D4]" />
           <span>DETERMINISTIC FORENSIC ENGINE</span>
         </div>
 
-        <div className="text-zinc-500 text-[11px] hidden lg:block font-mono">
+        <div className="text-[#94A3B8] text-[11px] hidden xl:block font-mono whitespace-nowrap">
           {timeStr}
         </div>
 
         {user && (
-          <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider border border-zinc-700 bg-zinc-900 text-white uppercase">
-              {user.role}
-            </span>
-          </div>
+          <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-semibold tracking-wider border border-[#3B82F6]/40 bg-[#3B82F6]/15 text-[#F8FAFC] uppercase whitespace-nowrap">
+            {user.role}
+          </span>
         )}
       </div>
     </header>

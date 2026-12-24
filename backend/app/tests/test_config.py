@@ -110,3 +110,38 @@ def test_public_registration_rejected_in_production():
     env["ALLOW_PUBLIC_REGISTRATION"] = "true"
     with pytest.raises(ValueError, match="cannot be enabled in production"):
         Settings(**env)
+
+
+def test_dev_key_created_with_restricted_permissions(tmp_path):
+    """Development key files are created 0600 and existing keys are reused unchanged."""
+    import stat
+
+    target = tmp_path / ".dev_secret"
+    value = Settings._load_or_create_dev_key(str(target), 32, False)
+    assert len(value) >= 32
+    assert target.read_text(encoding="utf-8").strip() == value
+    if os.name == "posix":
+        assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    assert Settings._load_or_create_dev_key(str(target), 32, False) == value
+
+    if os.name == "posix":
+        target.write_text(value, encoding="utf-8")
+        os.chmod(target, 0o644)
+        assert Settings._load_or_create_dev_key(str(target), 32, False) == value
+        assert stat.S_IMODE(target.stat().st_mode) == 0o600
+
+
+def test_dev_key_chmod_failure_fails_closed_on_posix(monkeypatch, tmp_path):
+    """POSIX chmod failure must never leave a development signing/encryption key readable."""
+    if os.name != "posix":
+        pytest.skip("POSIX-only fchmod enforcement test")
+    import app.core.config as config_module
+
+    def _deny_fchmod(fd, mode):
+        raise OSError("simulated chmod denial")
+
+    monkeypatch.setattr(config_module.os, "fchmod", _deny_fchmod)
+    target = tmp_path / ".dev_secret_denied"
+    with pytest.raises(RuntimeError, match="Failed to enforce 0600 permissions"):
+        config_module.Settings._load_or_create_dev_key(str(target), 32, False)
+    assert target.read_text(encoding="utf-8") == ""  # no key material written

@@ -29,8 +29,8 @@ test.describe("Screening, Case Governance & Integrity Verification", () => {
 
   test("renders honest internal ledger status and file hash lookup", async ({ page }) => {
     await page.goto("/ledger");
-    await expect(page.getByText(/Internal Integrity Ledger/i)).toBeVisible();
-    await expect(page.getByText(/NOT IMPLEMENTED|INTERNAL DB ONLY|NONE/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Internal Integrity Ledger" })).toBeVisible();
+    await expect(page.getByText(/NOT IMPLEMENTED|INTERNAL DB ONLY|NONE/i).first()).toBeVisible();
 
     await page.goto("/verify");
     await expect(page.getByText(/does not establish document authenticity/i)).toBeVisible();

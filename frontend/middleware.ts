@@ -39,7 +39,7 @@ function generateNonce(): string {
   return btoa(binary);
 }
 
-function buildContentSecurityPolicy(nonce: string): string {
+function buildContentSecurityPolicy(nonce: string, upgradeInsecure: boolean): string {
   const isProduction = process.env.NODE_ENV === "production";
   // Production eliminates 'unsafe-inline' and 'unsafe-eval' from script-src via per-request nonces.
   const scriptSrc = isProduction
@@ -58,7 +58,7 @@ function buildContentSecurityPolicy(nonce: string): string {
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    ...(isProduction ? ["upgrade-insecure-requests"] : []),
+    ...(upgradeInsecure ? ["upgrade-insecure-requests"] : []),
   ];
   return directives.join("; ");
 }
@@ -66,7 +66,9 @@ function buildContentSecurityPolicy(nonce: string): string {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const nonce = generateNonce();
-  const csp = buildContentSecurityPolicy(nonce);
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim().toLowerCase();
+  const isHttps = forwardedProto === "https" || (!forwardedProto && request.nextUrl.protocol === "https:");
+  const csp = buildContentSecurityPolicy(nonce, process.env.NODE_ENV === "production" && isHttps);
 
   const token = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   // UX-only expiry check to prevent /login <-> /dashboard loops on stale cookies;

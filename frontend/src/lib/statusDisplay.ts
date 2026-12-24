@@ -49,7 +49,7 @@ export function getAssuranceDisplayMeta(level?: string | null): AssuranceDisplay
       code,
       label: "CRYPTOGRAPHICALLY VERIFIED",
       description: "Trusted issuer cryptographic signature or ICAO Passive Authentication validated.",
-      badgeStyle: "bg-emerald-950/60 text-emerald-300 border-emerald-700/60",
+      badgeStyle: "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40",
       isCryptographicallyVerified: true,
     };
   }
@@ -59,7 +59,7 @@ export function getAssuranceDisplayMeta(level?: string | null): AssuranceDisplay
       label: "CONSISTENCY CORROBORATED",
       description:
         "Available offline signals agree locally without cryptographic issuer signature or calibrated provenance proof.",
-      badgeStyle: "bg-zinc-900 text-zinc-200 border-zinc-600",
+      badgeStyle: "bg-[#06B6D4]/15 text-[#06B6D4] border-[#06B6D4]/40",
       isCryptographicallyVerified: false,
     };
   }
@@ -69,7 +69,7 @@ export function getAssuranceDisplayMeta(level?: string | null): AssuranceDisplay
       label: "SYNTACTIC & HEURISTIC ONLY",
       description:
         "Checks rely on syntactic rules or uncalibrated heuristics; absence of anomalies does not establish issuer origin.",
-      badgeStyle: "bg-amber-950/40 text-amber-200 border-amber-700/50",
+      badgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
       isCryptographicallyVerified: false,
     };
   }
@@ -78,7 +78,7 @@ export function getAssuranceDisplayMeta(level?: string | null): AssuranceDisplay
       code,
       label: "UNVERIFIED — INSUFFICIENT EVIDENCE",
       description: "Missing, incomplete, or unreadable verification signals prevent identity assurance.",
-      badgeStyle: "bg-amber-950/50 text-amber-200 border-amber-600/50",
+      badgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
       isCryptographicallyVerified: false,
     };
   }
@@ -87,7 +87,7 @@ export function getAssuranceDisplayMeta(level?: string | null): AssuranceDisplay
       code,
       label: "COMPROMISED / CONTRADICTORY",
       description: "Confirmed identity contradiction or corroborated severe anomaly detected.",
-      badgeStyle: "bg-red-950/60 text-red-300 border-red-700/60",
+      badgeStyle: "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/40",
       isCryptographicallyVerified: false,
     };
   }
@@ -96,7 +96,7 @@ export function getAssuranceDisplayMeta(level?: string | null): AssuranceDisplay
       code: "LEGACY_UNRECORDED",
       label: "ASSURANCE NOT RECORDED (LEGACY)",
       description: "Historical screening record created before Stage 3 assurance classification.",
-      badgeStyle: "bg-zinc-900 text-zinc-400 border-zinc-700",
+      badgeStyle: "bg-[#0F1A2C] text-[#94A3B8] border-[#24354F]",
       isCryptographicallyVerified: false,
     };
   }
@@ -104,7 +104,7 @@ export function getAssuranceDisplayMeta(level?: string | null): AssuranceDisplay
     code,
     label: formatVerificationStatus(code),
     description: "Assurance state reported by risk engine.",
-    badgeStyle: "bg-zinc-900 text-zinc-300 border-zinc-700",
+    badgeStyle: "bg-[#0F1A2C] text-[#CBD5E1] border-[#334B6E]",
     isCryptographicallyVerified: false,
   };
 }
@@ -153,71 +153,71 @@ export function getGaugeDisplayMeta(
   if (level === "HIGH_FRAUD_RISK") {
     return {
       label: "HIGH FRAUD RISK",
-      gaugeBadgeStyle: "bg-zinc-900 text-white border-red-500/60",
-      tableBadgeStyle: "bg-zinc-900 text-white border-red-500/60",
+      gaugeBadgeStyle: "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/40",
+      tableBadgeStyle: "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/40",
     };
   }
   if (level === "SUSPICIOUS") {
     return {
       label: "SUSPICIOUS",
-      gaugeBadgeStyle: "bg-zinc-900 text-white border-zinc-500",
-      tableBadgeStyle: "bg-zinc-900 text-zinc-200 border-zinc-500",
+      gaugeBadgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/45",
+      tableBadgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/45",
     };
   }
   if (level === "INCONCLUSIVE" || insufficientUsable) {
     return {
       label: "INCONCLUSIVE",
-      gaugeBadgeStyle: "bg-zinc-900 text-amber-200 border-amber-500/40",
-      tableBadgeStyle: "bg-zinc-900 text-amber-200 border-amber-500/40",
+      gaugeBadgeStyle: "bg-[#06B6D4]/15 text-[#06B6D4] border-[#06B6D4]/40",
+      tableBadgeStyle: "bg-[#06B6D4]/15 text-[#06B6D4] border-[#06B6D4]/40",
     };
   }
   if (level === "REQUIRES_REVIEW") {
     return {
       label: "REQUIRES REVIEW",
-      gaugeBadgeStyle: "bg-zinc-900 text-amber-200 border-amber-500/50",
-      tableBadgeStyle: "bg-zinc-900 text-zinc-300 border-zinc-600",
+      gaugeBadgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
+      tableBadgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
     };
   }
   if (level === "PENDING" || !level) {
     return {
       label: "PENDING",
-      gaugeBadgeStyle: "bg-zinc-900 text-zinc-400 border-zinc-800",
-      tableBadgeStyle: "bg-zinc-900 text-zinc-400 border-zinc-800",
+      gaugeBadgeStyle: "bg-[#0F1A2C] text-[#94A3B8] border-[#24354F]",
+      tableBadgeStyle: "bg-[#0F1A2C] text-[#94A3B8] border-[#24354F]",
     };
   }
   if (level === "LOW_RISK" && hasNumericScore && normalizedScore >= 80) {
     if (cryptoVerified) {
       return {
         label: "CRYPTOGRAPHICALLY VERIFIED / LOW RISK",
-        gaugeBadgeStyle: "bg-emerald-950/60 text-emerald-300 border-emerald-700/60",
-        tableBadgeStyle: "bg-emerald-950/60 text-emerald-300 border-emerald-700/60",
+        gaugeBadgeStyle: "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40",
+        tableBadgeStyle: "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40",
       };
     }
     return {
       label: "LOW INDICATIVE RISK",
-      gaugeBadgeStyle: "bg-zinc-900 text-white border-zinc-700",
-      tableBadgeStyle: "bg-zinc-900 text-white border-zinc-700",
+      gaugeBadgeStyle: "bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/40",
+      tableBadgeStyle: "bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/40",
     };
   }
   if (level === "LOW_RISK") {
     if (!hasNumericScore) {
       return {
         label: "INCONCLUSIVE",
-        gaugeBadgeStyle: "bg-zinc-900 text-amber-200 border-amber-500/40",
-        tableBadgeStyle: "bg-zinc-900 text-amber-200 border-amber-500/40",
+        gaugeBadgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
+        tableBadgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
       };
     }
     return {
       label: normalizedScore < 40 ? "HIGH FRAUD RISK" : normalizedScore < 60 ? "SUSPICIOUS" : "REQUIRES REVIEW",
-      gaugeBadgeStyle: "bg-zinc-900 text-amber-200 border-amber-500/50",
-      tableBadgeStyle: "bg-zinc-900 text-zinc-300 border-zinc-600",
+      gaugeBadgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
+      tableBadgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
     };
   }
 
   return {
     label: formatVerificationStatus(level),
-    gaugeBadgeStyle: "bg-zinc-900 text-zinc-300 border-zinc-700",
-    tableBadgeStyle: "bg-zinc-900 text-zinc-300 border-zinc-700",
+    gaugeBadgeStyle: "bg-[#0F1A2C] text-[#CBD5E1] border-[#24354F]",
+    tableBadgeStyle: "bg-[#0F1A2C] text-[#CBD5E1] border-[#24354F]",
   };
 }
 
@@ -228,24 +228,24 @@ export function getGaugeDisplayMeta(
 export function getCaseBadgeMeta(riskLevel?: string | null): { label: string; badgeClass: string } {
   const level = (riskLevel || "").toUpperCase();
   if (level === "LOW_RISK") {
-    return { label: "LOW RISK", badgeClass: "bg-zinc-900 text-white border border-zinc-700" };
+    return { label: "LOW RISK", badgeClass: "bg-[#3B82F6]/15 text-[#3B82F6] border border-[#3B82F6]/40" };
   }
   if (level === "REQUIRES_REVIEW") {
-    return { label: "REVIEW", badgeClass: "bg-zinc-900 text-zinc-300 border border-zinc-600" };
+    return { label: "REVIEW", badgeClass: "bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/40" };
   }
   if (level === "SUSPICIOUS") {
-    return { label: "SUSPICIOUS", badgeClass: "bg-zinc-900 text-zinc-200 border border-zinc-500" };
+    return { label: "SUSPICIOUS", badgeClass: "bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/50" };
   }
   if (level === "HIGH_FRAUD_RISK") {
-    return { label: "HIGH FRAUD", badgeClass: "bg-zinc-900 text-white border border-red-500/60" };
+    return { label: "HIGH FRAUD", badgeClass: "bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/40" };
   }
   if (level === "INCONCLUSIVE") {
-    return { label: "INCONCLUSIVE", badgeClass: "bg-zinc-900 text-amber-200 border border-amber-500/40" };
+    return { label: "INCONCLUSIVE", badgeClass: "bg-[#06B6D4]/15 text-[#06B6D4] border border-[#06B6D4]/40" };
   }
   if (!level || level === "PENDING") {
-    return { label: "PENDING", badgeClass: "bg-zinc-900 text-zinc-400 border border-zinc-800" };
+    return { label: "PENDING", badgeClass: "bg-[#0F1A2C] text-[#94A3B8] border border-[#24354F]" };
   }
-  return { label: formatVerificationStatus(level), badgeClass: "bg-zinc-900 text-zinc-300 border border-zinc-700" };
+  return { label: formatVerificationStatus(level), badgeClass: "bg-[#0F1A2C] text-[#CBD5E1] border border-[#24354F]" };
 }
 
 export function getQrCryptoDisplayText(
@@ -331,16 +331,16 @@ export function getSyntheticRiskDisplayText(
 export function getPillarBadgeStyle(status?: string | null): string {
   const s = (status || "").toUpperCase();
   if (s === "PASSED") {
-    return "bg-emerald-950/60 text-emerald-300 border-emerald-700/60";
+    return "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40";
   }
   if (s === "VERIFIED") {
-    return "bg-zinc-900 text-zinc-200 border-zinc-600";
+    return "bg-[#06B6D4]/15 text-[#06B6D4] border-[#06B6D4]/40";
   }
   if (s === "SUSPICIOUS" || s === "SUSPICIOUS_ANOMALY" || s === "FAILED_CONTRADICTION") {
-    return "bg-red-950/60 text-red-300 border-red-700/60";
+    return "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/40";
   }
   if (s === "REVIEW" || s === "INCONCLUSIVE") {
-    return "bg-amber-950/50 text-amber-200 border-amber-700/50";
+    return "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40";
   }
-  return "bg-zinc-900 text-zinc-400 border-zinc-700";
+  return "bg-[#0F1A2C] text-[#94A3B8] border-[#24354F]";
 }

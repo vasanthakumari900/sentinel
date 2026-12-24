@@ -113,10 +113,10 @@ export default function HistoryPage() {
     if (workflowStatus === "FAILED") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-red-950/60 text-red-300 border-red-700/60">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#EF4444]/15 text-[#FCA5A5] border-[#EF4444]/40">
             FAILED
           </span>
-          <div className="text-[10px] font-mono text-zinc-500">Pipeline execution error</div>
+          <div className="text-[10px] font-mono text-[#94A3B8]">Pipeline execution error</div>
         </div>
       );
     }
@@ -124,10 +124,10 @@ export default function HistoryPage() {
     if (workflowStatus === "PROCESSING") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-sky-300 border-sky-700/60">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#38BDF8] border-[#06B6D4]/60">
             PROCESSING
           </span>
-          <div className="text-[10px] font-mono text-zinc-500">Analysis in progress</div>
+          <div className="text-[10px] font-mono text-[#94A3B8]">Analysis in progress</div>
         </div>
       );
     }
@@ -135,10 +135,10 @@ export default function HistoryPage() {
     if (workflowStatus === "CLOSED") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-zinc-200 border-zinc-600">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#E2E8F0] border-[#334B6E]">
             CLOSED
           </span>
-          <div className="text-[10px] font-mono text-zinc-500">Evidence retained</div>
+          <div className="text-[10px] font-mono text-[#94A3B8]">Evidence retained</div>
         </div>
       );
     }
@@ -146,10 +146,10 @@ export default function HistoryPage() {
     if (workflowStatus === "PENDING" || !riskLevel || riskLevel === "PENDING") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-zinc-400 border-zinc-800">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#94A3B8] border-[#24354F]">
             PENDING
           </span>
-          <div className="text-[10px] font-mono text-zinc-500">Awaiting execution</div>
+          <div className="text-[10px] font-mono text-[#94A3B8]">Awaiting execution</div>
         </div>
       );
     }
@@ -170,7 +170,7 @@ export default function HistoryPage() {
         <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${meta.tableBadgeStyle}`}>
           {meta.label}
         </span>
-        <div className="text-[10px] font-mono text-zinc-500">
+        <div className="text-[10px] font-mono text-[#94A3B8]">
           Workflow: {workflowStatus || "COMPLETED"}
         </div>
       </div>
@@ -180,44 +180,46 @@ export default function HistoryPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="border-b border-zinc-800 pb-4">
-          <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
+        <div className="border-b border-[#24354F] pb-4">
+          <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase">
             CASE ARCHIVE &amp; SCREENING LOGS
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">Screening History</h1>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
-          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-[#172438] border border-[#24354F] flex items-start space-x-3 text-xs font-mono text-[#94A3B8]">
+          <Info className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
           <span>
             Identity Trust Scores are non-probabilistic technical assessment indices, not calibrated fraud or authenticity probabilities. A LOW INDICATIVE RISK classification reflects local consistency checks only and never proves cryptographic issuer authenticity without validated signature verification.
           </span>
         </div>
 
         {actionError && (
-          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-white">
+          <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#334B6E] text-xs font-mono text-white">
             {actionError}
           </div>
         )}
 
-        <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
-          <div className="flex items-center space-x-2 bg-black border border-zinc-800 rounded-lg px-3 py-1.5 flex-1 max-w-sm">
-            <Search className="w-4 h-4 text-zinc-500" />
+        <div className="p-4 rounded-xl bg-[#172438] border border-[#24354F] flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
+          <div className="flex items-center space-x-2 bg-[#0F1A2C] border border-[#24354F] rounded-lg px-3 py-1.5 flex-1 max-w-sm">
+            <Search className="w-4 h-4 text-[#94A3B8]" />
             <input
               type="text"
+              aria-label="Search Case ID or title"
               placeholder="Search Case ID or title..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && loadCases()}
-              className="bg-transparent text-white outline-none w-full placeholder-zinc-600"
+              className="bg-transparent text-white outline-none w-full placeholder-[#64748B]"
             />
           </div>
 
           <div className="flex items-center space-x-3">
             <select
+              aria-label="Filter cases by risk level"
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
-              className="bg-black border border-zinc-800 text-zinc-300 rounded px-2.5 py-1.5 outline-none"
+              className="bg-[#0F1A2C] border border-[#24354F] text-[#CBD5E1] rounded px-2.5 py-1.5 outline-none"
             >
               <option value="">ALL RISK LEVELS</option>
               <option value="LOW_RISK">LOW INDICATIVE RISK</option>
@@ -228,9 +230,10 @@ export default function HistoryPage() {
             </select>
 
             <select
+              aria-label="Filter cases by workflow status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-black border border-zinc-800 text-zinc-300 rounded px-2.5 py-1.5 outline-none"
+              className="bg-[#0F1A2C] border border-[#24354F] text-[#CBD5E1] rounded px-2.5 py-1.5 outline-none"
             >
               <option value="">ALL STATUSES</option>
               <option value="COMPLETED">COMPLETED</option>
@@ -240,19 +243,19 @@ export default function HistoryPage() {
               <option value="FAILED">FAILED</option>
             </select>
 
-            <label className="inline-flex items-center space-x-1.5 text-[11px] text-zinc-400 cursor-pointer select-none whitespace-nowrap">
+            <label className="inline-flex items-center space-x-1.5 text-[11px] text-[#94A3B8] cursor-pointer select-none whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={hideEmptyPending}
                 onChange={(e) => setHideEmptyPending(e.target.checked)}
-                className="rounded border-zinc-700 bg-black text-white"
+                className="rounded border-[#334B6E] bg-[#0F1A2C] text-white"
               />
               <span>Hide 0-file drafts</span>
             </label>
 
             <button
               onClick={loadCases}
-              className="px-3 py-1.5 rounded bg-white text-black hover:bg-zinc-200 font-bold tracking-wide transition"
+              className="px-3 py-1.5 rounded bg-[#3B82F6] text-white hover:bg-[#2563EB] font-bold tracking-wide transition"
             >
               REFRESH
             </button>
@@ -260,28 +263,28 @@ export default function HistoryPage() {
         </div>
 
         {hiddenEmptyCount > 0 && (
-          <div className="text-[11px] font-mono text-zinc-500 flex items-center justify-between px-1">
+          <div className="text-[11px] font-mono text-[#94A3B8] flex items-center justify-between px-1">
             <span>
               Hiding {hiddenEmptyCount} empty 0-file PENDING draft case(s). Screened documents appear immediately at the top.
             </span>
             <button
               type="button"
               onClick={() => setHideEmptyPending(false)}
-              className="text-zinc-300 underline hover:text-white"
+              className="text-[#CBD5E1] underline hover:text-[#F8FAFC]"
             >
               Show all
             </button>
           </div>
         )}
 
-        <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800">
+        <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F]">
           {loading ? (
-            <div className="py-12 text-center text-xs font-mono text-zinc-400">QUERYING ARCHIVES...</div>
+            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">QUERYING ARCHIVES...</div>
           ) : visibleCases.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-zinc-800 text-zinc-400">
+                  <tr className="border-b border-[#24354F] text-[#94A3B8]">
                     <th className="pb-3 pr-3">CASE</th>
                     <th className="pb-3 pr-3">DATE</th>
                     <th className="pb-3 pr-3">FILES</th>
@@ -291,7 +294,7 @@ export default function HistoryPage() {
                     <th className="pb-3 text-right">ACTIONS</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/80">
+                <tbody className="divide-y divide-[#24354F]/80">
                   {visibleCases.map((c) => {
                     const workflowStatus = (c.status || "").trim().toUpperCase();
                     const isNonCompletedWorkflow =
@@ -319,15 +322,15 @@ export default function HistoryPage() {
                     const hasAssuranceGap = rb?.insufficient_for_assurance === true;
 
                     return (
-                      <tr key={c.case_id} className="hover:bg-zinc-900/60 transition">
+                      <tr key={c.case_id} className="hover:bg-[#1E2F4A]/60 transition">
                         <td className="py-3 pr-3 max-w-[210px]">
                           <div className="font-semibold text-white whitespace-nowrap">{c.case_id}</div>
-                          <div className="text-[11px] text-zinc-400 truncate">{c.title || "Untitled"}</div>
+                          <div className="text-[11px] text-[#94A3B8] truncate">{c.title || "Untitled"}</div>
                         </td>
-                        <td className="py-3 pr-3 text-zinc-400 whitespace-nowrap">
+                        <td className="py-3 pr-3 text-[#94A3B8] whitespace-nowrap">
                           {formatLocalDateTime(c.created_at)}
                         </td>
-                        <td className="py-3 pr-3 text-zinc-400 whitespace-nowrap">
+                        <td className="py-3 pr-3 text-[#94A3B8] whitespace-nowrap">
                           {c.documents?.length ?? 0}
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">
@@ -336,7 +339,7 @@ export default function HistoryPage() {
                               {formatNullableNumber(resolvedScore, "/100", "N/A")}
                             </span>
                           ) : (
-                            <span className="text-zinc-500">N/A</span>
+                            <span className="text-[#94A3B8]">N/A</span>
                           )}
                         </td>
                         <td className="py-3 pr-3">
@@ -348,17 +351,17 @@ export default function HistoryPage() {
                                 {assuranceMeta.label}
                               </span>
                               {hasUsableEvidenceGap ? (
-                                <div className="text-[10px] text-amber-300">Insufficient baseline evidence</div>
+                                <div className="text-[10px] text-[#F59E0B]">Insufficient baseline evidence</div>
                               ) : hasAssuranceGap ? (
-                                <div className="text-[10px] text-amber-200/80">No issuer assurance</div>
+                                <div className="text-[10px] text-[#FCD34D]/80">No issuer assurance</div>
                               ) : rb?.evidence_sufficiency_state ? (
-                                <div className="text-[10px] text-zinc-500">
+                                <div className="text-[10px] text-[#94A3B8]">
                                   {getSufficiencyStateLabel(rb.evidence_sufficiency_state)}
                                 </div>
                               ) : null}
                             </div>
                           ) : (
-                            <span className="text-zinc-500">
+                            <span className="text-[#94A3B8]">
                               {isNonCompletedWorkflow ? "—" : "N/A"}
                             </span>
                           )}
@@ -367,14 +370,14 @@ export default function HistoryPage() {
                         <td className="py-3 text-right space-x-2 whitespace-nowrap">
                           <Link
                             href={`/screening/${c.case_id}`}
-                            className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 text-[11px] transition"
+                            className="px-2 py-1 rounded bg-[#0F1A2C] hover:bg-[#24354F] text-white border border-[#334B6E] text-[11px] transition"
                           >
                             DOSSIER
                           </Link>
                           {c.status === "COMPLETED" && (
                             <button
                               onClick={() => handlePdfDownload(c.case_id)}
-                              className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-[11px] transition"
+                              className="px-2 py-1 rounded bg-[#0F1A2C] hover:bg-[#24354F] text-[#CBD5E1] hover:text-[#F8FAFC] border border-[#334B6E] text-[11px] transition"
                               title="Download Encrypted PDF"
                             >
                               PDF
@@ -383,7 +386,7 @@ export default function HistoryPage() {
                           {(isAdmin || isInvestigator) && (
                             <button
                               onClick={() => handleDelete(c.case_id)}
-                              className="px-2 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 text-[11px] transition"
+                              className="px-2 py-1 rounded bg-[#172438] hover:bg-[#1E2F4A] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#24354F] text-[11px] transition"
                               title="Delete Case"
                             >
                               <Trash2 className="w-3 h-3 inline" />
@@ -397,7 +400,7 @@ export default function HistoryPage() {
               </table>
             </div>
           ) : (
-            <div className="py-12 text-center text-xs font-mono text-zinc-500">
+            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
               No matching screening cases located in archive.
             </div>
           )}

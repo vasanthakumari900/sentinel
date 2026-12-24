@@ -17,7 +17,7 @@ test.describe("Administrator Operations & Audit Governance", () => {
     await page.goto("/audit");
     await expect(page.getByText("System Audit Trail")).toBeVisible();
     await page.getByRole("button", { name: /VERIFY HMAC CHAIN/i }).click();
-    await expect(page.getByText(/CHAIN|VERIFIED|LEGACY/i)).toBeVisible();
+    await expect(page.getByText(/CHECKED \/ HMAC-VERIFIED:/i)).toBeVisible();
     await expect(page.getByRole("button", { name: "CSV" })).toBeVisible();
     await expect(page.getByRole("button", { name: "JSON" })).toBeVisible();
   });
@@ -26,7 +26,7 @@ test.describe("Administrator Operations & Audit Governance", () => {
     await page.goto("/settings");
     await expect(page.getByText(/OPERATOR & RBAC MANAGEMENT/i)).toBeVisible();
     await expect(page.getByText(/RETENTION & LEGAL HOLD STATUS/i)).toBeVisible();
-    await expect(page.getByText(/ENCRYPTION KEY STATUS/i)).toBeVisible();
+    await expect(page.getByText("ENCRYPTION KEY STATUS", { exact: true })).toBeVisible();
     await expect(page.getByText(/RUNTIME READINESS/i)).toBeVisible();
     await expect(page.getByText(/NOT_IMPLEMENTED/i).first()).toBeVisible();
   });

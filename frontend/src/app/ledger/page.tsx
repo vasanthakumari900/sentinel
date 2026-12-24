@@ -70,9 +70,9 @@ export default function IntegrityLedgerPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="border-b border-zinc-800 pb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="border-b border-[#24354F] pb-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
+            <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase">
               INTERNAL HASH-CHAINED INTEGRITY TRAIL
             </div>
             <h1 className="text-2xl font-black text-white tracking-wide">Internal Integrity Ledger</h1>
@@ -80,7 +80,7 @@ export default function IntegrityLedgerPage() {
           {isInvestigator && (
             <button
               onClick={verifyLedgerChain}
-              className="px-4 py-2 rounded-lg bg-white text-black font-mono font-bold text-xs uppercase flex items-center space-x-2 hover:bg-zinc-200 transition"
+              className="px-4 py-2 rounded-lg bg-[#3B82F6] text-white font-mono font-bold text-xs uppercase flex items-center space-x-2 hover:bg-[#2563EB] transition"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>AUDIT INTERNAL HASH CHAIN</span>
@@ -89,33 +89,33 @@ export default function IntegrityLedgerPage() {
         </div>
 
         {loadError && (
-          <div className="p-3 rounded-lg bg-red-950/30 border border-red-800/60 text-xs font-mono text-red-200 flex items-center space-x-2">
+          <div className="p-3 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-xs font-mono text-red-200 flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>API ERROR: {loadError}</span>
           </div>
         )}
 
         {copyError && (
-          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-amber-200">
+          <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#334B6E] text-xs font-mono text-[#FCD34D]">
             {copyError}
           </div>
         )}
 
-        <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
+        <div className="p-4 rounded-xl bg-[#172438] border border-[#24354F] flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
           <div className="flex items-center space-x-3">
-            <div className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
+            <div className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
             <div>
-              <span className="text-zinc-400">LEDGER MODE:</span>{" "}
+              <span className="text-[#94A3B8]">LEDGER MODE:</span>{" "}
               <span className="text-white font-bold">{status?.ledger_type || "UNAVAILABLE"}</span>
             </div>
           </div>
-          <div className="text-zinc-400 text-[11px]">
+          <div className="text-[#94A3B8] text-[11px]">
             MECHANISM:{" "}
             <span className="text-white font-bold">
               {status?.cryptographic_algorithm || "Internal SHA-256 / HMAC-SHA256 hash chain"}
             </span>
           </div>
-          <div className="text-zinc-400 text-[11px]">
+          <div className="text-[#94A3B8] text-[11px]">
             EXTERNAL ANCHORING:{" "}
             <span className="text-white font-bold">
               {status === null
@@ -129,8 +129,8 @@ export default function IntegrityLedgerPage() {
           </div>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
-          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-[#172438] border border-[#24354F] flex items-start space-x-3 text-xs font-mono text-[#94A3B8]">
+          <Info className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
           <div className="space-y-1 leading-relaxed">
             {status && status.external_anchoring_implemented === false ? (
               <p>
@@ -139,11 +139,11 @@ export default function IntegrityLedgerPage() {
               </p>
             ) : status && !status.rpc_configured ? (
               <p>
-                This ledger is an <span className="text-zinc-200 font-semibold">internal sequential SHA-256 / HMAC-SHA256 hash-chain integrity mechanism</span> stored within the application database. Entries are not independently anchored to any external blockchain network and record prior file byte ingestion only rather than document authenticity.
+                This ledger is an <span className="text-[#E2E8F0] font-semibold">internal sequential SHA-256 / HMAC-SHA256 hash-chain integrity mechanism</span> stored within the application database. Entries are not independently anchored to any external blockchain network and record prior file byte ingestion only rather than document authenticity.
               </p>
             ) : status && status.rpc_configured ? (
               <p>
-                Backend reports <span className="text-zinc-200 font-semibold">rpc_configured: true</span>.{status.notes ? ` API note: ${status.notes}` : ""} RPC configuration alone does not confirm independent on-chain anchoring for stored records.
+                Backend reports <span className="text-[#E2E8F0] font-semibold">rpc_configured: true</span>.{status.notes ? ` API note: ${status.notes}` : ""} RPC configuration alone does not confirm independent on-chain anchoring for stored records.
               </p>
             ) : (
               <p>
@@ -154,37 +154,38 @@ export default function IntegrityLedgerPage() {
         </div>
 
         {chainResult && (
-          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-white">
+          <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#334B6E] text-xs font-mono text-white">
             {chainResult.valid ? "INTERNAL CHAIN CHECK PASSED: " : "INTERNAL CHAIN INTEGRITY WARNING: "}
             {chainResult.message}
           </div>
         )}
 
-        <div className="flex items-center space-x-2 bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-xs font-mono">
-          <Search className="w-4 h-4 text-zinc-500" />
+        <div className="flex items-center space-x-2 bg-[#172438] border border-[#24354F] rounded-xl px-4 py-3 text-xs font-mono">
+          <Search className="w-4 h-4 text-[#94A3B8]" />
           <input
             type="text"
+            aria-label="Search ledger by Document SHA-256 or Case ID"
             placeholder="Search by Document SHA-256 or Case ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="bg-transparent text-white outline-none w-full placeholder-zinc-600"
+            className="bg-transparent text-white outline-none w-full placeholder-[#64748B]"
           />
         </div>
 
-        <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800">
+        <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F]">
           {loading ? (
-            <div className="py-12 text-center text-xs font-mono text-zinc-400">
+            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
               LOADING INTERNAL INTEGRITY LEDGER...
             </div>
           ) : loadError ? (
-            <div className="py-12 text-center text-xs font-mono text-zinc-400">
+            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
               Integrity ledger records unavailable due to API error above.
             </div>
           ) : filtered.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-zinc-800 text-zinc-400">
+                  <tr className="border-b border-[#24354F] text-[#94A3B8]">
                     <th className="pb-3 pr-3">ENTRY</th>
                     <th className="pb-3 pr-3">CASE ID</th>
                     <th className="pb-3 pr-3">DOCUMENT SHA-256 HASH</th>
@@ -194,33 +195,36 @@ export default function IntegrityLedgerPage() {
                     <th className="pb-3 text-right">INTEGRITY</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/80">
+                <tbody className="divide-y divide-[#24354F]/80">
                   {filtered.map((rec) => (
-                    <tr key={rec.id} className="hover:bg-zinc-900/60 transition">
+                    <tr key={rec.id} className="hover:bg-[#1E2F4A]/60 transition">
                       <td className="py-3 pr-3 text-white font-bold">
                         #{rec.block_index ?? rec.block_number ?? "N/A"}
                       </td>
-                      <td className="py-3 pr-3 text-zinc-200">{rec.case_reference}</td>
+                      <td className="py-3 pr-3 text-[#E2E8F0]">{rec.case_reference}</td>
                       <td className="py-3 pr-3">
                         <div className="flex items-center space-x-2">
-                          <span className="text-zinc-300 truncate max-w-[180px]" title={rec.document_hash}>
+                          <span className="text-[#CBD5E1] truncate max-w-[180px]" title={rec.document_hash}>
                             {rec.document_hash}
                           </span>
                           <button
+                            type="button"
+                            aria-label="Copy document SHA-256 hash"
+                            title="Copy document SHA-256 hash"
                             onClick={() => copyText(rec.id, rec.document_hash)}
-                            className="text-zinc-500 hover:text-white"
+                            className="text-[#94A3B8] hover:text-[#F8FAFC]"
                           >
                             {copiedId === rec.id ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                       </td>
-                      <td className="py-3 pr-3 text-zinc-400 text-[11px]">{rec.network}</td>
-                      <td className="py-3 pr-3 text-zinc-400 truncate max-w-[160px]" title={rec.tx_hash || undefined}>
+                      <td className="py-3 pr-3 text-[#94A3B8] text-[11px]">{rec.network}</td>
+                      <td className="py-3 pr-3 text-[#94A3B8] truncate max-w-[160px]" title={rec.tx_hash || undefined}>
                         {rec.tx_hash || "N/A"}
                       </td>
-                      <td className="py-3 pr-3 text-zinc-400">{formatLocalDateTime(rec.timestamp)}</td>
+                      <td className="py-3 pr-3 text-[#94A3B8]">{formatLocalDateTime(rec.timestamp)}</td>
                       <td className="py-3 text-right">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-900 text-white border border-zinc-700">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#0F1A2C] text-white border border-[#334B6E]">
                           {rec.integrity_status}
                         </span>
                       </td>
@@ -230,7 +234,7 @@ export default function IntegrityLedgerPage() {
               </table>
             </div>
           ) : (
-            <div className="py-12 text-center text-xs font-mono text-zinc-500">
+            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
               No internal integrity ledger records recorded yet. Complete a screening case to log file SHA-256 fingerprints.
             </div>
           )}

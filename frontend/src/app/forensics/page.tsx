@@ -47,18 +47,18 @@ export default function ForensicsHubPage() {
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto space-y-6">
-        <div className="border-b border-zinc-800 pb-4">
-          <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
+        <div className="border-b border-[#24354F] pb-4">
+          <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase">
             FORENSIC RESEARCH &amp; INSPECTION METHODOLOGY
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">AI Document Forensics Hub</h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-[#94A3B8] mt-1">
             Technical overview of heuristic, syntactic, and diagnostic inspection layers in SENTINEL ID.
           </p>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
-          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-[#172438] border border-[#24354F] flex items-start space-x-3 text-xs font-mono text-[#94A3B8]">
+          <Info className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
           <span>
             Heuristic and syntactic checks support screening review and consistency triage only. Noise Inconsistency and ORB Copy-Move carry scoring weight 0.0 (diagnostic telemetry only), and none of these standalone modules verify cryptographic issuer signatures.
           </span>
@@ -68,22 +68,22 @@ export default function ForensicsHubPage() {
           {technologies.map((tech, idx) => (
             <div
               key={idx}
-              className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4 hover:border-zinc-600 transition"
+              className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4 hover:border-[#334B6E] transition"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">
+                <span className="text-xs font-mono font-bold text-[#94A3B8] uppercase tracking-wider">
                   LAYER {idx + 1}
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 text-zinc-200 border border-zinc-700">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#0F1A2C] text-[#E2E8F0] border border-[#334B6E]">
                   {tech.badge}
                 </span>
               </div>
 
               <h3 className="text-lg font-bold text-white font-mono">{tech.title}</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed font-sans">{tech.desc}</p>
+              <p className="text-xs text-[#94A3B8] leading-relaxed font-sans">{tech.desc}</p>
 
-              <div className="p-3 bg-black border border-zinc-800 rounded font-mono text-xs text-zinc-200">
-                <span className="text-zinc-500 text-[10px] block uppercase">MATHEMATICAL MODEL:</span>
+              <div className="p-3 bg-[#0F1A2C] border border-[#24354F] rounded font-mono text-xs text-[#E2E8F0]">
+                <span className="text-[#94A3B8] text-[10px] block uppercase">MATHEMATICAL MODEL:</span>
                 <code>{tech.formula}</code>
               </div>
             </div>

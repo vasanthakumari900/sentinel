@@ -1265,3 +1265,59 @@ async def test_sqlite_concurrent_withdrawal_atomic_cas_prevents_duplicate_events
         async with conc_engine.begin() as conn:
             await conn.run_sync(Base.metadata.drop_all)
         await conc_engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_withdrawal_fails_closed_when_case_vanishes_after_commit(w_client, w_admin_hdr, w_db, monkeypatch):
+    """Post-commit reload returning None must raise an explicit HTTP 404, never AssertionError/TypeError."""
+    from fastapi import HTTPException
+    from app.services.security.consent_service import ConsentService
+
+    uid, _, _, _ = await _create_user(w_client, w_admin_hdr, role="INVESTIGATOR", tag="vanish")
+    created = await w_client.post(
+        "/api/v1/cases",
+        json={"title": "Vanishing Case", "assigned_to": uid, "biometric_consent_granted": True},
+        headers=w_admin_hdr,
+    )
+    assert created.status_code == 200
+    cid = created.json()["case_id"]
+
+    case_row = (await w_db.execute(select(ScreeningCase).where(ScreeningCase.case_id == cid))).scalars().first()
+    actor_row = (await w_db.execute(select(User).where(User.id == uid))).scalars().first()
+    assert case_row is not None and actor_row is not None
+
+    real_execute = w_db.execute
+    real_commit = w_db.commit
+    commits = 0
+
+    class _EmptyReload:
+        def scalars(self):
+            return self
+
+        def first(self):
+            return None
+
+    async def execute_with_vanishing_reload(stmt, *args, **kwargs):
+        nonlocal commits
+        result = await real_execute(stmt, *args, **kwargs)
+        sql = str(stmt).lower()
+        if commits == 1 and sql.lstrip().startswith("select") and "from cases" in sql:
+            return _EmptyReload()
+        return result
+
+    async def count_commit():
+        nonlocal commits
+        commits += 1
+        return await real_commit()
+
+    monkeypatch.setattr(w_db, "execute", execute_with_vanishing_reload)
+    monkeypatch.setattr(w_db, "commit", count_commit)
+
+    with pytest.raises(HTTPException) as exc:
+        await ConsentService.withdraw_biometric_consent(w_db, case_id=cid, actor_user=actor_row)
+    assert exc.value.status_code == 404
+    assert "after consent withdrawal commit" in exc.value.detail
+
+    # Durable revocation persisted despite the simulated reload anomaly.
+    persisted = (await real_execute(select(ScreeningCase).where(ScreeningCase.case_id == cid))).scalars().first()
+    assert persisted.biometric_consent_status == "WITHDRAWN"

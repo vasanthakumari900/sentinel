@@ -82,10 +82,10 @@ export default function DashboardPage() {
     if (workflowStatus === "FAILED") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-red-950/60 text-red-300 border-red-700/60">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#EF4444]/15 text-[#FCA5A5] border-[#EF4444]/40">
             FAILED
           </span>
-          <div className="text-[10px] font-mono text-zinc-500">Pipeline execution error</div>
+          <div className="text-[10px] font-mono text-[#94A3B8]">Pipeline execution error</div>
         </div>
       );
     }
@@ -93,10 +93,10 @@ export default function DashboardPage() {
     if (workflowStatus === "PROCESSING") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-sky-300 border-sky-700/60">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#38BDF8] border-[#06B6D4]/60">
             PROCESSING
           </span>
-          <div className="text-[10px] font-mono text-zinc-500">Analysis in progress</div>
+          <div className="text-[10px] font-mono text-[#94A3B8]">Analysis in progress</div>
         </div>
       );
     }
@@ -104,10 +104,10 @@ export default function DashboardPage() {
     if (workflowStatus === "CLOSED") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-zinc-200 border-zinc-600">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#E2E8F0] border-[#334B6E]">
             CLOSED
           </span>
-          <div className="text-[10px] font-mono text-zinc-500">Evidence retained</div>
+          <div className="text-[10px] font-mono text-[#94A3B8]">Evidence retained</div>
         </div>
       );
     }
@@ -115,10 +115,10 @@ export default function DashboardPage() {
     if (workflowStatus === "PENDING" || riskLevel === "PENDING" || !riskLevel) {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-zinc-900 text-zinc-400 border-zinc-800">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#94A3B8] border-[#24354F]">
             PENDING
           </span>
-          <div className="text-[10px] font-mono text-zinc-500">Awaiting execution</div>
+          <div className="text-[10px] font-mono text-[#94A3B8]">Awaiting execution</div>
         </div>
       );
     }
@@ -139,7 +139,7 @@ export default function DashboardPage() {
         <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${meta.tableBadgeStyle}`}>
           {meta.label}
         </span>
-        <div className="text-[10px] font-mono text-zinc-500">
+        <div className="text-[10px] font-mono text-[#94A3B8]">
           Workflow: {workflowStatus || "COMPLETED"}
         </div>
       </div>
@@ -259,31 +259,31 @@ export default function DashboardPage() {
       key: "LOW_RISK",
       label: "LOW INDICATIVE RISK",
       count: lowRiskCount,
-      color: "bg-white",
+      color: "bg-[#3B82F6]",
     },
     {
       key: "REQUIRES_REVIEW",
       label: "REQUIRES REVIEW",
       count: reviewCount,
-      color: "bg-zinc-400",
+      color: "bg-[#F59E0B]",
     },
     {
       key: "SUSPICIOUS",
       label: "SUSPICIOUS",
       count: suspiciousCount,
-      color: "bg-zinc-600",
+      color: "bg-[#F97316]",
     },
     {
       key: "HIGH_FRAUD_RISK",
       label: "HIGH FRAUD RISK",
       count: highRiskDistCount,
-      color: "bg-red-500",
+      color: "bg-[#EF4444]",
     },
     {
       key: "INCONCLUSIVE",
       label: "INCONCLUSIVE",
       count: safeInconclusiveDistCount,
-      color: "bg-amber-400/80",
+      color: "bg-[#06B6D4]",
     },
     ...(unclassifiedCompletedCount > 0
       ? [
@@ -291,7 +291,7 @@ export default function DashboardPage() {
             key: "OTHER_UNCLASSIFIED",
             label: "OTHER / UNCLASSIFIED",
             count: unclassifiedCompletedCount,
-            color: "bg-zinc-500",
+            color: "bg-[#64748B]",
           },
         ]
       : []),
@@ -302,9 +302,9 @@ export default function DashboardPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#24354F] pb-5">
           <div>
-            <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase font-semibold">
+            <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase font-semibold">
               OPERATIONAL INTELLIGENCE COMMAND
             </div>
             <h1 className="text-2xl font-black text-white tracking-wide">
@@ -315,7 +315,7 @@ export default function DashboardPage() {
           {isInvestigator && (
             <Link
               href="/screening/new"
-              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded bg-white hover:bg-zinc-200 text-black font-mono font-bold text-xs tracking-wider transition shrink-0 shadow"
+              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider transition shrink-0 shadow"
             >
               <PlusCircle className="w-4 h-4" />
               <span>NEW SCREENING CASE</span>
@@ -323,30 +323,30 @@ export default function DashboardPage() {
           )}
         </div>
 
-        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
-          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-[#172438] border border-[#24354F] flex items-start space-x-3 text-xs font-mono text-[#94A3B8]">
+          <Info className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
           <span>
             Identity Trust Scores are non-probabilistic technical assessment indices. A LOW INDICATIVE RISK classification reflects local signal consistency or absence of detected heuristic anomalies and never establishes cryptographic issuer authenticity without validated issuer-signature verification.
           </span>
         </div>
 
         {combinedErrors.length > 0 && (
-          <div className="p-4 rounded-xl bg-red-950/30 border border-red-800/60 flex items-center space-x-3 text-xs font-mono text-red-200">
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+          <div className="p-4 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/40 flex items-center space-x-3 text-xs font-mono text-red-200">
+            <AlertTriangle className="w-4 h-4 text-[#EF4444] shrink-0" />
             <span>Unable to retrieve live dashboard telemetry: {combinedErrors.join(" | ")}</span>
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
+          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-zinc-400">TOTAL SCREENINGS</span>
-              <FileText className="w-4 h-4 text-zinc-500" />
+              <span className="text-xs font-mono text-[#94A3B8]">TOTAL SCREENINGS</span>
+              <FileText className="w-4 h-4 text-[#94A3B8]" />
             </div>
             <div className="text-3xl font-black font-mono text-white mt-2">
               {loading ? "..." : formatNullableNumber(totalCasesCount)}
             </div>
-            <div className="text-[11px] text-zinc-500 mt-1 font-mono">
+            <div className="text-[11px] text-[#94A3B8] mt-1 font-mono">
               {loading
                 ? "Loading documents..."
                 : hasSummary
@@ -355,42 +355,42 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
+          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-zinc-400">COMPLETED SCREENINGS</span>
-              <ShieldCheck className="w-4 h-4 text-zinc-500" />
+              <span className="text-xs font-mono text-[#94A3B8]">COMPLETED SCREENINGS</span>
+              <ShieldCheck className="w-4 h-4 text-[#94A3B8]" />
             </div>
             <div className="text-3xl font-black font-mono text-white mt-2">
               {loading ? "..." : formatNullableNumber(processedCount)}
             </div>
-            <div className="text-[11px] text-zinc-500 mt-1 font-mono">
+            <div className="text-[11px] text-[#94A3B8] mt-1 font-mono">
               Mean Technical Score: {loading ? "..." : averageTrustDisplay}
               {!loading && scoredCasesCount !== null && ` (${scoredCasesCount} scored)`} • non-probabilistic
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
+          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-zinc-400">HIGH FRAUD RISKS</span>
-              <ShieldAlert className="w-4 h-4 text-zinc-500" />
+              <span className="text-xs font-mono text-[#94A3B8]">HIGH FRAUD RISKS</span>
+              <ShieldAlert className="w-4 h-4 text-[#94A3B8]" />
             </div>
             <div className="text-3xl font-black font-mono text-white mt-2">
               {loading ? "..." : formatNullableNumber(highRiskCasesCount)}
             </div>
-            <div className="text-[11px] text-zinc-500 mt-1 font-mono">
+            <div className="text-[11px] text-[#94A3B8] mt-1 font-mono">
               Inconclusive outcomes: {loading ? "..." : formatNullableNumber(inconclusiveCount)}
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
+          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-zinc-400">PENDING / PROCESSING</span>
-              <Clock className="w-4 h-4 text-zinc-500" />
+              <span className="text-xs font-mono text-[#94A3B8]">PENDING / PROCESSING</span>
+              <Clock className="w-4 h-4 text-[#94A3B8]" />
             </div>
-            <div className="text-3xl font-black font-mono text-zinc-300 mt-2">
+            <div className="text-3xl font-black font-mono text-[#CBD5E1] mt-2">
               {loading ? "..." : formatNullableNumber(pendingQueueCount)}
             </div>
-            <div className="text-[11px] text-zinc-500 mt-1 font-mono">
+            <div className="text-[11px] text-[#94A3B8] mt-1 font-mono">
               {loading
                 ? "Checking queue..."
                 : hasSummary
@@ -403,13 +403,13 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+          <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2 text-sm font-bold text-white font-mono">
-                <Activity className="w-4 h-4 text-zinc-400" />
+                <Activity className="w-4 h-4 text-[#94A3B8]" />
                 <span>COMPLETED OUTCOME DISTRIBUTION</span>
               </div>
-              <span className="text-[10px] font-mono text-zinc-500">
+              <span className="text-[10px] font-mono text-[#94A3B8]">
                 {loading
                   ? "..."
                   : hasSummary
@@ -419,18 +419,18 @@ export default function DashboardPage() {
             </div>
 
             {loading ? (
-              <div className="p-8 text-center text-xs font-mono text-zinc-500">
+              <div className="p-8 text-center text-xs font-mono text-[#94A3B8]">
                 Loading distribution telemetry...
               </div>
             ) : !hasSummary ? (
-              <div className="p-6 text-center text-xs font-mono text-red-200/80 bg-red-950/20 border border-red-900/40 rounded">
+              <div className="p-6 text-center text-xs font-mono text-red-200/80 bg-[#EF4444]/15 border border-[#EF4444]/40 rounded">
                 Outcome distribution unavailable because the analytics summary API request failed.
               </div>
             ) : (totalCasesCount ?? 0) > 0 || riskDistributionTotal > 0 ? (
               <div className="space-y-4 pt-1">
                 {riskDistributionTotal > 0 ? (
                   <div className="space-y-3">
-                    <div className="text-[11px] font-mono text-zinc-500">
+                    <div className="text-[11px] font-mono text-[#94A3B8]">
                       {staleRiskLeakCount > 0
                         ? `Reconciled over ${riskDistributionTotal} risk-classified case(s) (${processedCount ?? 0} completed + ${staleRiskLeakCount} non-completed with retained prior risk label).`
                         : `Percentages reconciled across ${riskDistributionTotal} completed screening(s) only. Pending/processing cases are excluded.`}
@@ -443,100 +443,100 @@ export default function DashboardPage() {
                       return (
                         <div key={item.key} className="space-y-1">
                           <div className="flex justify-between text-xs font-mono">
-                            <span className="text-zinc-300">{item.label}</span>
+                            <span className="text-[#CBD5E1]">{item.label}</span>
                             <span className="text-white font-bold">
                               {item.count} ({pct}%)
                             </span>
                           </div>
-                          <div className="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                          <div className="w-full h-2 bg-[#0F1A2C] rounded-full overflow-hidden">
                             <div className={`h-full ${item.color}`} style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       );
                     })}
-                    <div className="flex justify-between text-[11px] font-mono text-zinc-400 pt-1 border-t border-zinc-900">
+                    <div className="flex justify-between text-[11px] font-mono text-[#94A3B8] pt-1 border-t border-[#24354F]">
                       <span>DISPLAYED CLASSIFICATION TOTAL</span>
                       <span className="text-white font-bold">{riskDistributionTotal}</span>
                     </div>
                     {staleRiskLeakCount > 0 && (
-                      <div className="p-2.5 rounded bg-amber-950/30 border border-amber-700/50 text-[10px] font-mono text-amber-200">
+                      <div className="p-2.5 rounded bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[10px] font-mono text-[#FCD34D]">
                         Notice: {staleRiskLeakCount} non-completed case(s) retain a prior risk classification in `/api/v1/analytics/summary` without per-bucket attribution; see workflow queue below for non-completed totals.
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div className="p-4 rounded bg-zinc-900/50 border border-zinc-800 text-xs font-mono text-zinc-400">
+                  <div className="p-4 rounded bg-[#0F1A2C]/50 border border-[#24354F] text-xs font-mono text-[#94A3B8]">
                     No completed screening outcomes yet. Active cases remain in workflow execution.
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-zinc-800 space-y-1.5 text-[11px] font-mono">
-                  <div className="flex items-center justify-between text-zinc-400 font-bold uppercase tracking-wider">
+                <div className="pt-3 border-t border-[#24354F] space-y-1.5 text-[11px] font-mono">
+                  <div className="flex items-center justify-between text-[#94A3B8] font-bold uppercase tracking-wider">
                     <span>Workflow Lifecycle Totals</span>
-                    <span className="text-zinc-300">{formatNullableNumber(lifecycleTotalCount)} total</span>
+                    <span className="text-[#CBD5E1]">{formatNullableNumber(lifecycleTotalCount)} total</span>
                   </div>
-                  <div className="flex justify-between text-zinc-400">
+                  <div className="flex justify-between text-[#94A3B8]">
                     <span>COMPLETED (INCL. INCONCLUSIVE)</span>
                     <span className="text-white font-bold">{formatNullableNumber(completedLifecycleCount)}</span>
                   </div>
-                  <div className="flex justify-between text-zinc-400">
+                  <div className="flex justify-between text-[#94A3B8]">
                     <span>PENDING</span>
-                    <span className="text-zinc-200 font-bold">{formatNullableNumber(queuedPendingCount)}</span>
+                    <span className="text-[#E2E8F0] font-bold">{formatNullableNumber(queuedPendingCount)}</span>
                   </div>
-                  <div className="flex justify-between text-zinc-400">
+                  <div className="flex justify-between text-[#94A3B8]">
                     <span>PROCESSING</span>
-                    <span className="text-sky-300 font-bold">{formatNullableNumber(processingLifecycleCount)}</span>
+                    <span className="text-[#38BDF8] font-bold">{formatNullableNumber(processingLifecycleCount)}</span>
                   </div>
-                  <div className="flex justify-between text-red-300/90">
+                  <div className="flex justify-between text-[#FCA5A5]/90">
                     <span>FAILED</span>
                     <span className="font-bold">{formatNullableNumber(failedLifecycleCount)}</span>
                   </div>
                   {otherStatusCount > 0 && (
-                    <div className="flex justify-between text-zinc-400">
+                    <div className="flex justify-between text-[#94A3B8]">
                       <span>OTHER STATUS</span>
                       <span className="font-bold">{otherStatusCount}</span>
                     </div>
                   )}
                   {(queuedPendingCount === null || processingLifecycleCount === null) && (
-                    <div className="text-[10px] text-zinc-500 pt-1">
+                    <div className="text-[10px] text-[#94A3B8] pt-1">
                       Legacy API response combines PENDING and PROCESSING ({formatNullableNumber(pendingQueueCount)}).
                     </div>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="p-8 text-center text-xs font-mono text-zinc-500">
+              <div className="p-8 text-center text-xs font-mono text-[#94A3B8]">
                 No screenings recorded yet. Submit a case to generate live verification analytics.
               </div>
             )}
           </div>
 
-          <div className="lg:col-span-2 p-6 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col justify-between">
+          <div className="lg:col-span-2 p-6 rounded-xl bg-[#172438] border border-[#24354F] flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2 text-sm font-bold text-white font-mono">
-                  <FolderOpen className="w-4 h-4 text-zinc-400" />
+                  <FolderOpen className="w-4 h-4 text-[#94A3B8]" />
                   <span>RECENT SCREENING CASES</span>
                 </div>
-                <Link href="/history" className="text-xs font-mono text-zinc-300 hover:text-white flex items-center space-x-1">
+                <Link href="/history" className="text-xs font-mono text-[#CBD5E1] hover:text-[#F8FAFC] flex items-center space-x-1">
                   <span>VIEW ALL</span>
                   <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
 
               {loading ? (
-                <div className="py-12 text-center text-xs font-mono text-zinc-500">
+                <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
                   Loading recent screening cases...
                 </div>
               ) : casesError ? (
-                <div className="py-8 px-4 rounded bg-red-950/20 border border-red-900/40 text-center text-xs font-mono text-red-200/80">
+                <div className="py-8 px-4 rounded bg-[#EF4444]/15 border border-[#EF4444]/40 text-center text-xs font-mono text-red-200/80">
                   Recent screening cases unavailable: {casesError}
                 </div>
               ) : recentCases.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs font-mono">
                     <thead>
-                      <tr className="border-b border-zinc-800 text-zinc-500">
+                      <tr className="border-b border-[#24354F] text-[#94A3B8]">
                         <th className="pb-2 pr-3">CASE ID</th>
                         <th className="pb-2 pr-3">TITLE</th>
                         <th className="pb-2 pr-3">DOCUMENTS</th>
@@ -546,7 +546,7 @@ export default function DashboardPage() {
                         <th className="pb-2 text-right">ACTION</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-900">
+                    <tbody className="divide-y divide-[#24354F]">
                       {recentCases.map((c) => {
                         const rb = c.analysis?.risk_breakdown;
                         const resolvedScore =
@@ -566,12 +566,12 @@ export default function DashboardPage() {
                         const hasAssuranceGap = rb?.insufficient_for_assurance === true;
 
                         return (
-                          <tr key={c.case_id} className="hover:bg-zinc-900/60 transition">
+                          <tr key={c.case_id} className="hover:bg-[#1E2F4A]/60 transition">
                             <td className="py-3 pr-3 font-semibold text-white whitespace-nowrap">{c.case_id}</td>
-                            <td className="py-3 pr-3 text-zinc-300 truncate max-w-[140px]">
+                            <td className="py-3 pr-3 text-[#CBD5E1] truncate max-w-[140px]">
                               {c.title || "Untitled"}
                             </td>
-                            <td className="py-3 pr-3 text-zinc-500 whitespace-nowrap">
+                            <td className="py-3 pr-3 text-[#94A3B8] whitespace-nowrap">
                               {c.documents?.length ?? 0} file(s)
                             </td>
                             <td className="py-3 pr-3 whitespace-nowrap">
@@ -580,12 +580,12 @@ export default function DashboardPage() {
                                   <span className="font-bold text-white">
                                     {formatNullableNumber(resolvedScore, "/100", "N/A")}
                                   </span>
-                                  <div className="text-[10px] text-zinc-500">Technical index</div>
+                                  <div className="text-[10px] text-[#94A3B8]">Technical index</div>
                                 </div>
                               ) : (
                                 <div>
-                                  <span className="text-zinc-400 font-semibold">N/A</span>
-                                  <div className="text-[10px] text-zinc-500">Not scored</div>
+                                  <span className="text-[#94A3B8] font-semibold">N/A</span>
+                                  <div className="text-[10px] text-[#94A3B8]">Not scored</div>
                                 </div>
                               )}
                             </td>
@@ -598,29 +598,29 @@ export default function DashboardPage() {
                                     {assuranceMeta.label}
                                   </span>
                                   {rb?.evidence_sufficiency_state && (
-                                    <div className="text-[10px] text-zinc-400">
+                                    <div className="text-[10px] text-[#94A3B8]">
                                       {getSufficiencyStateLabel(rb.evidence_sufficiency_state)}
                                     </div>
                                   )}
                                   {hasUsableEvidenceGap ? (
-                                    <div className="text-[10px] text-amber-300">
+                                    <div className="text-[10px] text-[#F59E0B]">
                                       Insufficient usable baseline evidence
                                     </div>
                                   ) : hasAssuranceGap ? (
-                                    <div className="text-[10px] text-amber-200/80">
+                                    <div className="text-[10px] text-[#FCD34D]/80">
                                       Insufficient for independent assurance
                                     </div>
                                   ) : null}
                                 </div>
                               ) : (
-                                <span className="text-zinc-500">NOT AVAILABLE</span>
+                                <span className="text-[#94A3B8]">NOT AVAILABLE</span>
                               )}
                             </td>
                             <td className="py-3 pr-3">{getStatusAndRiskBadge(c)}</td>
                             <td className="py-3 text-right whitespace-nowrap">
                               <Link
                                 href={`/screening/${c.case_id}`}
-                                className="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-mono border border-zinc-700 transition"
+                                className="px-2.5 py-1 rounded bg-[#0F1A2C] hover:bg-[#24354F] text-white text-[11px] font-mono border border-[#334B6E] transition"
                               >
                                 OPEN
                               </Link>
@@ -633,17 +633,17 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="py-12 flex flex-col items-center justify-center text-center">
-                  <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500 mb-3">
+                  <div className="w-12 h-12 rounded-full bg-[#0F1A2C] border border-[#24354F] flex items-center justify-center text-[#94A3B8] mb-3">
                     <FolderOpen className="w-6 h-6" />
                   </div>
                   <h4 className="text-sm font-bold text-white font-mono">NO ACTIVE CASES IN DATABASE</h4>
-                  <p className="text-xs text-zinc-400 max-w-sm mt-1 mb-4">
+                  <p className="text-xs text-[#94A3B8] max-w-sm mt-1 mb-4">
                     Create a new screening case and upload identity documents to execute the multi-layer AI forensic pipeline.
                   </p>
                   {isInvestigator && (
                     <Link
                       href="/screening/new"
-                      className="px-4 py-2 rounded bg-white text-black text-xs font-mono font-bold tracking-wider hover:bg-zinc-200 transition"
+                      className="px-4 py-2 rounded bg-[#3B82F6] text-white text-xs font-mono font-bold tracking-wider hover:bg-[#2563EB] transition"
                     >
                       CREATE FIRST CASE
                     </Link>

@@ -8,6 +8,7 @@ const MFA_EMAIL = process.env.E2E_MFA_EMAIL || "";
 const MFA_PASSWORD = process.env.E2E_MFA_PASSWORD || "";
 const MFA_TOTP_CODE = process.env.E2E_MFA_TOTP_CODE || "";
 const INVESTIGATOR_NAME = process.env.E2E_INVESTIGATOR_NAME || "";
+const GOVERNANCE_CASE_ID = process.env.E2E_GOVERNANCE_CASE_ID || "";
 
 test.describe("MFA, Case Governance & Two-Person Override Workflows", () => {
   test("prompts for 6-digit TOTP code on MFA-enabled account", async ({ page }) => {
@@ -37,12 +38,19 @@ test.describe("MFA, Case Governance & Two-Person Override Workflows", () => {
     await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
     await expect(page).toHaveURL(/\/dashboard/);
 
-    // Navigate to most recent screening case via History
-    await page.goto("/history");
-    const firstCaseLink = page.locator('a[href^="/screening/CAS-"]').first();
-    test.skip((await firstCaseLink.count()) === 0, "Seed at least one screening case for governance E2E.");
-    await firstCaseLink.click();
-    await expect(page).toHaveURL(/\/screening\/CAS-/);
+    // Navigate to a designated governance case (e.g. retention-expired fixture) or most recent History case
+    if (GOVERNANCE_CASE_ID) {
+      await page.goto(`/screening/${GOVERNANCE_CASE_ID}`);
+      await expect(page).toHaveURL(new RegExp(`/screening/${GOVERNANCE_CASE_ID}`));
+    } else {
+      await page.goto("/history");
+      await page.waitForLoadState("networkidle");
+      const firstCaseLink = page.locator('a[href^="/screening/CAS-"]').first();
+      await firstCaseLink.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {});
+      test.skip((await firstCaseLink.count()) === 0, "Seed at least one screening case for governance E2E.");
+      await firstCaseLink.click();
+      await expect(page).toHaveURL(/\/screening\/CAS-/);
+    }
     const caseUrl = page.url();
 
     if (INVESTIGATOR_NAME) {
@@ -53,6 +61,7 @@ test.describe("MFA, Case Governance & Two-Person Override Workflows", () => {
     }
 
     // Submit manual risk override request (self-approval must stay disabled)
+    await page.getByLabel("REQUESTED RISK LEVEL").selectOption("SUSPICIOUS");
     await page
       .getByPlaceholder(/State objective evidence supporting this override request/i)
       .fill("Playwright E2E override verification across attached synthetic evidence.");
@@ -75,7 +84,7 @@ test.describe("MFA, Case Governance & Two-Person Override Workflows", () => {
         await page2.goto("/login");
         await page2.getByPlaceholder("operator@sentinel.gov.in").fill(ADMIN2_EMAIL);
         await page2.getByPlaceholder("••••••••••••").fill(ADMIN2_PASSWORD);
-        await page2.getByRole("button", { name: /AUTHENTICATE/i }).click();
+        await page2.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
         await expect(page2).toHaveURL(/\/dashboard/);
         await page2.goto(caseUrl);
         await page2.getByRole("button", { name: "REJECT" }).first().click();

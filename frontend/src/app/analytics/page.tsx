@@ -169,35 +169,35 @@ export default function AnalyticsPage() {
       label: "LOW INDICATIVE RISK",
       note: "Local consistency without issuer provenance proof",
       count: lowRiskCount,
-      barColor: "bg-white",
+      barColor: "bg-[#3B82F6]",
     },
     {
       key: "REQUIRES_REVIEW",
       label: "REQUIRES REVIEW",
       note: "Manual inspection or missing independent evidence",
       count: reviewCount,
-      barColor: "bg-zinc-400",
+      barColor: "bg-[#F59E0B]",
     },
     {
       key: "SUSPICIOUS",
       label: "SUSPICIOUS",
       note: "Contradiction or elevated anomaly cap applied",
       count: suspiciousCount,
-      barColor: "bg-zinc-600",
+      barColor: "bg-[#F97316]",
     },
     {
       key: "HIGH_FRAUD_RISK",
       label: "HIGH FRAUD RISK",
       note: "Confirmed multiple contradictions or severe markers",
       count: highRiskDistCount,
-      barColor: "bg-red-500",
+      barColor: "bg-[#EF4444]",
     },
     {
       key: "INCONCLUSIVE",
       label: "INCONCLUSIVE",
       note: "Insufficient or unreadable baseline evidence",
       count: safeInconclusiveCount,
-      barColor: "bg-amber-400/80",
+      barColor: "bg-[#06B6D4]",
     },
     ...(unclassifiedCompletedCount > 0
       ? [
@@ -206,7 +206,7 @@ export default function AnalyticsPage() {
             label: "OTHER / UNCLASSIFIED",
             note: "Completed screening(s) with unrecognized or legacy classification",
             count: unclassifiedCompletedCount,
-            barColor: "bg-zinc-500",
+            barColor: "bg-[#64748B]",
           },
         ]
       : []),
@@ -227,42 +227,42 @@ export default function AnalyticsPage() {
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto space-y-6">
-        <div className="border-b border-zinc-800 pb-4">
-          <div className="text-[11px] font-mono text-zinc-400 tracking-widest uppercase">
+        <div className="border-b border-[#24354F] pb-4">
+          <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase">
             STATISTICAL INTELLIGENCE
           </div>
           <h1 className="text-2xl font-black text-white tracking-wide">
             Screening Outcomes &amp; Evidence Analytics
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-[#94A3B8] mt-1">
             Telemetry computed strictly from recorded backend cases. Numeric scores are non-probabilistic technical assessment indices.
           </p>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-start space-x-3 text-xs font-mono text-zinc-400">
-          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-[#172438] border border-[#24354F] flex items-start space-x-3 text-xs font-mono text-[#94A3B8]">
+          <Info className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
           <span>
             Technical Trust Scores do not represent calibrated fraud or authenticity probabilities, and LOW INDICATIVE RISK outcomes never establish issuer-verified identity authenticity on their own.
           </span>
         </div>
 
         {loadError && (
-          <div className="p-4 rounded-xl bg-red-950/30 border border-red-800/60 flex items-center space-x-3 text-xs font-mono text-red-200">
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+          <div className="p-4 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/40 flex items-center space-x-3 text-xs font-mono text-red-200">
+            <AlertTriangle className="w-4 h-4 text-[#EF4444] shrink-0" />
             <span>Unable to load analytics summary: {loadError}</span>
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
-            <div className="text-xs font-mono text-zinc-400">MEAN TECHNICAL TRUST SCORE</div>
+          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
+            <div className="text-xs font-mono text-[#94A3B8]">MEAN TECHNICAL TRUST SCORE</div>
             <div className="text-3xl font-black font-mono text-white mt-2">
               {loading ? "..." : avgScoreDisplay}{" "}
               {!loading && avgScoreDisplay !== "N/A" && (
-                <span className="text-sm font-normal text-zinc-500">/ 100</span>
+                <span className="text-sm font-normal text-[#94A3B8]">/ 100</span>
               )}
             </div>
-            <div className="text-[11px] text-zinc-500 font-mono mt-1">
+            <div className="text-[11px] text-[#94A3B8] font-mono mt-1">
               {loading
                 ? "Loading telemetry..."
                 : !hasSummary
@@ -277,22 +277,22 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
-            <div className="text-xs font-mono text-zinc-400">HIGH FRAUD RISK SHARE</div>
+          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
+            <div className="text-xs font-mono text-[#94A3B8]">HIGH FRAUD RISK SHARE</div>
             <div className="text-3xl font-black font-mono text-white mt-2">
               {loading ? "..." : highRiskRateDisplay}
             </div>
-            <div className="text-[11px] text-zinc-500 font-mono mt-1">
+            <div className="text-[11px] text-[#94A3B8] font-mono mt-1">
               {loading ? "Loading telemetry..." : highRiskSubtext}
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800">
-            <div className="text-xs font-mono text-zinc-400">INTERNAL INTEGRITY LEDGER</div>
+          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
+            <div className="text-xs font-mono text-[#94A3B8]">INTERNAL INTEGRITY LEDGER</div>
             <div className="text-3xl font-black font-mono text-white mt-2">
               {loading ? "..." : formatNullableNumber(totalLedgerRecords)}
             </div>
-            <div className="text-[11px] text-zinc-500 font-mono mt-1">
+            <div className="text-[11px] text-[#94A3B8] font-mono mt-1">
               {loading
                 ? "Loading ledger count..."
                 : hasSummary
@@ -303,28 +303,28 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+          <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
-                <ShieldAlert className="w-4 h-4 text-zinc-300" />
+                <ShieldAlert className="w-4 h-4 text-[#CBD5E1]" />
                 <span>COMPLETED OUTCOME CLASSIFICATION</span>
               </h3>
-              <span className="text-[10px] font-mono text-zinc-500 text-right">
+              <span className="text-[10px] font-mono text-[#94A3B8] text-right">
                 {completedHeaderLabel}
               </span>
             </div>
 
             {loading ? (
-              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+              <div className="py-8 text-center text-xs font-mono text-[#94A3B8]">
                 Loading outcome classifications...
               </div>
             ) : !hasSummary ? (
-              <div className="py-8 px-4 rounded bg-red-950/20 border border-red-900/40 text-center text-xs font-mono text-red-200/80">
+              <div className="py-8 px-4 rounded bg-[#EF4444]/15 border border-[#EF4444]/40 text-center text-xs font-mono text-red-200/80">
                 Completed outcome distribution unavailable because the analytics summary API request failed.
               </div>
             ) : completedOutcomeSum > 0 ? (
               <div className="space-y-3 pt-1">
-                <div className="text-[11px] font-mono text-zinc-500">
+                <div className="text-[11px] font-mono text-[#94A3B8]">
                   {staleRiskLeakCount > 0
                     ? `Proportions reconciled across ${completedOutcomeSum} risk-classified case(s) (${processedCases ?? 0} completed + ${staleRiskLeakCount} non-completed with retained prior risk label). INCONCLUSIVE remains separate from PENDING.`
                     : "Proportions reconciled over completed screenings only; INCONCLUSIVE is reported independently from PENDING cases."}
@@ -337,30 +337,30 @@ export default function AnalyticsPage() {
                   return (
                     <div key={item.key} className="space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-zinc-300">{item.label}</span>
+                        <span className="text-[#CBD5E1]">{item.label}</span>
                         <span className="text-white font-bold">
                           {item.count} ({pct}%)
                         </span>
                       </div>
-                      <div className="w-full h-2.5 bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden">
+                      <div className="w-full h-2.5 bg-[#0F1A2C] border border-[#24354F] rounded-full overflow-hidden">
                         <div className={`h-full ${item.barColor}`} style={{ width: `${pct}%` }} />
                       </div>
-                      <div className="text-[10px] font-mono text-zinc-500">{item.note}</div>
+                      <div className="text-[10px] font-mono text-[#94A3B8]">{item.note}</div>
                     </div>
                   );
                 })}
-                <div className="flex justify-between text-[11px] font-mono text-zinc-400 pt-2 border-t border-zinc-900">
+                <div className="flex justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-[#24354F]">
                   <span>DISPLAYED CLASSIFICATION TOTAL</span>
                   <span className="text-white font-bold">{completedOutcomeSum}</span>
                 </div>
                 {staleRiskLeakCount > 0 && (
-                  <div className="p-2.5 rounded bg-amber-950/30 border border-amber-700/50 text-[10px] font-mono text-amber-200">
+                  <div className="p-2.5 rounded bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[10px] font-mono text-[#FCD34D]">
                     Notice: {staleRiskLeakCount} non-completed case(s) retain a prior risk label in `/api/v1/analytics/summary` without per-category attribution and also appear in Workflow Lifecycle totals.
                   </div>
                 )}
               </div>
             ) : (
-              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+              <div className="py-8 text-center text-xs font-mono text-[#94A3B8]">
                 {(totalCases ?? 0) > 0
                   ? "No completed screening outcomes recorded yet; cases are still awaiting completion."
                   : "No database records available yet."}
@@ -368,23 +368,23 @@ export default function AnalyticsPage() {
             )}
           </div>
 
-          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+          <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
-                <Clock className="w-4 h-4 text-zinc-300" />
+                <Clock className="w-4 h-4 text-[#CBD5E1]" />
                 <span>WORKFLOW QUEUE &amp; LIFECYCLE TOTALS</span>
               </h3>
-              <span className="text-[10px] font-mono text-zinc-500">
+              <span className="text-[10px] font-mono text-[#94A3B8]">
                 {loading ? "..." : formatNullableNumber(lifecycleTotal, " total", "N/A")}
               </span>
             </div>
 
             {loading ? (
-              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+              <div className="py-8 text-center text-xs font-mono text-[#94A3B8]">
                 Loading workflow lifecycle totals...
               </div>
             ) : !hasSummary ? (
-              <div className="py-8 px-4 rounded bg-red-950/20 border border-red-900/40 text-center text-xs font-mono text-red-200/80">
+              <div className="py-8 px-4 rounded bg-[#EF4444]/15 border border-[#EF4444]/40 text-center text-xs font-mono text-red-200/80">
                 Workflow queue telemetry unavailable because the analytics summary API request failed.
               </div>
             ) : (lifecycleTotal ?? 0) > 0 ? (
@@ -394,25 +394,25 @@ export default function AnalyticsPage() {
                       {
                         label: "COMPLETED (INCLUDES INCONCLUSIVE)",
                         count: completedLifecycleCases ?? 0,
-                        barColor: "bg-white",
+                        barColor: "bg-[#10B981]",
                         note: `${inconclusiveCases ?? 0} completed outcome(s) marked INCONCLUSIVE`,
                       },
                       {
                         label: "PENDING",
                         count: queuedPendingCases,
-                        barColor: "bg-zinc-400",
+                        barColor: "bg-[#64748B]",
                         note: "Queued cases awaiting worker pickup",
                       },
                       {
                         label: "PROCESSING",
                         count: processingCases,
-                        barColor: "bg-sky-400/80",
+                        barColor: "bg-[#3B82F6]",
                         note: "Active cases currently executing in pipeline",
                       },
                       {
                         label: "FAILED",
                         count: failedCases ?? 0,
-                        barColor: "bg-red-500/80",
+                        barColor: "bg-[#EF4444]",
                         note: "Terminated pipeline errors (excluded from completed risk counts)",
                       },
                       ...(closedCases > 0
@@ -420,7 +420,7 @@ export default function AnalyticsPage() {
                             {
                               label: "CLOSED (EVIDENCE RETAINED)",
                               count: closedCases,
-                              barColor: "bg-zinc-600",
+                              barColor: "bg-[#334B6E]",
                               note: "Closed cases excluded from active completed risk counts; evidence retained",
                             },
                           ]
@@ -430,7 +430,7 @@ export default function AnalyticsPage() {
                             {
                               label: "OTHER STATUS",
                               count: otherStatusCases,
-                              barColor: "bg-zinc-500",
+                              barColor: "bg-[#94A3B8]",
                               note: "Other unrecognized lifecycle state",
                             },
                           ]
@@ -440,13 +440,13 @@ export default function AnalyticsPage() {
                       {
                         label: "COMPLETED (INCLUDES INCONCLUSIVE)",
                         count: completedLifecycleCases ?? 0,
-                        barColor: "bg-white",
+                        barColor: "bg-[#10B981]",
                         note: `${inconclusiveCases ?? 0} completed outcome(s) marked INCONCLUSIVE`,
                       },
                       {
                         label: "PENDING / PROCESSING QUEUE",
                         count: queueTotalCount,
-                        barColor: "bg-sky-400/70",
+                        barColor: "bg-[#3B82F6]",
                         note: "Legacy summary payload aggregates PENDING and PROCESSING together",
                       },
                       ...(failedCases !== null && failedCases > 0
@@ -454,7 +454,7 @@ export default function AnalyticsPage() {
                             {
                               label: "FAILED / OTHER NON-COMPLETED",
                               count: failedCases,
-                              barColor: "bg-red-500/80",
+                              barColor: "bg-[#EF4444]",
                               note: "Cases in total count neither completed nor in active queue",
                             },
                           ]
@@ -467,25 +467,25 @@ export default function AnalyticsPage() {
                   return (
                     <div key={idx} className="space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-zinc-300">{item.label}</span>
+                        <span className="text-[#CBD5E1]">{item.label}</span>
                         <span className="text-white font-bold">
                           {item.count} ({pct}%)
                         </span>
                       </div>
-                      <div className="w-full h-2.5 bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden">
+                      <div className="w-full h-2.5 bg-[#0F1A2C] border border-[#24354F] rounded-full overflow-hidden">
                         <div className={`h-full ${item.barColor}`} style={{ width: `${pct}%` }} />
                       </div>
-                      <div className="text-[10px] font-mono text-zinc-500">{item.note}</div>
+                      <div className="text-[10px] font-mono text-[#94A3B8]">{item.note}</div>
                     </div>
                   );
                 })}
-                <div className="flex justify-between text-[11px] font-mono text-zinc-400 pt-2 border-t border-zinc-900">
+                <div className="flex justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-[#24354F]">
                   <span>DISPLAYED LIFECYCLE TOTAL</span>
                   <span className="text-white font-bold">{lifecycleTotal ?? 0}</span>
                 </div>
               </div>
             ) : (
-              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+              <div className="py-8 text-center text-xs font-mono text-[#94A3B8]">
                 No case lifecycle records available yet.
               </div>
             )}
@@ -493,34 +493,34 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-3">
             <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
-              <ShieldCheck className="w-4 h-4 text-zinc-300" />
+              <ShieldCheck className="w-4 h-4 text-[#CBD5E1]" />
               <span>EVIDENCE ASSURANCE &amp; SUFFICIENCY ANALYTICS</span>
             </h3>
-            <div className="p-4 rounded bg-zinc-900/50 border border-zinc-800 space-y-2 text-xs font-mono">
-              <div className="text-amber-200 font-bold">AGGREGATE COUNTS UNAVAILABLE IN SUMMARY API</div>
-              <p className="text-zinc-400 text-[11px] leading-relaxed">
+            <div className="p-4 rounded bg-[#0F1A2C]/50 border border-[#24354F] space-y-2 text-xs font-mono">
+              <div className="text-[#FCD34D] font-bold">AGGREGATE COUNTS UNAVAILABLE IN SUMMARY API</div>
+              <p className="text-[#94A3B8] text-[11px] leading-relaxed">
                 The current summary endpoint does not return aggregate distributions for `authenticity_assurance_level` or `evidence_sufficiency_state`. Unreported metrics are shown as unavailable rather than estimated or defaulted to zero.
               </p>
-              <p className="text-zinc-500 text-[11px]">
+              <p className="text-[#94A3B8] text-[11px]">
                 Inspect individual Case Dossiers or recent cases on the Dashboard for per-case assurance levels and evidence sufficiency breakdowns.
               </p>
             </div>
           </div>
 
-          <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">
+          <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
             <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
-              <FileText className="w-4 h-4 text-zinc-300" />
+              <FileText className="w-4 h-4 text-[#CBD5E1]" />
               <span>DOCUMENT CLASSIFICATION VOLUMES</span>
             </h3>
 
             {loading ? (
-              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+              <div className="py-8 text-center text-xs font-mono text-[#94A3B8]">
                 Loading document volumes...
               </div>
             ) : !hasSummary ? (
-              <div className="py-8 px-4 rounded bg-red-950/20 border border-red-900/40 text-center text-xs font-mono text-red-200/80">
+              <div className="py-8 px-4 rounded bg-[#EF4444]/15 border border-[#EF4444]/40 text-center text-xs font-mono text-red-200/80">
                 Document classification telemetry unavailable because the analytics summary API request failed.
               </div>
             ) : data.document_type_distribution && Object.keys(data.document_type_distribution).length > 0 ? (
@@ -532,20 +532,20 @@ export default function AnalyticsPage() {
                   return (
                     <div key={idx} className="space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-zinc-400">{formatVerificationStatus(type)}</span>
+                        <span className="text-[#94A3B8]">{formatVerificationStatus(type)}</span>
                         <span className="text-white font-bold">
                           {count} ({pct}%)
                         </span>
                       </div>
-                      <div className="w-full h-2.5 bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-white" style={{ width: `${pct}%` }} />
+                      <div className="w-full h-2.5 bg-[#0F1A2C] border border-[#24354F] rounded-full overflow-hidden">
+                        <div className="h-full bg-[#06B6D4]" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div className="py-8 text-center text-xs font-mono text-zinc-500">
+              <div className="py-8 text-center text-xs font-mono text-[#94A3B8]">
                 No document classification data available yet.
               </div>
             )}

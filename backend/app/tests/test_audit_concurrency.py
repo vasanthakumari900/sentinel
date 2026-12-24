@@ -15,6 +15,7 @@ from app.models.analysis import CaseAnalysis
 from app.models.analysis_run import CaseAnalysisRun
 from app.models.audit import AuditLog
 from app.models.audit_chain_head import AuditChainHead
+from app.models.audit_legacy_anchor import AuditLegacyAnchor
 from app.models.case import ScreeningCase
 from app.models.user import User
 from app.services.security.audit_service import audit_service
@@ -348,6 +349,7 @@ async def test_postgresql_concurrent_audit_appends_serialize_on_chain_head():
         async with test_engine.begin() as conn:
             await conn.run_sync(AuditLog.__table__.create)
             await conn.run_sync(AuditChainHead.__table__.create)
+            await conn.run_sync(AuditLegacyAnchor.__table__.create)
 
         session_factory = async_sessionmaker(
             bind=test_engine,
