@@ -1,19 +1,75 @@
 import json
 import os
 from datetime import datetime
-from typing import Any, AsyncGenerator, Dict, List
+from typing import Any, AsyncGenerator, Dict, List, Tuple
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from app.core.config import settings
 from app.database.base import Base
 
+
+def normalize_database_url_and_connect_args(raw_url: str) -> Tuple[str, Dict[str, Any]]:
+    """Normalizes PostgreSQL/Neon connection URLs for asyncpg without logging credentials."""
+    if not raw_url:
+        return raw_url, {}
+    if "sqlite" in raw_url:
+        return raw_url, {"check_same_thread": False, "timeout": 5.0}
+
+    normalized = raw_url
+    if normalized.startswith("postgres://"):
+        normalized = "postgresql+asyncpg://" + normalized[len("postgres://"):]
+    elif normalized.startswith("postgresql://"):
+        normalized = "postgresql+asyncpg://" + normalized[len("postgresql://"):]
+
+    if not normalized.startswith("postgresql+asyncpg://"):
+        return normalized, {}
+
+    parsed = urlsplit(normalized)
+    connect_args: Dict[str, Any] = {}
+    filtered_query: List[Tuple[str, str]] = []
+    explicit_ssl: Any = None
+    sslmode_val: str = ""
+
+    for key, val in parse_qsl(parsed.query, keep_blank_values=True):
+        key_lower = key.lower()
+        if key_lower == "sslmode":
+            sslmode_val = val.strip().lower()
+            continue
+        if key_lower == "channel_binding":
+            # asyncpg.connect() does not accept libpq's channel_binding keyword argument.
+            continue
+        if key_lower == "ssl":
+            explicit_ssl = val.strip().lower()
+            continue
+        filtered_query.append((key, val))
+
+    # Preserve strict TLS intent without downgrading verify-ca/verify-full.
+    ssl_setting = explicit_ssl if explicit_ssl is not None else sslmode_val
+    if ssl_setting:
+        if ssl_setting == "disable":
+            connect_args["ssl"] = False
+        else:
+            connect_args["ssl"] = ssl_setting
+
+    hostname = (parsed.hostname or "").lower()
+    if "-pooler." in hostname or hostname.startswith("pooler."):
+        # Disable asyncpg prepared-statement caching behind PgBouncer transaction poolers (e.g. Neon -pooler).
+        connect_args["statement_cache_size"] = 0
+
+    clean_url = urlunsplit(
+        (parsed.scheme, parsed.netloc, parsed.path, urlencode(filtered_query, doseq=True), parsed.fragment)
+    )
+    return clean_url, connect_args
+
+
+_DATABASE_URL, _DB_CONNECT_ARGS = normalize_database_url_and_connect_args(settings.DATABASE_URL)
+
 engine = create_async_engine(
-    settings.DATABASE_URL,
+    _DATABASE_URL,
     echo=False,
     future=True,
-    connect_args={"check_same_thread": False, "timeout": 5.0}
-    if "sqlite" in settings.DATABASE_URL
-    else {},
+    connect_args=_DB_CONNECT_ARGS,
 )
 
 AsyncSessionLocal = async_sessionmaker(

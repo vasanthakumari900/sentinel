@@ -1,3 +1,4 @@
+import importlib.util
 import io
 import logging
 import os
@@ -13,11 +14,7 @@ from app.core.config import settings
 
 logger = logging.getLogger("sentinel.ocr")
 
-try:
-    import easyocr
-    _HAS_EASYOCR = True
-except Exception:
-    _HAS_EASYOCR = False
+_HAS_EASYOCR = importlib.util.find_spec("easyocr") is not None
 
 try:
     import pytesseract
@@ -94,12 +91,15 @@ class OCRService:
         }
 
     def _get_easyocr_reader(self):
-        if not _HAS_EASYOCR or not settings.USE_EASYOCR:
+        if not settings.USE_EASYOCR or not _HAS_EASYOCR:
             return None
         if self.easyocr_reader is None:
             with self._reader_lock:
                 if self.easyocr_reader is None:
                     try:
+                        # Lazy import keeps PyTorch/torchvision out of RSS when USE_EASYOCR=false.
+                        import easyocr
+
                         reader_kwargs: Dict[str, Any] = {
                             "gpu": False,
                             "verbose": False,
@@ -216,7 +216,7 @@ class OCRService:
         for candidate in engine_order:
             if extracted_text:
                 break
-            if candidate == "EASYOCR" and _HAS_EASYOCR:
+            if candidate == "EASYOCR" and _HAS_EASYOCR and settings.USE_EASYOCR:
                 try:
                     out = self._run_easyocr(image_np, boxes, confidences)
                     if out:
@@ -254,7 +254,7 @@ class OCRService:
             confidence_type = "OCR_ENGINE_TOKEN_SCORE_UNCALIBRATED"
             analysis_state = "EXECUTED"
             status_note = "OCR text extraction executed (token readability indicator only; uncalibrated)."
-        elif not _HAS_EASYOCR and not _HAS_PYTESSERACT:
+        elif (not (_HAS_EASYOCR and settings.USE_EASYOCR)) and not _HAS_PYTESSERACT:
             confidence_type = "NONE"
             analysis_state = "NOT_CONFIGURED"
             status_note = "OCR engine not available. Install EasyOCR or Tesseract OCR for image text extraction."
