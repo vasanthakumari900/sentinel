@@ -50,11 +50,17 @@ def _canonical_json_bytes(payload: Dict[str, Any]) -> bytes:
 
 
 def compute_file_sha256(filepath: str) -> str:
-    """Computes streaming SHA-256 hex digest for a local file without loading it fully into RAM."""
-    if not filepath or not os.path.isfile(filepath):
+    """Computes streaming SHA-256 hex digest without following symlinks or TOCTOU races."""
+    if not filepath or not isinstance(filepath, str) or not filepath.strip():
         raise FileNotFoundError(f"File not found for SHA-256 hashing: {filepath}")
+    try:
+        fh, _ = open_regular_file_no_follow(filepath, mode="rb")
+    except UnsafePathError as exc:
+        if isinstance(exc.__cause__, FileNotFoundError):
+            raise FileNotFoundError(f"File not found for SHA-256 hashing: {filepath}") from exc
+        raise
     digest = hashlib.sha256()
-    with open(filepath, "rb") as fh:
+    with fh:
         for chunk in iter(lambda: fh.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()

@@ -21,6 +21,7 @@ os.environ["ENVIRONMENT"] = "test"
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from app.core.config import Settings  # noqa: E402
+from app.services.security.path_safety import UnsafePathError  # noqa: E402
 from app.services.ai.onnx_providers import (  # noqa: E402
     ONNXBiometricProvider,
     PinnedViTSyntheticMediaProvider,
@@ -371,10 +372,26 @@ def test_calibration_manifest_integrity_and_synthetic_guard(tmp_path):
     assert missing["status"] == CALIBRATION_STATUS_NOT_CONFIGURED
     assert missing["valid"] is False
 
-    # File hashing helper works cleanly
+    # File hashing helper works cleanly and rejects missing/unsafe paths
     sample_file = tmp_path / "dataset.csv"
     sample_file.write_bytes(b"id,label\n1,0\n")
     assert compute_file_sha256(str(sample_file)) == hashlib.sha256(b"id,label\n1,0\n").hexdigest()
+    with pytest.raises(FileNotFoundError):
+        compute_file_sha256(str(tmp_path / "does_not_exist.csv"))
+    with pytest.raises(UnsafePathError):
+        compute_file_sha256(str(tmp_path) + "/../dataset.csv")
+
+
+def test_compute_file_sha256_rejects_symlink(tmp_path):
+    target = tmp_path / "real_dataset.csv"
+    target.write_bytes(b"id,label\n1,1\n")
+    link = tmp_path / "linked_dataset.csv"
+    try:
+        os.symlink(str(target), str(link))
+    except (OSError, NotImplementedError):
+        pytest.skip("OS does not permit creating symlinks in this environment.")
+    with pytest.raises(UnsafePathError):
+        compute_file_sha256(str(link))
 
 
 # ---------------------------------------------------------------------------
