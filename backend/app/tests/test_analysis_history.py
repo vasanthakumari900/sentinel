@@ -26,6 +26,8 @@ import app.api.v1.screening as screening_module
 import app.services.security.consent_service as consent_module
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_sample_png_bytes(label: str) -> bytes:
     img = np.ones((220, 360, 3), dtype=np.uint8) * 245
     cv2.putText(img, label, (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2)
@@ -382,15 +384,9 @@ async def test_analysis_run_history_is_append_only_and_preserves_risk(
         )
         assert reg.status_code == 200
 
-    inv_tok = (
-        await client.post("/api/v1/auth/login", json={"email": "hist_owner_4a@example.com", "password": inv_pw})
-    ).json()["access_token"]
-    other_tok = (
-        await client.post("/api/v1/auth/login", json={"email": "hist_other_4a@example.com", "password": other_pw})
-    ).json()["access_token"]
-    vo_tok = (
-        await client.post("/api/v1/auth/login", json={"email": "hist_vo_4a@example.com", "password": vo_pw})
-    ).json()["access_token"]
+    inv_tok = (await login_with_email_otp(client, "hist_owner_4a@example.com", inv_pw)).json()["access_token"]
+    other_tok = (await login_with_email_otp(client, "hist_other_4a@example.com", other_pw)).json()["access_token"]
+    vo_tok = (await login_with_email_otp(client, "hist_vo_4a@example.com", vo_pw)).json()["access_token"]
     inv_hdr = {"Authorization": f"Bearer {inv_tok}"}
     other_hdr = {"Authorization": f"Bearer {other_tok}"}
     vo_hdr = {"Authorization": f"Bearer {vo_tok}"}
@@ -523,9 +519,7 @@ async def test_consent_withdrawal_scrubs_runs_but_keeps_risk(
         headers=admin_headers,
     )
     assert reg.status_code == 200
-    tok = (
-        await client.post("/api/v1/auth/login", json={"email": "scrub_owner_4a@example.com", "password": pw})
-    ).json()["access_token"]
+    tok = (await login_with_email_otp(client, "scrub_owner_4a@example.com", pw)).json()["access_token"]
     hdr = {"Authorization": f"Bearer {tok}"}
 
     case_id = None

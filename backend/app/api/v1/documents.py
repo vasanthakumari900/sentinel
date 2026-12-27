@@ -7,13 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_client_ip, get_current_user, require_role, verify_case_access
 from app.core.crypto import crypto_service
 from app.database.session import get_db
+from app.models.analysis import DocumentForensic
 from app.models.case import ScreeningCase
 from app.models.document import Document
 from app.models.user import User, UserRole
 from app.schemas.case import DocumentResponse
 from app.services.security.audit_service import audit_service
 from app.services.security.consent_service import consent_service
-from app.services.security.file_validator import validate_uploaded_file
+from app.services.security.file_validator import validate_ef_sod_upload, validate_uploaded_file
 from app.services.security.retention_service import retention_service
 from app.services.storage.storage_service import storage_service
 
@@ -28,6 +29,7 @@ _ALLOWED_DOC_TYPES = {
     "PAN",
     "PASSPORT",
     "DRIVING_LICENCE",
+    "ICAO_EF_SOD",
     "OTHER",
 }
 
@@ -66,7 +68,10 @@ async def upload_document(
             db, case, current_user, ip_address=get_client_ip(request)
         )
 
-    content, mime_type, sha256_hash, file_size, safe_filename = await validate_uploaded_file(file)
+    if normalized_type == "ICAO_EF_SOD":
+        content, mime_type, sha256_hash, file_size, safe_filename = await validate_ef_sod_upload(file)
+    else:
+        content, mime_type, sha256_hash, file_size, safe_filename = await validate_uploaded_file(file)
     active_key_id = crypto_service.active_key_id()
     expires_at = await retention_service.compute_document_expiry(db, retention_days=retention_days)
     storage_path, _ = storage_service.save_evidence(case_id, safe_filename, content)
@@ -117,9 +122,13 @@ async def get_document_file(
     document_id: str,
     request: Request,
     derived: bool = False,
+    artifact: Optional[str] = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    if artifact is not None and artifact not in ("heatmap", "preprocessed"):
+        raise HTTPException(status_code=400, detail="Unsupported artifact type. Expected 'heatmap' or 'preprocessed'.")
+
     result = await db.execute(select(Document).where(Document.document_id == document_id))
     doc = result.scalars().first()
     if not doc:
@@ -136,9 +145,25 @@ async def get_document_file(
         db, case, doc, current_user, ip_address=get_client_ip(request)
     )
 
-    target_path = doc.derived_path if (derived and doc.derived_path) else doc.storage_path
-    if not target_path or not os.path.exists(target_path):
-        raise HTTPException(status_code=404, detail="Physical evidence file not found on disk.")
+    is_preprocessed = artifact == "preprocessed"
+    if is_preprocessed:
+        forensic_res = await db.execute(
+            select(DocumentForensic).where(DocumentForensic.document_id == doc.document_id)
+        )
+        forensic_row = forensic_res.scalars().first()
+        preproc_info = (
+            (forensic_row.compression_artifacts or {}).get("preprocessing")
+            if forensic_row and isinstance(forensic_row.compression_artifacts, dict)
+            else None
+        )
+        target_path = preproc_info.get("preprocessed_image_path") if isinstance(preproc_info, dict) else None
+        if not target_path or not os.path.exists(str(target_path)):
+            raise HTTPException(status_code=404, detail="Preprocessed document preview not found on disk.")
+        target_path = str(target_path)
+    else:
+        target_path = doc.derived_path if (derived and doc.derived_path) else doc.storage_path
+        if not target_path or not os.path.exists(target_path):
+            raise HTTPException(status_code=404, detail="Physical evidence file not found on disk.")
 
     try:
         file_bytes = storage_service.read_decrypted_bytes(target_path)
@@ -154,12 +179,20 @@ async def get_document_file(
         resource=doc.document_id,
         status="SUCCESS",
         ip_address=get_client_ip(request),
-        details=f"Viewed {'ELA heatmap' if derived else 'original evidence'} for case {doc.case_id}",
+        details=(
+            f"Viewed preprocessed document preview for case {doc.case_id}"
+            if is_preprocessed
+            else f"Viewed {'ELA heatmap' if derived else 'original evidence'} for case {doc.case_id}"
+        ),
         commit=True,
     )
 
-    media_type = "image/png" if derived else doc.mime_type
-    disposition_name = f"heatmap_{doc.document_id}.png" if derived else doc.original_filename
+    media_type = "image/png" if (derived or is_preprocessed) else doc.mime_type
+    disposition_name = (
+        f"preprocessed_{doc.document_id}.png"
+        if is_preprocessed
+        else (f"heatmap_{doc.document_id}.png" if derived else doc.original_filename)
+    )
     return Response(
         content=file_bytes,
         media_type=media_type,

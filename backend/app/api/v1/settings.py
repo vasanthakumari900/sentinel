@@ -10,8 +10,10 @@ from app.models.system_setting import SystemSetting
 from app.models.user import User, UserRole
 from app.schemas.settings import SystemSettingsResponse, SystemSettingsUpdate
 from app.services.ai.integration_interfaces import get_postponed_capabilities_report
+from app.services.security.icao_trust_loader import get_capability_readiness_report
 from app.services.ai.ocr_service import ocr_service
 from app.services.security.audit_service import audit_service
+from app.services.security.email_service import email_service
 
 router = APIRouter(prefix="/settings", tags=["System Settings"])
 
@@ -48,6 +50,7 @@ async def get_runtime_health(
         "environment": settings.ENVIRONMENT,
         "rate_limiter": await distributed_rate_limiter.get_health(),
         "ocr_runtime": ocr_service.get_runtime_status(),
+        "email_otp_smtp": email_service.get_smtp_config_status(),
         "advanced_verification": {
             "onnx_synthetic_media_inference": "NOT_IMPLEMENTED",
             "calibrated_biometric_verification": "NOT_IMPLEMENTED",
@@ -56,6 +59,23 @@ async def get_runtime_health(
         },
         "integration_prerequisites": get_postponed_capabilities_report(),
     }
+
+
+@router.get("/smtp-readiness")
+async def get_smtp_readiness(
+    probe: bool = False,
+    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value])),
+):
+    """Administrator-only SMTP readiness check (never sends a test email or exposes credentials)."""
+    return await email_service.check_smtp_readiness(verify_connection=probe)
+
+
+@router.get("/capabilities")
+async def get_capability_readiness(
+    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value, UserRole.VERIFICATION_OFFICER.value])),
+):
+    """Read-only capability readiness statuses (never exposes filesystem paths, certs, or secrets)."""
+    return get_capability_readiness_report()
 
 
 @router.get("", response_model=SystemSettingsResponse)

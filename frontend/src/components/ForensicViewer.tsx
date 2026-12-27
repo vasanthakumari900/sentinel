@@ -13,6 +13,7 @@ interface Region {
 
 interface Props {
   originalSrc: string;
+  processedSrc?: string;
   derivedHeatmapSrc?: string;
   suspiciousRegions?: Region[];
   title?: string;
@@ -20,6 +21,7 @@ interface Props {
 
 export default function ForensicViewer({
   originalSrc,
+  processedSrc,
   derivedHeatmapSrc,
   suspiciousRegions = [],
   title = "DOCUMENT FORENSIC INSPECTOR",
@@ -28,6 +30,7 @@ export default function ForensicViewer({
   const [opacity, setOpacity] = useState(0.6);
   const [showOverlay, setShowOverlay] = useState(true);
   const [showBoxes, setShowBoxes] = useState(true);
+  const [viewMode, setViewMode] = useState<"OVERLAY" | "COMPARE">("OVERLAY");
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -55,7 +58,32 @@ export default function ForensicViewer({
           <span>{title}</span>
         </div>
 
-        <div className="flex items-center space-x-3 text-[#CBD5E1]">
+        <div className="flex flex-wrap items-center gap-2 text-[#CBD5E1]">
+          {processedSrc && (
+            <div className="flex items-center bg-[#0F1A2C] border border-[#24354F] rounded p-1 space-x-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("OVERLAY")}
+                aria-pressed={viewMode === "OVERLAY"}
+                className={`px-2 py-0.5 rounded text-[11px] font-mono ${
+                  viewMode === "OVERLAY" ? "bg-[#3B82F6] text-white font-bold" : "text-[#94A3B8] hover:text-[#F8FAFC]"
+                }`}
+              >
+                OVERLAY
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("COMPARE")}
+                aria-pressed={viewMode === "COMPARE"}
+                className={`px-2 py-0.5 rounded text-[11px] font-mono ${
+                  viewMode === "COMPARE" ? "bg-[#06B6D4] text-[#0B1220] font-bold" : "text-[#94A3B8] hover:text-[#F8FAFC]"
+                }`}
+              >
+                ORIGINAL VS PROCESSED
+              </button>
+            </div>
+          )}
+
           <div className="flex items-center bg-[#0F1A2C] border border-[#24354F] rounded p-1 space-x-1">
             <button
               type="button"
@@ -135,7 +163,36 @@ export default function ForensicViewer({
         </div>
       </div>
 
-      <div className="relative w-full h-[460px] bg-[#0F1A2C] overflow-auto flex items-center justify-center p-4 cyber-grid select-none">
+      <div className="relative w-full min-h-[460px] bg-[#0F1A2C] overflow-auto flex items-center justify-center p-4 cyber-grid select-none">
+        {viewMode === "COMPARE" && processedSrc ? (
+          <div
+            className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-4xl transition-transform duration-150 origin-center"
+            style={{ transform: `scale(${zoom})` }}
+          >
+            <div className="space-y-2 flex flex-col items-center">
+              <div className="text-[10px] font-mono text-[#94A3B8] uppercase tracking-wider">
+                ORIGINAL EVIDENCE (UNCHANGED BYTES)
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={originalSrc}
+                alt="Original Uploaded Document"
+                className="max-h-[380px] max-w-full object-contain rounded border border-[#24354F] shadow-lg block"
+              />
+            </div>
+            <div className="space-y-2 flex flex-col items-center">
+              <div className="text-[10px] font-mono text-[#06B6D4] uppercase tracking-wider">
+                PROCESSED / ALIGNED PREVIEW (DERIVED)
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={processedSrc}
+                alt="Preprocessed and Aligned Document Preview"
+                className="max-h-[380px] max-w-full object-contain rounded border border-[#06B6D4]/50 shadow-lg block"
+              />
+            </div>
+          </div>
+        ) : (
         <div
           className="relative inline-block transition-transform duration-150 origin-center"
           style={{ transform: `scale(${zoom})` }}
@@ -187,6 +244,7 @@ export default function ForensicViewer({
               );
             })}
         </div>
+        )}
       </div>
 
       <div className="bg-[#0F1A2C] px-4 py-2 border-t border-[#24354F] text-[11px] font-mono text-[#94A3B8] flex items-center justify-between">

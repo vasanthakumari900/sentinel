@@ -6,8 +6,11 @@ from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models.blockchain import BlockchainRecord
 from app.models.case import ScreeningCase
+from app.models.decision import CaseDecision
 from app.models.document import Document
+from app.models.trust_assessment import TrustAssessment
 from app.models.user import User, UserRole
+from app.services.ai.evidence_trust_engine import ALL_CATEGORIES
 
 router = APIRouter(prefix="/analytics", tags=["Analytics & System Intelligence"])
 
@@ -147,6 +150,149 @@ async def get_analytics_summary(
     doc_types_res = await db.execute(doc_types_stmt)
     doc_types = {row[0]: row[1] for row in doc_types_res.all()}
 
+    # Phase B & C operational analytics (strictly scoped by case_scope, zero PII).
+    dec_sub = (
+        select(
+            CaseDecision.case_id,
+            func.max(CaseDecision.version_number).label("max_ver"),
+        )
+        .where(
+            CaseDecision.case_id.in_(allowed_case_ids),
+            CaseDecision.approval_status.notin_(("PENDING_SECOND_REVIEW", "REJECTED")),
+        )
+        .group_by(CaseDecision.case_id)
+        .subquery()
+    )
+    latest_decisions = (
+        await db.execute(
+            select(CaseDecision.case_id, CaseDecision.decision).join(
+                dec_sub,
+                (CaseDecision.case_id == dec_sub.c.case_id)
+                & (CaseDecision.version_number == dec_sub.c.max_ver),
+            )
+        )
+    ).all()
+    decision_distribution: Dict[str, int] = {"PASS": 0, "REVIEW": 0, "FAIL": 0, "LEGACY": 0}
+    decided_case_ids = set()
+    for cid, d_val in latest_decisions:
+        decided_case_ids.add(cid)
+        dk = str(d_val or "").upper()
+        if dk in decision_distribution:
+            decision_distribution[dk] += 1
+
+    # Count unresolved PENDING_SECOND_REVIEW proposals (matches DecisionService semantics).
+    all_adj_rows = (
+        await db.execute(
+            select(
+                CaseDecision.id,
+                CaseDecision.case_id,
+                CaseDecision.decision_type,
+                CaseDecision.approval_status,
+                CaseDecision.supersedes_decision_id,
+            ).where(
+                CaseDecision.case_id.in_(allowed_case_ids),
+                CaseDecision.approval_status.in_(("PENDING_SECOND_REVIEW", "APPROVED", "REJECTED")),
+            )
+        )
+    ).all()
+    resolved_proposal_ids = {
+        r.supersedes_decision_id
+        for r in all_adj_rows
+        if r.decision_type == "HUMAN_ADJUDICATION"
+        and r.approval_status in ("APPROVED", "REJECTED")
+        and r.supersedes_decision_id
+    }
+    pending_adjudications = sum(
+        1
+        for r in all_adj_rows
+        if r.approval_status == "PENDING_SECOND_REVIEW" and r.id not in resolved_proposal_ids
+    )
+
+    ta_sub = (
+        select(
+            TrustAssessment.case_id,
+            func.max(TrustAssessment.version_number).label("max_ver"),
+        )
+        .where(TrustAssessment.case_id.in_(allowed_case_ids))
+        .group_by(TrustAssessment.case_id)
+        .subquery()
+    )
+    latest_tas = (
+        await db.execute(
+            select(
+                TrustAssessment.case_id,
+                TrustAssessment.trust_score,
+                TrustAssessment.verification_coverage,
+                TrustAssessment.evidence_completeness,
+                TrustAssessment.category_scores,
+            ).join(
+                ta_sub,
+                (TrustAssessment.case_id == ta_sub.c.case_id)
+                & (TrustAssessment.version_number == ta_sub.c.max_ver),
+            )
+        )
+    ).all()
+    trust_score_distribution: Dict[str, int] = {
+        "0-14": 0,
+        "15-44": 0,
+        "45-74": 0,
+        "75-100": 0,
+        "UNAVAILABLE": 0,
+    }
+    evidence_coverage_distribution: Dict[str, int] = {"0%": 0, "1-49%": 0, "50-74%": 0, "75-100%": 0}
+    evidence_completeness_distribution: Dict[str, int] = {"0%": 0, "1-49%": 0, "50-74%": 0, "75-100%": 0}
+    category_availability: Dict[str, Dict[str, int]] = {
+        cat: {"VERIFIED": 0, "FAILED": 0, "INCONCLUSIVE": 0, "NOT_AVAILABLE": 0, "NOT_APPLICABLE": 0}
+        for cat in ALL_CATEGORIES
+    }
+    assessed_case_ids = set()
+    for cid, score_val, cov_val, comp_val, cat_scores_json in latest_tas:
+        assessed_case_ids.add(cid)
+        if score_val is None:
+            trust_score_distribution["UNAVAILABLE"] += 1
+        elif score_val >= 75:
+            trust_score_distribution["75-100"] += 1
+        elif score_val >= 45:
+            trust_score_distribution["45-74"] += 1
+        elif score_val >= 15:
+            trust_score_distribution["15-44"] += 1
+        else:
+            trust_score_distribution["0-14"] += 1
+
+        for val, bucket in (
+            (cov_val or 0.0, evidence_coverage_distribution),
+            (comp_val or 0.0, evidence_completeness_distribution),
+        ):
+            if val <= 0:
+                bucket["0%"] += 1
+            elif val < 50:
+                bucket["1-49%"] += 1
+            elif val < 75:
+                bucket["50-74%"] += 1
+            else:
+                bucket["75-100%"] += 1
+
+        if isinstance(cat_scores_json, dict):
+            for cat in ALL_CATEGORIES:
+                c_obj = cat_scores_json.get(cat)
+                if isinstance(c_obj, dict):
+                    st = str(c_obj.get("status") or "").upper()
+                    if st in category_availability[cat]:
+                        category_availability[cat][st] += 1
+
+    # Completed cases lacking Phase B / Phase C assessments are counted as legacy honestly.
+    completed_ids = {
+        r[0]
+        for r in (
+            await db.execute(
+                select(ScreeningCase.case_id).where(case_scope, ScreeningCase.status == "COMPLETED")
+            )
+        ).all()
+    }
+    legacy_without_decision = len(completed_ids - decided_case_ids)
+    legacy_without_trust = len(completed_ids - assessed_case_ids)
+    decision_distribution["LEGACY"] = legacy_without_decision
+
     return {
         "total_cases": total_cases,
         "processed_cases": processed_cases,
@@ -164,5 +310,14 @@ async def get_analytics_summary(
         "status_distribution": status_distribution,
         "risk_distribution": risk_distribution,
         "document_type_distribution": doc_types,
+        "decision_distribution": decision_distribution,
+        "pending_adjudications": pending_adjudications,
+        "phase_c_assessed_cases": len(assessed_case_ids),
+        "legacy_cases_without_decision": legacy_without_decision,
+        "legacy_cases_without_trust_assessment": legacy_without_trust,
+        "trust_score_distribution": trust_score_distribution,
+        "evidence_coverage_distribution": evidence_coverage_distribution,
+        "evidence_completeness_distribution": evidence_completeness_distribution,
+        "category_availability": category_availability,
         "has_data": total_cases > 0,
     }

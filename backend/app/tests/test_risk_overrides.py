@@ -27,6 +27,8 @@ from app.services.security.analysis_history_service import (
 from app.services.security.audit_service import audit_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 async def _create_user(client, db_session, name, role):
     password = f"Risk!{secrets.token_hex(8)}9A"
     user = User(
@@ -38,10 +40,7 @@ async def _create_user(client, db_session, name, role):
     )
     db_session.add(user)
     await db_session.commit()
-    login = await client.post(
-        "/api/v1/auth/login",
-        json={"email": user.email, "password": password},
-    )
+    login = await login_with_email_otp(client, user.email, password)
     assert login.status_code == 200
     return user, {"Authorization": f"Bearer {login.json()['access_token']}"}
 
@@ -155,10 +154,7 @@ async def isolated_override_app(tmp_path):
         ) as client:
             headers = []
             for email, password in credentials:
-                login = await client.post(
-                    "/api/v1/auth/login",
-                    json={"email": email, "password": password},
-                )
+                login = await login_with_email_otp(client, email, password)
                 assert login.status_code == 200
                 headers.append(
                     {"Authorization": f"Bearer {login.json()['access_token']}"}

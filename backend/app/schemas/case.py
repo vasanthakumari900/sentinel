@@ -155,7 +155,17 @@ class DocumentForensicResponse(BaseModel):
     @field_validator("compression_artifacts", mode="before")
     @classmethod
     def _coerce_none_dict(cls, value: Any) -> Dict[str, Any]:
-        return value if isinstance(value, dict) else {}
+        if not isinstance(value, dict):
+            return {}
+        # Strip server-side filesystem paths before serializing preprocessing metadata.
+        sanitized = dict(value)
+        preproc = sanitized.get("preprocessing")
+        if isinstance(preproc, dict) and "preprocessed_image_path" in preproc:
+            preproc_clean = dict(preproc)
+            raw_path = preproc_clean.pop("preprocessed_image_path", None)
+            preproc_clean.setdefault("preprocessed_preview_available", bool(raw_path))
+            sanitized["preprocessing"] = preproc_clean
+        return sanitized
 
     @field_validator("suspicious_regions", mode="before")
     @classmethod
@@ -269,6 +279,11 @@ class CaseResponse(BaseModel):
     retention_expires_at: Optional[datetime] = None
     analysis_run_count: int = Field(default=0, ge=0)
     risk_downgrade_blocked: bool = False
+    screening_stage: Optional[str] = None
+    screening_stage_detail: Optional[str] = None
+    screening_stage_updated_at: Optional[datetime] = None
+    latest_decision: Optional[Dict[str, Any]] = None
+    latest_trust_assessment: Optional[Dict[str, Any]] = None
     created_at: datetime
     updated_at: datetime
     documents: List[DocumentResponse] = Field(default_factory=list)
@@ -404,6 +419,11 @@ class CaseResponse(BaseModel):
                 "retention_expires_at": value.retention_expires_at,
                 "analysis_run_count": int(getattr(value, "analysis_run_count", 0) or 0),
                 "risk_downgrade_blocked": bool(getattr(value, "risk_downgrade_blocked", False)),
+                "screening_stage": getattr(value, "screening_stage", None),
+                "screening_stage_detail": getattr(value, "screening_stage_detail", None),
+                "screening_stage_updated_at": getattr(value, "screening_stage_updated_at", None),
+                "latest_decision": getattr(value, "_latest_decision_summary", None),
+                "latest_trust_assessment": getattr(value, "_latest_trust_assessment_summary", None),
                 "created_at": value.created_at,
                 "updated_at": value.updated_at,
                 "documents": serialized_active_docs,

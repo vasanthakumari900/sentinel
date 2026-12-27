@@ -132,12 +132,17 @@ async def create_case(
 async def list_cases(
     status: Optional[str] = None,
     risk_level: Optional[str] = None,
+    decision: Optional[str] = None,
     search: Optional[str] = None,
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.models.decision import CaseDecision
+    from app.models.trust_assessment import TrustAssessment
+    from sqlalchemy import func as sa_func
+
     stmt = (
         select(ScreeningCase)
         .options(
@@ -161,20 +166,113 @@ async def list_cases(
             )
         )
 
+    need_python_filter = bool((search and search.strip()) or (decision and decision.strip()))
+    if not need_python_filter:
+        stmt = stmt.offset(offset).limit(limit)
+    result = await db.execute(stmt)
+    cases_list = list(result.scalars().all())
+
     if search and search.strip():
         needle = search.strip().lower()
-        result = await db.execute(stmt)
-        all_cases = result.scalars().all()
-        matched = [
+        cases_list = [
             c
-            for c in all_cases
+            for c in cases_list
             if needle in c.case_id.lower() or needle in (c.title or "").lower()
         ]
-        return matched[offset : offset + limit]
 
-    stmt = stmt.offset(offset).limit(limit)
-    result = await db.execute(stmt)
-    return result.scalars().all()
+    # Batch-load latest effective CaseDecision and latest TrustAssessment in 2 grouped queries (no N+1).
+    case_ids = [c.case_id for c in cases_list]
+    decision_map: dict = {}
+    trust_map: dict = {}
+    if case_ids:
+        dec_sub = (
+            select(
+                CaseDecision.case_id,
+                sa_func.max(CaseDecision.version_number).label("max_ver"),
+            )
+            .where(
+                CaseDecision.case_id.in_(case_ids),
+                CaseDecision.approval_status.notin_(("PENDING_SECOND_REVIEW", "REJECTED")),
+            )
+            .group_by(CaseDecision.case_id)
+            .subquery()
+        )
+        dec_rows = (
+            await db.execute(
+                select(CaseDecision).join(
+                    dec_sub,
+                    (CaseDecision.case_id == dec_sub.c.case_id)
+                    & (CaseDecision.version_number == dec_sub.c.max_ver),
+                )
+            )
+        ).scalars().all()
+        for row in dec_rows:
+            decision_map[row.case_id] = {
+                "id": row.id,
+                "version_number": row.version_number,
+                "decision": row.decision,
+                "decision_type": row.decision_type,
+                "decision_code": row.decision_code,
+                "policy_version": row.policy_version,
+                "human_generated": bool(row.human_generated),
+                "is_cryptographic_verification": False if row.human_generated else bool(row.is_cryptographic_verification),
+                "approval_status": row.approval_status or "NOT_REQUIRED",
+                "decision_timestamp": row.created_at.isoformat() if row.created_at else None,
+            }
+
+        ta_sub = (
+            select(
+                TrustAssessment.case_id,
+                sa_func.max(TrustAssessment.version_number).label("max_ver"),
+            )
+            .where(TrustAssessment.case_id.in_(case_ids))
+            .group_by(TrustAssessment.case_id)
+            .subquery()
+        )
+        ta_rows = (
+            await db.execute(
+                select(TrustAssessment).join(
+                    ta_sub,
+                    (TrustAssessment.case_id == ta_sub.c.case_id)
+                    & (TrustAssessment.version_number == ta_sub.c.max_ver),
+                )
+            )
+        ).scalars().all()
+        for row in ta_rows:
+            cov_sum = row.coverage_summary if isinstance(row.coverage_summary, dict) else {}
+            trust_map[row.case_id] = {
+                "id": row.id,
+                "version_number": row.version_number,
+                "trust_score": row.trust_score,
+                "score_interpretation": row.score_interpretation,
+                "evidence_completeness": float(row.evidence_completeness or 0.0),
+                "verification_coverage": float(row.verification_coverage or 0.0),
+                "confidence_indicator": row.confidence_indicator or "INSUFFICIENT",
+                "authenticity_verified": bool(row.authenticity_verified),
+                "authoritative_failure_detected": bool(cov_sum.get("authoritative_failure_detected", False)),
+                "policy_version": row.policy_version,
+                "engine_version": row.engine_version,
+                "assessment_timestamp": row.created_at.isoformat() if row.created_at else None,
+            }
+
+    for c in cases_list:
+        setattr(c, "_latest_decision_summary", decision_map.get(c.case_id))
+        setattr(c, "_latest_trust_assessment_summary", trust_map.get(c.case_id))
+
+    if decision and decision.strip():
+        want = decision.strip().upper()
+        if want == "LEGACY":
+            cases_list = [c for c in cases_list if decision_map.get(c.case_id) is None]
+        else:
+            cases_list = [
+                c
+                for c in cases_list
+                if (decision_map.get(c.case_id) or {}).get("decision") == want
+            ]
+
+    if need_python_filter:
+        cases_list = cases_list[offset : offset + limit]
+    return cases_list
 
 
 @router.get("/{case_id}", response_model=CaseResponse)
@@ -588,6 +686,10 @@ async def delete_case(
         if forensic is not None:
             if forensic.ela_heatmap_path:
                 paths_to_erase.append(forensic.ela_heatmap_path)
+            if isinstance(forensic.compression_artifacts, dict):
+                preproc = forensic.compression_artifacts.get("preprocessing")
+                if isinstance(preproc, dict) and preproc.get("preprocessed_image_path"):
+                    paths_to_erase.append(str(preproc["preprocessed_image_path"]))
             forensic.ela_score = 0
             forensic.ela_anomaly_detected = "DELETED"
             forensic.noise_variance = 0

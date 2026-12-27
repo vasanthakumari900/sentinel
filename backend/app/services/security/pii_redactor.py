@@ -3,8 +3,9 @@ from typing import Any, Optional
 
 # Key-value secret & PII patterns (high-precision: preserves UUIDs, CAS-* IDs, key_ids, timestamps)
 _KV_SECRET_RE = re.compile(
-    r"(?i)(?:[\"'])?\b(password|passwd|pwd|current_password|new_password|secret|totp_secret|"
-    r"manual_key|otpauth_uri|token|access_token|refresh_token|csrf_token|api_key|apikey|"
+    r"(?i)(?:[\"'])?\b(password|passwd|pwd|current_password|new_password|smtp_password|secret|totp_secret|"
+    r"manual_key|otpauth_uri|otp|otp_code|email_otp|verification_code|challenge_token|otp_verifier|pre_auth_token|"
+    r"token|access_token|refresh_token|csrf_token|api_key|apikey|"
     r"private_key|data_encryption_key|secret_key|encryption_key|audit_hmac_key|"
     r"redis_password|postgres_password|blockchain_private_key|authorization|cookie|set-cookie)"
     r"(?:[\"'])?(\s*[:=]\s*)"

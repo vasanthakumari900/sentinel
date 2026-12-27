@@ -1,5 +1,6 @@
 import secrets
 import pytest
+from app.tests.auth_test_helpers import get_latest_test_otp, login_with_email_otp
 
 
 def _random_strong_pw() -> str:
@@ -21,9 +22,23 @@ async def test_register_and_login_flow(client, admin_headers):
     assert data["email"] == reg_payload["email"]
     assert data["role"] == "INVESTIGATOR"
 
-    login_res = await client.post(
+    ch_res = await client.post(
         "/api/v1/auth/login",
         json={"email": reg_payload["email"], "password": pw},
+    )
+    assert ch_res.status_code == 200
+    assert ch_res.json()["status"] == "OTP_REQUIRED"
+    assert "access_token" not in ch_res.json()
+    assert "sentinel_access_token" not in ch_res.cookies
+
+    otp = get_latest_test_otp(reg_payload["email"])
+    login_res = await client.post(
+        "/api/v1/auth/verify-email-otp",
+        json={
+            "challenge_id": ch_res.json()["challenge_id"],
+            "challenge_token": ch_res.json()["challenge_token"],
+            "otp_code": otp,
+        },
     )
     assert login_res.status_code == 200
     token_data = login_res.json()

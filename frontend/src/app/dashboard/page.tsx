@@ -402,6 +402,48 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {hasSummary && stats?.decision_distribution && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 font-mono">
+            <div className="p-4 rounded-xl bg-[#172438] border border-[#10B981]/30">
+              <div className="text-[10px] text-[#94A3B8]">PHASE B: PASS</div>
+              <div className="text-2xl font-black text-[#34D399] mt-1">
+                {stats.decision_distribution.PASS ?? 0}
+              </div>
+              <div className="text-[10px] text-[#94A3B8] mt-1">Verified evidence policy</div>
+            </div>
+            <div className="p-4 rounded-xl bg-[#172438] border border-[#F59E0B]/30">
+              <div className="text-[10px] text-[#94A3B8]">PHASE B: REVIEW</div>
+              <div className="text-2xl font-black text-[#FBBF24] mt-1">
+                {stats.decision_distribution.REVIEW ?? 0}
+              </div>
+              <div className="text-[10px] text-[#94A3B8] mt-1">Awaiting operator review</div>
+            </div>
+            <div className="p-4 rounded-xl bg-[#172438] border border-[#EF4444]/30">
+              <div className="text-[10px] text-[#94A3B8]">PHASE B: FAIL</div>
+              <div className="text-2xl font-black text-[#F87171] mt-1">
+                {stats.decision_distribution.FAIL ?? 0}
+              </div>
+              <div className="text-[10px] text-[#94A3B8] mt-1">Authoritative / adjudicated fail</div>
+            </div>
+            <div className="p-4 rounded-xl bg-[#172438] border border-[#24354F]">
+              <div className="text-[10px] text-[#94A3B8]">PENDING ADJUDICATIONS</div>
+              <div className="text-2xl font-black text-[#60A5FA] mt-1">
+                {stats.pending_adjudications ?? 0}
+              </div>
+              <div className="text-[10px] text-[#94A3B8] mt-1">Dual-control FAIL queue</div>
+            </div>
+            <div className="p-4 rounded-xl bg-[#172438] border border-[#06B6D4]/30">
+              <div className="text-[10px] text-[#94A3B8]">PHASE C ASSESSED</div>
+              <div className="text-2xl font-black text-[#22D3EE] mt-1">
+                {stats.phase_c_assessed_cases ?? 0}
+              </div>
+              <div className="text-[10px] text-[#94A3B8] mt-1">
+                Legacy w/o C: {stats.legacy_cases_without_trust_assessment ?? 0}
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
             <div className="flex items-center justify-between">

@@ -17,6 +17,8 @@ from app.services.security.audit_service import audit_service
 from app.services.storage.storage_service import storage_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 async def _create_case(client, headers, title="Case to delete"):
     response = await client.post("/api/v1/cases", json={"title": title}, headers=headers)
     assert response.status_code == 200
@@ -188,10 +190,7 @@ async def test_unauthorized_case_deletion_is_rejected(client, admin_headers, db_
     )
     db_session.add(user)
     await db_session.commit()
-    login = await client.post(
-        "/api/v1/auth/login",
-        json={"email": user.email, "password": password},
-    )
+    login = await login_with_email_otp(client, user.email, password)
     assert login.status_code == 200
     investigator_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
 

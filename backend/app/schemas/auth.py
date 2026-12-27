@@ -10,6 +10,13 @@ class UserBase(BaseModel):
     email: EmailStr
     role: str = UserRole.VERIFICATION_OFFICER.value
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
+
     @field_validator("role")
     @classmethod
     def validate_role(cls, v: str) -> str:
@@ -36,6 +43,58 @@ class UserLogin(BaseModel):
     password: str
     totp_code: Optional[str] = None
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
+
+
+class LoginChallengeResponse(BaseModel):
+    status: str  # OTP_REQUIRED | MFA_REQUIRED
+    challenge_id: str
+    challenge_token: str
+    masked_email: str
+    expires_in_seconds: int
+    resend_cooldown_seconds: int = 0
+    mfa_required: bool = False
+    message: str
+
+
+class VerifyEmailOtpRequest(BaseModel):
+    challenge_id: str
+    challenge_token: str
+    otp_code: str
+    totp_code: Optional[str] = None
+
+    @field_validator("otp_code")
+    @classmethod
+    def validate_otp_format(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) != 6 or not cleaned.isdigit():
+            raise ValueError("Verification code must be exactly 6 numeric digits.")
+        return cleaned
+
+
+class ResendEmailOtpRequest(BaseModel):
+    challenge_id: str
+    challenge_token: str
+
+
+class VerifyMfaChallengeRequest(BaseModel):
+    challenge_id: str
+    challenge_token: str
+    totp_code: str
+
+    @field_validator("totp_code")
+    @classmethod
+    def validate_totp_format(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) != 6 or not cleaned.isdigit():
+            raise ValueError("Authenticator code must be exactly 6 numeric digits.")
+        return cleaned
+
 
 class Token(BaseModel):
     access_token: str
@@ -53,6 +112,7 @@ class TokenPayload(BaseModel):
 
 class UserResponse(UserBase):
     id: str
+    email: str  # Preserve stored legacy/internal addresses (e.g., .local) without 500 on response serialization
     is_active: bool = True
     mfa_enabled: bool = False
     must_change_password: bool = False

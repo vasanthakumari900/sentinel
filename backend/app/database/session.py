@@ -54,6 +54,9 @@ _COLUMN_MIGRATIONS = [
     ("cases", "deletion_status", "VARCHAR(30)"),
     ("cases", "analysis_run_count", "INTEGER NOT NULL DEFAULT 0"),
     ("cases", "risk_downgrade_blocked", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("cases", "screening_stage", "VARCHAR(60)"),
+    ("cases", "screening_stage_detail", "VARCHAR(255)"),
+    ("cases", "screening_stage_updated_at", "TIMESTAMP"),
     ("case_analysis_runs", "evidence_fingerprint_version", "INTEGER NOT NULL DEFAULT 1"),
     ("case_analysis_runs", "evidence_manifest_json", "JSON"),
     ("case_analysis_runs", "biometric_manifest_minimized", "BOOLEAN NOT NULL DEFAULT FALSE"),
@@ -85,6 +88,14 @@ _COLUMN_MIGRATIONS = [
     ("blockchain_records", "block_index", "INTEGER"),
     ("blockchain_records", "prev_hash", "VARCHAR(64)"),
     ("blockchain_records", "record_hash", "VARCHAR(64)"),
+    ("case_decisions", "evidence_refs", "JSON"),
+    ("case_decisions", "human_generated", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("case_decisions", "is_cryptographic_verification", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("case_decisions", "requires_second_review", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("case_decisions", "approval_status", "VARCHAR(30) NOT NULL DEFAULT 'NOT_REQUIRED'"),
+    ("case_decisions", "second_reviewer_id", "VARCHAR(36)"),
+    ("case_decisions", "second_reviewer_name", "VARCHAR(120)"),
+    ("case_decisions", "second_reviewer_role", "VARCHAR(40)"),
 ]
 
 
@@ -749,6 +760,93 @@ async def _ensure_schema_columns(
     # D2 additive backfill: one LEGACY run per pre-existing analysis. Scores are copied, never recomputed.
     await _backfill_analysis_runs(conn)
 
+    # Phase B.1 upgrade: ensure existing case_decisions CHECK constraint permits HUMAN_ADJUDICATION.
+    if is_sqlite:
+        tbl_sql = (
+            await conn.execute(
+                text("SELECT sql FROM sqlite_master WHERE type='table' AND name='case_decisions'")
+            )
+        ).scalar()
+        if tbl_sql and "HUMAN_ADJUDICATION" not in str(tbl_sql):
+            existing_cols = [
+                r[1] for r in (await conn.execute(text("PRAGMA table_info(case_decisions)"))).all()
+            ]
+            new_table = Base.metadata.tables["case_decisions"]
+            target_cols = [c.name for c in new_table.columns if c.name in existing_cols]
+            cols_csv = ", ".join(target_cols)
+            await conn.execute(text("DROP TABLE IF EXISTS case_decisions_b1_new"))
+            await conn.execute(
+                text(
+                    "CREATE TABLE case_decisions_b1_new ("
+                    "id VARCHAR(36) NOT NULL, "
+                    "case_id VARCHAR(50) NOT NULL, "
+                    "version_number INTEGER NOT NULL, "
+                    "decision_type VARCHAR(30) NOT NULL, "
+                    "decision VARCHAR(10) NOT NULL, "
+                    "previous_decision VARCHAR(10), "
+                    "decision_code VARCHAR(80) NOT NULL, "
+                    "decision_reason TEXT NOT NULL, "
+                    "confidence_level VARCHAR(30) NOT NULL, "
+                    "policy_version VARCHAR(40) NOT NULL, "
+                    "evidence_summary JSON, "
+                    "positive_evidence JSON, "
+                    "negative_evidence JSON, "
+                    "missing_evidence JSON, "
+                    "conflicting_evidence JSON, "
+                    "mandatory_review_reasons JSON, "
+                    "rule_results JSON, "
+                    "evidence_items JSON, "
+                    "evidence_refs JSON, "
+                    "analysis_run_id VARCHAR(36), "
+                    "trust_score_snapshot FLOAT, "
+                    "risk_level_snapshot VARCHAR(40), "
+                    "human_generated BOOLEAN DEFAULT 0 NOT NULL, "
+                    "is_cryptographic_verification BOOLEAN DEFAULT 0 NOT NULL, "
+                    "requires_second_review BOOLEAN DEFAULT 0 NOT NULL, "
+                    "approval_status VARCHAR(30) DEFAULT 'NOT_REQUIRED' NOT NULL, "
+                    "decided_by VARCHAR(36), "
+                    "decided_by_name VARCHAR(120), "
+                    "decided_by_role VARCHAR(40), "
+                    "second_reviewer_id VARCHAR(36), "
+                    "second_reviewer_name VARCHAR(120), "
+                    "second_reviewer_role VARCHAR(40), "
+                    "review_comment TEXT, "
+                    "override_reason TEXT, "
+                    "supersedes_decision_id VARCHAR(36), "
+                    "created_at DATETIME NOT NULL, "
+                    "PRIMARY KEY (id), "
+                    "CONSTRAINT ck_case_decisions_outcome CHECK (decision IN ('PASS', 'REVIEW', 'FAIL')), "
+                    "CONSTRAINT ck_case_decisions_type CHECK (decision_type IN ('AUTOMATED', 'HUMAN_REVIEW', 'HUMAN_ADJUDICATION', 'HUMAN_OVERRIDE')), "
+                    "CONSTRAINT ck_case_decisions_version_pos CHECK (version_number >= 1), "
+                    "CONSTRAINT uq_case_decisions_case_version UNIQUE (case_id, version_number), "
+                    "FOREIGN KEY(case_id) REFERENCES cases (case_id) ON DELETE CASCADE, "
+                    "FOREIGN KEY(decided_by) REFERENCES users (id) ON DELETE SET NULL, "
+                    "FOREIGN KEY(second_reviewer_id) REFERENCES users (id) ON DELETE SET NULL"
+                    ")"
+                )
+            )
+            await conn.execute(
+                text(
+                    f"INSERT INTO case_decisions_b1_new ({cols_csv}) "
+                    f"SELECT {cols_csv} FROM case_decisions"
+                )
+            )
+            await conn.execute(text("DROP TABLE case_decisions"))
+            await conn.execute(text("ALTER TABLE case_decisions_b1_new RENAME TO case_decisions"))
+            await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_case_decisions_case_id ON case_decisions (case_id)"))
+            await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_case_decisions_version_number ON case_decisions (version_number)"))
+            await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_case_decisions_decision ON case_decisions (decision)"))
+            await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_case_decisions_policy_version ON case_decisions (policy_version)"))
+            await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_case_decisions_created_at ON case_decisions (created_at)"))
+    else:
+        await conn.execute(text("ALTER TABLE case_decisions DROP CONSTRAINT IF EXISTS ck_case_decisions_type"))
+        await conn.execute(
+            text(
+                "ALTER TABLE case_decisions ADD CONSTRAINT ck_case_decisions_type "
+                "CHECK (decision_type IN ('AUTOMATED', 'HUMAN_REVIEW', 'HUMAN_ADJUDICATION', 'HUMAN_OVERRIDE'))"
+            )
+        )
+
     if not is_sqlite:
         for table_name, col_name in _TEXT_COLUMN_TYPE_UPGRADES:
             type_res = await conn.execute(
@@ -783,6 +881,9 @@ async def init_db() -> None:
 
     async with engine.begin() as conn:
         await _ensure_schema_columns(conn, apply_schema=False)
+        from app.database.immutability import install_append_only_triggers
+
+        await install_append_only_triggers(conn)
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

@@ -52,6 +52,9 @@ class ScreeningCase(Base):
     deletion_status = Column(String(30), nullable=True)
     analysis_run_count = Column(Integer, default=0, nullable=False, server_default=text("0"))
     risk_downgrade_blocked = Column(Boolean, default=False, nullable=False, server_default=false())
+    screening_stage = Column(String(60), nullable=True)
+    screening_stage_detail = Column(String(255), nullable=True)
+    screening_stage_updated_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at = Column(
         DateTime(timezone=True),
@@ -75,6 +78,20 @@ class ScreeningCase(Base):
         cascade="save-update, merge",
         passive_deletes=True,
         order_by="BiometricConsentEvent.created_at",
+    )
+    decisions = relationship(
+        "CaseDecision",
+        back_populates="case",
+        cascade="save-update, merge",
+        passive_deletes=True,
+        order_by="CaseDecision.version_number",
+    )
+    trust_assessments = relationship(
+        "TrustAssessment",
+        back_populates="case",
+        cascade="save-update, merge",
+        passive_deletes=True,
+        order_by="TrustAssessment.version_number",
     )
 
     def __init__(self, **kwargs: Any):

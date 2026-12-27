@@ -23,7 +23,12 @@ from app.schemas.consent import (
 from app.services.reports.pdf_generator import pdf_generator
 from app.services.security.audit_service import audit_service
 from app.services.security.consent_service import consent_service
+from app.services.security.decision_service import decision_service, serialize_decision
 from app.services.security.retention_service import retention_service
+from app.services.security.trust_assessment_service import (
+    serialize_trust_assessment,
+    trust_assessment_service,
+)
 from app.services.storage.storage_service import storage_service
 
 router = APIRouter(prefix="/reports", tags=["Report Generation"])
@@ -138,16 +143,58 @@ async def download_case_report(
         "risk_breakdown": risk_breakdown_payload,
     }
 
+    consent_status_str = str(
+        case.biometric_consent_status.value
+        if hasattr(case.biometric_consent_status, "value")
+        else (case.biometric_consent_status or "NOT_REQUESTED")
+    )
+    effective_consent_for_read = "WITHDRAWN" if consent_withdrawn else consent_status_str
+    latest_decision_row = await decision_service.get_latest_decision(db, case.case_id)
+    pending_adj_row = await decision_service.get_pending_adjudication(db, case.case_id)
+    decision_hist_rows = await decision_service.get_decision_history(db, case.case_id)
+    latest_trust_row = await trust_assessment_service.get_latest_assessment(db, case.case_id)
+
+    phase_b_payload = (
+        serialize_decision(
+            latest_decision_row,
+            consent_status=effective_consent_for_read,
+            pending_adjudication=(
+                serialize_decision(pending_adj_row, consent_status=effective_consent_for_read)
+                if pending_adj_row is not None
+                else None
+            ),
+        )
+        if latest_decision_row is not None
+        else None
+    )
+    phase_b_history = [
+        serialize_decision(r, consent_status=effective_consent_for_read)
+        for r in decision_hist_rows[:12]
+    ]
+    phase_c_payload = (
+        serialize_trust_assessment(latest_trust_row, consent_status=effective_consent_for_read)
+        if latest_trust_row is not None
+        else None
+    )
+
     report_id = str(uuid.uuid4())
     artifact_filename = f"SENTINEL_DOSSIER_{case.case_id}_{report_id[:8]}.pdf"
     pdf_path = await asyncio.to_thread(
         pdf_generator.generate_screening_report,
         case.case_id,
-        {"status": case.status, "title": case.title},
+        {
+            "status": case.status,
+            "title": case.title,
+            "created_at": case.created_at.isoformat() if case.created_at else None,
+            "consent_status": effective_consent_for_read,
+        },
         docs_data,
         analysis_dict,
         blockchain_records,
         artifact_filename,
+        phase_b_payload,
+        phase_b_history,
+        phase_c_payload,
     )
     pdf_bytes = storage_service.read_decrypted_bytes(pdf_path)
 

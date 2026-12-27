@@ -54,6 +54,74 @@ export interface ForensicCompressionArtifacts {
   copy_move_calibrated?: boolean;
   copy_move_scoring_eligible?: boolean;
   diagnostic_signals?: Record<string, unknown>;
+  preprocessing?: {
+    status?: string;
+    perspective_correction_applied?: boolean;
+    perspective_correction_status?: string;
+    deskew_applied?: boolean;
+    deskew_angle_deg?: number;
+    deskew_method?: string;
+    coarse_orientation_note?: string;
+    boundary?: {
+      boundary_detected?: boolean;
+      ordered_corners?: number[][];
+      bounding_box_area_ratio?: number;
+      confidence?: number;
+      boundary_confidence_type?: string;
+      method?: string;
+      aspect_ratio?: number | null;
+      notes?: string;
+    };
+    boundary_confidence?: number;
+    boundary_confidence_type?: string;
+    original_resolution?: { width: number; height: number } | null;
+    processed_resolution?: { width: number; height: number } | null;
+    quality_original?: {
+      laplacian_blur_score?: number;
+      is_blurry?: boolean;
+      brightness?: number;
+      contrast?: number;
+      low_resolution?: boolean;
+      has_glare_risk?: boolean;
+      is_underexposed?: boolean;
+      is_blank_or_uniform?: boolean;
+      quality_status?: string;
+    };
+    quality_processed?: {
+      laplacian_blur_score?: number;
+      is_blurry?: boolean;
+      brightness?: number;
+      contrast?: number;
+      low_resolution?: boolean;
+      has_glare_risk?: boolean;
+      is_underexposed?: boolean;
+      is_blank_or_uniform?: boolean;
+      quality_status?: string;
+    };
+    warnings?: string[];
+    error?: string | null;
+    original_bytes_modified?: boolean;
+    preprocessed_preview_available?: boolean;
+    ocr_source_image?: string;
+  } | null;
+  classification?: {
+    document_type?: string;
+    classification_state?:
+      | "PASSPORT"
+      | "NATIONAL_ID"
+      | "DRIVING_LICENSE"
+      | "OTHER_SUPPORTED_ID"
+      | "NON_ID_UNSUPPORTED"
+      | "UNKNOWN"
+      | string;
+    confidence?: number;
+    signals_count?: number;
+    requires_review?: boolean;
+    authenticity_verified?: boolean;
+    classification_scope?: string;
+    reason?: string;
+    features_matched?: string[];
+  } | null;
 }
 
 export interface DocumentForensic {
@@ -300,6 +368,197 @@ export interface CaseAnalysis {
   final_risk_level: string;
 }
 
+export type DecisionOutcome = "PASS" | "REVIEW" | "FAIL";
+
+export interface DecisionEvidenceItem {
+  evidence_id: string;
+  category: string;
+  method: string;
+  result: "VERIFIED" | "FAILED" | "INCONCLUSIVE" | "NOT_AVAILABLE" | "NOT_APPLICABLE";
+  severity: string;
+  reliability: string;
+  source_document?: string | null;
+  source_service: string;
+  timestamp: string;
+  verification_details: string;
+  related_rule_id?: string | null;
+  metadata?: Record<string, unknown>;
+  reason_code: string;
+}
+
+export interface DecisionRuleResult {
+  rule_id: string;
+  priority: number;
+  category: string;
+  description: string;
+  outcome: "TRIGGERED" | "SATISFIED" | "NOT_TRIGGERED" | "NOT_APPLICABLE";
+  effect: "FAIL" | "REVIEW" | "PASS" | "INFO";
+  evidence_ids: string[];
+  reason_code: string;
+  explanation: string;
+}
+
+export interface CaseDecisionItem {
+  id: string;
+  case_id: string;
+  version_number: number;
+  decision_type: "AUTOMATED" | "HUMAN_REVIEW" | "HUMAN_ADJUDICATION" | "HUMAN_OVERRIDE" | string;
+  decision: DecisionOutcome;
+  previous_decision?: DecisionOutcome | null;
+  decision_code: string;
+  decision_reason: string;
+  confidence_level: string;
+  policy_version: string;
+  evidence_summary: Record<string, unknown>;
+  positive_evidence: DecisionEvidenceItem[];
+  negative_evidence: DecisionEvidenceItem[];
+  missing_evidence: DecisionEvidenceItem[];
+  conflicting_evidence: DecisionEvidenceItem[];
+  mandatory_review_reasons: Array<{ rule_id: string; reason_code: string; message: string }>;
+  rule_results: DecisionRuleResult[];
+  evidence_items: DecisionEvidenceItem[];
+  evidence_refs?: string[];
+  analysis_run_id?: string | null;
+  trust_score_snapshot?: number | null;
+  risk_level_snapshot?: string | null;
+  human_generated?: boolean;
+  is_cryptographic_verification?: boolean;
+  requires_second_review?: boolean;
+  approval_status?: string;
+  decided_by?: string | null;
+  decided_by_name?: string | null;
+  decided_by_role?: string | null;
+  second_reviewer_id?: string | null;
+  second_reviewer_name?: string | null;
+  second_reviewer_role?: string | null;
+  review_comment?: string | null;
+  override_reason?: string | null;
+  supersedes_decision_id?: string | null;
+  pending_adjudication?: CaseDecisionItem | null;
+  decision_timestamp: string;
+}
+
+export type TrustEvidenceStatus =
+  | "VERIFIED"
+  | "FAILED"
+  | "INCONCLUSIVE"
+  | "NOT_AVAILABLE"
+  | "NOT_APPLICABLE";
+
+export type TrustScoreInterpretation =
+  | "HIGH_EVIDENCE_SUPPORT"
+  | "MODERATE_EVIDENCE_SUPPORT"
+  | "LIMITED_EVIDENCE_SUPPORT"
+  | "INSUFFICIENT_EVIDENCE"
+  | string;
+
+export interface TrustEvidenceItem {
+  evidence_id: string;
+  category: string;
+  evidence_source: string;
+  verification_method: string;
+  verification_status: TrustEvidenceStatus;
+  verification_timestamp: string;
+  independent_verification: boolean;
+  cryptographic_verification: boolean;
+  reliability_classification: string;
+  applicable_document_type: string;
+  evidence_reference?: string | null;
+  reason: string;
+  limitations: string[];
+  policy_version: string;
+}
+
+export interface TrustCategoryScore {
+  category: string;
+  label: string;
+  status: TrustEvidenceStatus;
+  weight: number;
+  provisional_weight: boolean;
+  max_points: number;
+  points_earned: number;
+  support_ratio: number;
+  applicable_count: number;
+  verified_count: number;
+  failed_count: number;
+  inconclusive_count: number;
+  not_available_count: number;
+  not_applicable_count: number;
+  checked: string[];
+  explanation: string;
+  what_remains_unverified: string;
+  weight_justification: string;
+}
+
+export interface TrustCoverageSummary {
+  applicable_categories?: string[];
+  missing_categories?: string[];
+  total_evidence_items?: number;
+  applicable_count?: number;
+  verified_count?: number;
+  failed_count?: number;
+  inconclusive_count?: number;
+  not_available_count?: number;
+  not_applicable_count?: number;
+  verification_coverage?: number;
+  evidence_completeness?: number;
+  document_classifications?: string[];
+  authoritative_failure_detected?: boolean;
+  engine_error?: string;
+}
+
+export interface TrustAssessmentItem {
+  id: string;
+  case_id: string;
+  document_id?: string | null;
+  version_number: number;
+  trust_score: number | null;
+  score_interpretation: TrustScoreInterpretation;
+  evidence_completeness: number;
+  verification_coverage: number;
+  confidence_indicator: string;
+  authenticity_verified: boolean;
+  category_scores: Record<string, TrustCategoryScore>;
+  evidence_items: TrustEvidenceItem[];
+  coverage_summary: TrustCoverageSummary;
+  limitations: string[];
+  policy_version: string;
+  engine_version: string;
+  source_screening_run_id?: string | null;
+  source_decision_id?: string | null;
+  previous_assessment_id?: string | null;
+  created_by?: string | null;
+  assessment_timestamp: string;
+}
+
+export interface LatestDecisionSummary {
+  id: string;
+  version_number: number;
+  decision: DecisionOutcome;
+  decision_type: string;
+  decision_code: string;
+  policy_version: string;
+  human_generated: boolean;
+  is_cryptographic_verification: boolean;
+  approval_status: string;
+  decision_timestamp?: string | null;
+}
+
+export interface LatestTrustAssessmentSummary {
+  id: string;
+  version_number: number;
+  trust_score: number | null;
+  score_interpretation: TrustScoreInterpretation;
+  evidence_completeness: number;
+  verification_coverage: number;
+  confidence_indicator: string;
+  authenticity_verified: boolean;
+  authoritative_failure_detected?: boolean;
+  policy_version: string;
+  engine_version: string;
+  assessment_timestamp?: string | null;
+}
+
 export interface ScreeningCaseItem {
   case_id: string;
   title?: string | null;
@@ -318,6 +577,11 @@ export interface ScreeningCaseItem {
   legal_hold_reason?: string | null;
   legal_hold_at?: string | null;
   retention_expires_at?: string | null;
+  screening_stage?: string | null;
+  screening_stage_detail?: string | null;
+  screening_stage_updated_at?: string | null;
+  latest_decision?: LatestDecisionSummary | null;
+  latest_trust_assessment?: LatestTrustAssessmentSummary | null;
   created_at: string;
   updated_at: string;
   documents?: DocumentItem[];
@@ -351,6 +615,15 @@ export interface AnalyticsSummary {
   status_distribution?: Record<string, number>;
   risk_distribution?: RiskDistributionCounts;
   document_type_distribution?: Record<string, number>;
+  decision_distribution?: { PASS?: number; REVIEW?: number; FAIL?: number; LEGACY?: number; [key: string]: number | undefined };
+  pending_adjudications?: number;
+  phase_c_assessed_cases?: number;
+  legacy_cases_without_decision?: number;
+  legacy_cases_without_trust_assessment?: number;
+  trust_score_distribution?: Record<string, number>;
+  evidence_coverage_distribution?: Record<string, number>;
+  evidence_completeness_distribution?: Record<string, number>;
+  category_availability?: Record<string, Record<string, number>>;
   has_data: boolean;
 }
 
@@ -379,6 +652,12 @@ export interface ChainVerifyResult {
   checked_entries?: number;
   cryptographically_verified_entries?: number;
   chain_status?: string;
+  prev_hash_continuity?: string | null;
+  hmac_verification?: string | null;
+  failure_classification?: string | null;
+  missing_historical_key_possible?: boolean;
+  broken_sequence?: number | null;
+  unverified_hmac_range?: { start_seq: number; end_seq: number; count: number } | null;
   legacy_history?: LegacyAuditHistoryVerification;
   checked_blocks?: number;
   message: string;

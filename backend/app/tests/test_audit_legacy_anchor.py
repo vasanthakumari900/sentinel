@@ -340,10 +340,9 @@ async def test_legacy_audit_migration_rejects_changed_legacy_snapshot(
         session_factory, expected, _ = await _seed_migration_database(engine)
         _use_expected_snapshot(monkeypatch, expected)
         async with session_factory() as session:
-            await session.execute(
-                update(AuditLog)
-                .where(AuditLog.id == "legacy-audit-00")
-                .values(details="changed after approved snapshot")
+            conn = await session.connection()
+            await conn.exec_driver_sql(
+                "UPDATE audit_logs SET details = 'changed after approved snapshot' WHERE id = 'legacy-audit-00'"
             )
             await session.commit()
 
@@ -376,10 +375,10 @@ async def test_legacy_audit_migration_rejects_corrupted_chained_record(
         session_factory, expected, _ = await _seed_migration_database(engine)
         _use_expected_snapshot(monkeypatch, expected)
         async with session_factory() as session:
-            await session.execute(
-                update(AuditLog)
-                .where(AuditLog.sequence_num == 94)
-                .values(entry_hash="f" * 64)
+            conn = await session.connection()
+            await conn.exec_driver_sql(
+                "UPDATE audit_logs SET entry_hash = ? WHERE sequence_num = 94",
+                ("f" * 64,),
             )
             await session.commit()
 
@@ -412,7 +411,8 @@ async def test_migration_rejects_missing_legacy_snapshot_before_first_anchor(
         session_factory, expected, _ = await _seed_migration_database(engine)
         _use_expected_snapshot(monkeypatch, expected)
         async with session_factory() as session:
-            await session.execute(delete(AuditLog).where(AuditLog.sequence_num.is_(None)))
+            conn = await session.connection()
+            await conn.exec_driver_sql("DELETE FROM audit_logs WHERE sequence_num IS NULL")
             await session.commit()
 
         with pytest.raises(RuntimeError, match="Approved legacy audit records are missing"):
@@ -461,7 +461,8 @@ async def test_verification_rejects_all_legacy_rows_removed_after_anchoring(
         _use_expected_snapshot(monkeypatch, expected)
         await database_session._migrate_legacy_audit_history(engine)
         async with session_factory() as session:
-            await session.execute(delete(AuditLog).where(AuditLog.sequence_num.is_(None)))
+            conn = await session.connection()
+            await conn.exec_driver_sql("DELETE FROM audit_logs WHERE sequence_num IS NULL")
             await session.commit()
 
         async with session_factory() as session:
@@ -484,10 +485,9 @@ async def test_verification_rejects_legacy_attribution_field_changes(
         _use_expected_snapshot(monkeypatch, expected)
         await database_session._migrate_legacy_audit_history(engine)
         async with session_factory() as session:
-            await session.execute(
-                update(AuditLog)
-                .where(AuditLog.id == "legacy-audit-00")
-                .values(user_name="Altered Legacy Name")
+            conn = await session.connection()
+            await conn.exec_driver_sql(
+                "UPDATE audit_logs SET user_name = 'Altered Legacy Name' WHERE id = 'legacy-audit-00'"
             )
             await session.commit()
 
@@ -511,10 +511,9 @@ async def test_verification_rejects_original_chained_attribution_field_changes(
         _use_expected_snapshot(monkeypatch, expected)
         await database_session._migrate_legacy_audit_history(engine)
         async with session_factory() as session:
-            await session.execute(
-                update(AuditLog)
-                .where(AuditLog.sequence_num == 1)
-                .values(user_role="ALTERED_ROLE")
+            conn = await session.connection()
+            await conn.exec_driver_sql(
+                "UPDATE audit_logs SET user_role = 'ALTERED_ROLE' WHERE sequence_num = 1"
             )
             await session.commit()
 
@@ -539,10 +538,9 @@ async def test_new_entry_hmac_covers_all_attribution_fields(
         _use_expected_snapshot(monkeypatch, expected)
         await database_session._migrate_legacy_audit_history(engine)
         async with session_factory() as session:
-            await session.execute(
-                update(AuditLog)
-                .where(AuditLog.sequence_num == 95)
-                .values({field: "Altered Anchor Attribution"})
+            conn = await session.connection()
+            await conn.exec_driver_sql(
+                f"UPDATE audit_logs SET {field} = 'Altered Anchor Attribution' WHERE sequence_num = 95"
             )
             await session.commit()
 
@@ -567,7 +565,8 @@ async def test_verification_rejects_missing_legacy_rows_and_anchor_metadata(
         await database_session._migrate_legacy_audit_history(engine)
 
         async with session_factory() as session:
-            await session.execute(delete(AuditLog).where(AuditLog.sequence_num.is_(None)))
+            conn = await session.connection()
+            await conn.exec_driver_sql("DELETE FROM audit_logs WHERE sequence_num IS NULL")
             await session.execute(delete(AuditLegacyAnchor))
             await session.commit()
 
@@ -592,10 +591,9 @@ async def test_verification_rejects_legacy_record_changed_after_anchoring(
         await database_session._migrate_legacy_audit_history(engine)
 
         async with session_factory() as session:
-            await session.execute(
-                update(AuditLog)
-                .where(AuditLog.id == "legacy-audit-00")
-                .values(details="tampered after anchoring")
+            conn = await session.connection()
+            await conn.exec_driver_sql(
+                "UPDATE audit_logs SET details = 'tampered after anchoring' WHERE id = 'legacy-audit-00'"
             )
             await session.commit()
 

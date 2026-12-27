@@ -1,10 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth, User } from "@/lib/auth-context";
-import { ApiError, apiRequest, getErrorMessage } from "@/lib/api";
+import { apiRequest, getErrorMessage } from "@/lib/api";
+import {
+  AuthFlowState,
+  clearPendingChallenge,
+  savePendingChallenge,
+} from "@/lib/auth-challenge";
 import { sanitizeCallbackUrl } from "@/lib/clientHelpers";
 import {
   AlertCircle,
@@ -17,57 +21,84 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Smartphone,
 } from "lucide-react";
 
-interface LoginResponse {
-  access_token: string;
-  token_type: string;
-  user: User;
+interface LoginChallengeApiResponse {
+  status: "OTP_REQUIRED" | "MFA_REQUIRED";
+  challenge_id: string;
+  challenge_token: string;
+  masked_email: string;
+  expires_in_seconds: number;
+  resend_cooldown_seconds: number;
+  mfa_required: boolean;
+  message: string;
 }
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [totpCode, setTotpCode] = useState("");
-  const [mfaRequired, setMfaRequired] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const [flowState, setFlowState] = useState<AuthFlowState>("LOGIN_IDLE");
+  const submittingRef = useRef(false);
   const router = useRouter();
+
+  const isLoading = flowState === "LOGIN_LOADING" || flowState === "OTP_EMAIL_SENDING";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isLoading) return;
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setFlowState("AUTHENTICATION_FAILED");
+      setError("Please enter a valid registered work or institutional email address.");
+      return;
+    }
+    if (!password) {
+      setFlowState("AUTHENTICATION_FAILED");
+      setError("Please enter your password.");
+      return;
+    }
+
+    submittingRef.current = true;
     setError("");
-    setIsLoading(true);
+    setFlowState("LOGIN_LOADING");
+    clearPendingChallenge();
+
+    const params =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const callbackUrl = sanitizeCallbackUrl(params?.get("callbackUrl"), "/dashboard");
 
     try {
-      const data = await apiRequest<LoginResponse>("/api/v1/auth/login", {
+      setFlowState("OTP_EMAIL_SENDING");
+      const data = await apiRequest<LoginChallengeApiResponse>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({
-          email,
+          email: cleanEmail,
           password,
-          ...(mfaRequired && totpCode ? { totp_code: totpCode } : {}),
         }),
       });
 
-      login(data.access_token, data.user);
-      const params =
-        typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-      const nextRoute = data.user?.must_change_password
-        ? "/settings"
-        : sanitizeCallbackUrl(params?.get("callbackUrl"), "/dashboard");
-      router.push(nextRoute);
+      // Clear password from component state immediately after submission succeeds.
+      setPassword("");
+
+      savePendingChallenge({
+        challengeId: data.challenge_id,
+        challengeToken: data.challenge_token,
+        maskedEmail: data.masked_email,
+        expiresAtMs: Date.now() + data.expires_in_seconds * 1000,
+        resendAvailableAtMs: Date.now() + data.resend_cooldown_seconds * 1000,
+        stage: data.status === "MFA_REQUIRED" ? "MFA_PENDING" : "OTP_PENDING",
+        callbackUrl,
+      });
+      setFlowState(data.status === "MFA_REQUIRED" ? "MFA_PENDING" : "OTP_PENDING");
+      router.push("/login/verify");
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 403 && err.message === "MFA_REQUIRED") {
-        setMfaRequired(true);
-        setError("Multi-Factor Authentication required. Enter your 6-digit authenticator code.");
-      } else {
-        setError(getErrorMessage(err, "Invalid authentication credentials."));
-      }
+      setFlowState("AUTHENTICATION_FAILED");
+      setError(getErrorMessage(err, "Incorrect email or password."));
     } finally {
-      setIsLoading(false);
+      submittingRef.current = false;
     }
   };
 
@@ -129,7 +160,7 @@ export default function LoginPage() {
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-[11px] font-mono text-[#94A3B8] pt-2">
             <span className="flex items-center space-x-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-[#06B6D4]" />
-              <span>TOTP MFA &amp; RBAC</span>
+              <span>Email OTP + TOTP MFA</span>
             </span>
             <span className="flex items-center space-x-1.5">
               <Lock className="w-3.5 h-3.5 text-[#06B6D4]" />
@@ -168,8 +199,8 @@ export default function LoginPage() {
           <div className="bg-[#172438]/90 border border-[#24354F] rounded-2xl shadow-lg p-7 sm:p-8 space-y-6">
             <div className="space-y-1.5">
               <h2 className="text-xl font-bold text-white tracking-tight">Sign in to your workspace</h2>
-              <p className="text-xs text-[#94A3B8]">
-                Use your organization or institution-issued operator account to continue.
+              <p className="text-xs text-[#94A3B8] leading-relaxed">
+                Enter your registered credentials to receive a one-time six-digit email verification code.
               </p>
             </div>
 
@@ -183,7 +214,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label
                   htmlFor="login-email"
@@ -200,8 +231,9 @@ export default function LoginPage() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="operator@sentinel.gov.in"
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition"
+                    placeholder="name@organization.org"
+                    disabled={isLoading}
+                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -222,8 +254,9 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition"
+                    placeholder="Enter your password"
+                    disabled={isLoading}
+                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -236,59 +269,41 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {mfaRequired && (
-                <div>
-                  <label
-                    htmlFor="login-totp"
-                    className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider mb-1.5"
-                  >
-                    Authenticator Code (6 digits)
-                  </label>
-                  <div className="relative">
-                    <Smartphone className="w-4 h-4 text-[#06B6D4] absolute left-3 top-3" />
-                    <input
-                      id="login-totp"
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
-                      required
-                      autoFocus
-                      value={totpCode}
-                      onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
-                      placeholder="000000"
-                      className="w-full bg-[#0F1A2C] border border-[#06B6D4]/70 focus:border-sky-400 rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono tracking-[0.35em] transition"
-                    />
-                  </div>
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={isLoading}
                 className="w-full mt-2 py-3 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider uppercase transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-sm"
               >
                 {isLoading ? (
-                  <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>
+                      {flowState === "OTP_EMAIL_SENDING" ? "SENDING CODE..." : "SIGNING IN..."}
+                    </span>
+                  </>
                 ) : (
                   <>
                     <KeyRound className="w-4 h-4" />
-                    <span>{mfaRequired ? "VERIFY MFA & SIGN IN" : "SIGN IN TO CONSOLE"}</span>
+                    <span>Sign In to Console</span>
                   </>
                 )}
               </button>
             </form>
 
-            <div className="pt-4 border-t border-[#24354F]/80 flex items-center justify-between text-[11px] text-[#94A3B8]">
-              <span>Need access? Contact your administrator.</span>
-              <Link href="/" className="font-mono text-[#CBD5E1] hover:text-[#F8FAFC] transition">
-                Overview
-              </Link>
+            <div className="pt-4 border-t border-[#24354F]/80 space-y-2.5 text-[11px] text-[#94A3B8]">
+              <p className="leading-relaxed">
+                Access is restricted to administrator-provisioned personnel. Contact your system administrator for account access.
+              </p>
+              <div className="flex justify-end">
+                <Link href="/" className="font-mono text-[#CBD5E1] hover:text-[#F8FAFC] transition">
+                  Overview
+                </Link>
+              </div>
             </div>
           </div>
 
           <p className="text-center text-[10px] font-mono text-[#94A3B8] leading-relaxed">
-            Authorized personnel only. Login attempts, access denials, and screening actions are recorded in the tamper-evident HMAC audit trail.
+            Authorized personnel only. Login attempts, access denials, and verification events are recorded in the tamper-evident HMAC audit trail.
           </p>
         </div>
       </div>

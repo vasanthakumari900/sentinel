@@ -47,6 +47,24 @@ class Settings(BaseSettings):
     COOKIE_SECURE: Optional[bool] = None
     TRUSTED_PROXY_IPS: List[str] = ["127.0.0.1", "::1"]
 
+    # Two-Factor Email OTP & SMTP Delivery Configuration
+    SMTP_HOST: Optional[str] = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
+    SMTP_FROM_EMAIL: Optional[str] = None
+    SMTP_FROM_NAME: str = "SENTINEL ID Security Team"
+    SMTP_USE_TLS: bool = True
+    SMTP_TIMEOUT_SECONDS: float = 15.0
+    EMAIL_OTP_EXPIRE_SECONDS: int = 300
+    EMAIL_OTP_MAX_ATTEMPTS: int = 5
+    EMAIL_OTP_RESEND_COOLDOWN_SECONDS: int = 60
+    EMAIL_OTP_MAX_RESENDS: int = 3
+    EMAIL_OTP_ACCOUNT_WINDOW_SECONDS: int = 300
+    EMAIL_OTP_ACCOUNT_MAX_CHALLENGES: int = 10
+    EMAIL_OTP_ACCOUNT_VERIFY_WINDOW_SECONDS: int = 900
+    EMAIL_OTP_ACCOUNT_MAX_FAILED_VERIFIES: int = 10
+
     # Base directory (always resolves to backend/)
     BASE_DIR: str = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -100,9 +118,17 @@ class Settings(BaseSettings):
     BIOMETRIC_ONNX_EXPECTED_SHA256: Optional[str] = None
     CALIBRATION_MANIFEST_PATH: Optional[str] = None
 
-    # Optional Stage 4B ICAO Doc 9303 Passive Authentication Settings (fail-closed by default)
+    # Bounded Multi-Page PDF Screening Limits (Phase D.3)
+    MAX_PDF_PAGES: int = 5
+    MAX_PDF_RENDER_PIXELS: int = 16_000_000
+    MAX_PDF_DECOMPRESSED_BYTES: int = 32 * 1024 * 1024
+    PDF_PER_PAGE_OCR_TIMEOUT_SEC: float = 20.0
+    PDF_TOTAL_OCR_TIMEOUT_SEC: float = 60.0
+
+    # Optional Stage 4B / Phase D.4 ICAO Doc 9303 Passive Authentication Settings (fail-closed by default)
     ICAO_MASTER_LIST_PATH: Optional[str] = None
     ICAO_MLSC_ANCHOR_PATH: Optional[str] = None
+    ICAO_CSCA_DIR: Optional[str] = None
     ICAO_CRL_DIR: Optional[str] = None
     ICAO_REVOCATION_REQUIRED: bool = True
 
@@ -138,7 +164,12 @@ class Settings(BaseSettings):
         "CALIBRATION_MANIFEST_PATH",
         "ICAO_MASTER_LIST_PATH",
         "ICAO_MLSC_ANCHOR_PATH",
+        "ICAO_CSCA_DIR",
         "ICAO_CRL_DIR",
+        "SMTP_HOST",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "SMTP_FROM_EMAIL",
         mode="before",
     )
     @classmethod
@@ -159,6 +190,13 @@ class Settings(BaseSettings):
         if not re.fullmatch(r"[0-9a-f]{64}", norm):
             raise ValueError("Expected ONNX SHA-256 pin must be a 64-character lowercase hexadecimal digest.")
         return norm
+
+    @field_validator("MAX_PDF_PAGES")
+    @classmethod
+    def _validate_max_pdf_pages(cls, v: int) -> int:
+        if v < 1 or v > 20:
+            raise ValueError("MAX_PDF_PAGES must be between 1 and 20.")
+        return v
 
     @field_validator("COOKIE_SECURE", "RATE_LIMIT_FAIL_CLOSED", mode="before")
     @classmethod

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signInWithEmailOtp } from "./helpers/otpAuth";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || "";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || "";
@@ -11,19 +12,14 @@ const INVESTIGATOR_NAME = process.env.E2E_INVESTIGATOR_NAME || "";
 const GOVERNANCE_CASE_ID = process.env.E2E_GOVERNANCE_CASE_ID || "";
 
 test.describe("MFA, Case Governance & Two-Person Override Workflows", () => {
-  test("prompts for 6-digit TOTP code on MFA-enabled account", async ({ page }) => {
+  test("chains 6-digit TOTP verification after email OTP on MFA-enabled account", async ({ page }) => {
     test.skip(!MFA_EMAIL || !MFA_PASSWORD, "Set E2E_MFA_EMAIL and E2E_MFA_PASSWORD.");
-    await page.goto("/login");
-    await page.getByPlaceholder("operator@sentinel.gov.in").fill(MFA_EMAIL);
-    await page.getByPlaceholder("••••••••••••").fill(MFA_PASSWORD);
-    await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
-    await expect(page.getByText(/Multi-Factor Authentication required/i)).toBeVisible();
-    await expect(page.getByPlaceholder("000000")).toBeVisible();
-
-    if (MFA_TOTP_CODE) {
-      await page.getByPlaceholder("000000").fill(MFA_TOTP_CODE);
-      await page.getByRole("button", { name: /VERIFY MFA/i }).click();
-      await expect(page).toHaveURL(/\/dashboard/);
+    await signInWithEmailOtp(page, MFA_EMAIL, MFA_PASSWORD, {
+      totpCode: MFA_TOTP_CODE || undefined,
+      expectMfaOnly: !MFA_TOTP_CODE,
+    });
+    if (!MFA_TOTP_CODE) {
+      await expect(page.getByText(/TOTP MFA \(AAL2\) Required/i)).toBeVisible();
     }
   });
 
@@ -32,13 +28,8 @@ test.describe("MFA, Case Governance & Two-Person Override Workflows", () => {
     browser,
   }) => {
     test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.");
-    await page.goto("/login");
-    await page.getByPlaceholder("operator@sentinel.gov.in").fill(ADMIN_EMAIL);
-    await page.getByPlaceholder("••••••••••••").fill(ADMIN_PASSWORD);
-    await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signInWithEmailOtp(page, ADMIN_EMAIL, ADMIN_PASSWORD);
 
-    // Navigate to a designated governance case (e.g. retention-expired fixture) or most recent History case
     if (GOVERNANCE_CASE_ID) {
       await page.goto(`/screening/${GOVERNANCE_CASE_ID}`);
       await expect(page).toHaveURL(new RegExp(`/screening/${GOVERNANCE_CASE_ID}`));
@@ -60,7 +51,6 @@ test.describe("MFA, Case Governance & Two-Person Override Workflows", () => {
       await expect(page.getByText(/assignment updated/i)).toBeVisible();
     }
 
-    // Submit manual risk override request (self-approval must stay disabled)
     await page.getByLabel("REQUESTED RISK LEVEL").selectOption("SUSPICIOUS");
     await page
       .getByPlaceholder(/State objective evidence supporting this override request/i)
@@ -69,23 +59,17 @@ test.describe("MFA, Case Governance & Two-Person Override Workflows", () => {
     await expect(page.getByText(/override request submitted/i)).toBeVisible();
     await expect(page.getByText(/Self-approval prohibited/i)).toBeVisible();
 
-    // Close case (retaining evidence)
     const closeBtn = page.getByRole("button", { name: /CLOSE CASE/i });
     if (await closeBtn.isVisible()) {
       await closeBtn.click();
       await expect(page.getByText(/Case closed/i)).toBeVisible();
     }
 
-    // Optional independent second-admin approval verification
     if (ADMIN2_EMAIL && ADMIN2_PASSWORD) {
       const ctx2 = await browser.newContext();
       const page2 = await ctx2.newPage();
       try {
-        await page2.goto("/login");
-        await page2.getByPlaceholder("operator@sentinel.gov.in").fill(ADMIN2_EMAIL);
-        await page2.getByPlaceholder("••••••••••••").fill(ADMIN2_PASSWORD);
-        await page2.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
-        await expect(page2).toHaveURL(/\/dashboard/);
+        await signInWithEmailOtp(page2, ADMIN2_EMAIL, ADMIN2_PASSWORD);
         await page2.goto(caseUrl);
         await page2.getByRole("button", { name: "REJECT" }).first().click();
         await expect(page2.getByText(/override rejected/i)).toBeVisible();

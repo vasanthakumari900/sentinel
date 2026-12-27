@@ -15,6 +15,8 @@ from app.schemas.case import CaseResponse, DocumentResponse
 from app.services.security.retention_service import retention_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_sample_png_bytes(label: str) -> bytes:
     img = np.ones((220, 360, 3), dtype=np.uint8) * 245
     cv2.putText(img, label, (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2)
@@ -47,15 +49,9 @@ async def test_case_document_filtering_counts_holds_rbac_and_historical_preserva
         )
         assert reg.status_code == 200
 
-    inv_tok = (
-        await client.post("/api/v1/auth/login", json={"email": "inv_4b5b@sentinel.gov.in", "password": inv_pw})
-    ).json()["access_token"]
-    other_tok = (
-        await client.post("/api/v1/auth/login", json={"email": "other_4b5b@sentinel.gov.in", "password": other_pw})
-    ).json()["access_token"]
-    vo_tok = (
-        await client.post("/api/v1/auth/login", json={"email": "vo_4b5b@sentinel.gov.in", "password": vo_pw})
-    ).json()["access_token"]
+    inv_tok = (await login_with_email_otp(client, "inv_4b5b@sentinel.gov.in", inv_pw)).json()["access_token"]
+    other_tok = (await login_with_email_otp(client, "other_4b5b@sentinel.gov.in", other_pw)).json()["access_token"]
+    vo_tok = (await login_with_email_otp(client, "vo_4b5b@sentinel.gov.in", vo_pw)).json()["access_token"]
 
     inv_hdr = {"Authorization": f"Bearer {inv_tok}"}
     other_hdr = {"Authorization": f"Bearer {other_tok}"}

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 from sqlalchemy import text
 from app.core.security import _totp_at
+from app.tests.auth_test_helpers import get_latest_test_otp, login_with_email_otp
 
 
 def _make_png_bytes() -> bytes:
@@ -61,7 +62,7 @@ async def test_weak_password_rejected_and_lockout_enforced(client, admin_headers
     unlock = await client.post(f"/api/v1/users/{uid}/unlock", headers=admin_headers)
     assert unlock.status_code == 200
 
-    ok = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    ok = await login_with_email_otp(client, email, pw)
     assert ok.status_code == 200
 
 
@@ -76,7 +77,7 @@ async def test_totp_mfa_enrollment_and_login(client, admin_headers):
     )
     assert reg.status_code == 200
 
-    login1 = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    login1 = await login_with_email_otp(client, email, pw)
     hdrs = {"Authorization": f"Bearer {login1.json()['access_token']}"}
 
     setup = await client.post("/api/v1/auth/mfa/setup", headers=hdrs)
@@ -88,13 +89,31 @@ async def test_totp_mfa_enrollment_and_login(client, admin_headers):
     enable = await client.post("/api/v1/auth/mfa/enable", json={"code": code}, headers=hdrs)
     assert enable.status_code == 200
 
-    # Login without TOTP must return 403 MFA_REQUIRED
-    challenge = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
-    assert challenge.status_code == 403
-    assert challenge.json()["detail"] == "MFA_REQUIRED"
+    # Step 1 returns OTP challenge; Step 2 returns MFA_REQUIRED (no access token yet)
+    ch1 = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    assert ch1.status_code == 200
+    assert ch1.json()["status"] == "OTP_REQUIRED"
+    challenge = await client.post(
+        "/api/v1/auth/verify-email-otp",
+        json={
+            "challenge_id": ch1.json()["challenge_id"],
+            "challenge_token": ch1.json()["challenge_token"],
+            "otp_code": get_latest_test_otp(email),
+        },
+    )
+    assert challenge.status_code == 200
+    assert challenge.json()["status"] == "MFA_REQUIRED"
+    assert "access_token" not in challenge.json()
 
-    # Login with valid TOTP succeeds
-    login2 = await client.post("/api/v1/auth/login", json={"email": email, "password": pw, "totp_code": code})
+    # Completing enrolled TOTP MFA succeeds
+    login2 = await client.post(
+        "/api/v1/auth/verify-mfa",
+        json={
+            "challenge_id": ch1.json()["challenge_id"],
+            "challenge_token": ch1.json()["challenge_token"],
+            "totp_code": code,
+        },
+    )
     assert login2.status_code == 200
 
 
@@ -114,8 +133,8 @@ async def test_rbac_idor_encryption_and_chains(client, admin_headers, db_session
         headers=admin_headers,
     )
 
-    inv_tok = (await client.post("/api/v1/auth/login", json={"email": "inv1@example.com", "password": inv_pw})).json()["access_token"]
-    vo_tok = (await client.post("/api/v1/auth/login", json={"email": "vo1@example.com", "password": vo_pw})).json()["access_token"]
+    inv_tok = (await login_with_email_otp(client, "inv1@example.com", inv_pw)).json()["access_token"]
+    vo_tok = (await login_with_email_otp(client, "vo1@example.com", vo_pw)).json()["access_token"]
     inv_hdr = {"Authorization": f"Bearer {inv_tok}"}
     vo_hdr = {"Authorization": f"Bearer {vo_tok}"}
 

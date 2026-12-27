@@ -11,12 +11,7 @@ from sqlalchemy.schema import CreateIndex, CreateTable
 import app.models  # noqa: F401 - register all ORM models on Base.metadata
 from app.database.base import Base
 
-MIGRATION_PATH = (
-    pathlib.Path(__file__).resolve().parents[2]
-    / "alembic"
-    / "versions"
-    / "0001_initial_schema.py"
-)
+MIGRATIONS_DIR = pathlib.Path(__file__).resolve().parents[2] / "alembic" / "versions"
 
 
 def _load_baseline_migration_objects():
@@ -24,6 +19,22 @@ def _load_baseline_migration_objects():
     created_tables = []
     created_indexes = []
     fake_alembic = types.ModuleType("alembic")
+
+    class _FakeBatchOp:
+        @staticmethod
+        def drop_constraint(*args, **kwargs):
+            return None
+
+        @staticmethod
+        def create_check_constraint(*args, **kwargs):
+            return None
+
+    class _FakeBatchCtx:
+        def __enter__(self):
+            return _FakeBatchOp
+
+        def __exit__(self, *args):
+            return False
 
     class _FakeOp:
         @staticmethod
@@ -39,6 +50,19 @@ def _load_baseline_migration_objects():
             return idx
 
         @staticmethod
+        def add_column(tname, col):
+            meta.tables[tname].append_column(col)
+            return col
+
+        @staticmethod
+        def batch_alter_table(*args, **kwargs):
+            return _FakeBatchCtx()
+
+        @staticmethod
+        def drop_column(*args, **kwargs):
+            return None
+
+        @staticmethod
         def drop_index(*args, **kwargs):
             return None
 
@@ -46,14 +70,23 @@ def _load_baseline_migration_objects():
         def drop_table(*args, **kwargs):
             return None
 
+        @staticmethod
+        def get_bind():
+            return types.SimpleNamespace(dialect=sqlite.dialect())
+
+        @staticmethod
+        def execute(*args, **kwargs):
+            return None
+
     fake_alembic.op = _FakeOp
     prev = sys.modules.get("alembic")
     sys.modules["alembic"] = fake_alembic
     try:
-        spec = importlib.util.spec_from_file_location("sentinel_mig_0001", str(MIGRATION_PATH))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        mod.upgrade()
+        for mig_file in sorted(MIGRATIONS_DIR.glob("*.py")):
+            spec = importlib.util.spec_from_file_location(f"sentinel_mig_{mig_file.stem}", str(mig_file))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mod.upgrade()
     finally:
         if prev is not None:
             sys.modules["alembic"] = prev

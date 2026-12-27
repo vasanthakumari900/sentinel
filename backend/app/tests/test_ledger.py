@@ -20,6 +20,8 @@ from app.services.security.audit_service import audit_service
 from app.services.security.file_validator import calculate_sha256
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 async def _create_isolated_ledger_session():
     engine = create_async_engine(
         "sqlite+aiosqlite:///:memory:",
@@ -57,7 +59,7 @@ async def test_ledger_verification_flow_exact_match_and_mismatch(client, admin_h
     reg_res = await client.post("/api/v1/auth/register", json=reg, headers=admin_headers)
     assert reg_res.status_code == 200
 
-    login_res = await client.post("/api/v1/auth/login", json={"email": reg["email"], "password": pw})
+    login_res = await login_with_email_otp(client, reg["email"], pw)
     assert login_res.status_code == 200
     token = login_res.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}

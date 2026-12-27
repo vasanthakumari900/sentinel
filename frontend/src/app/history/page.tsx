@@ -12,18 +12,22 @@ import {
   getGaugeDisplayMeta,
   getSufficiencyStateLabel,
 } from "@/lib/statusDisplay";
+import { getDecisionBadgeMeta } from "@/lib/decisionDisplay";
+import { formatPercentage, formatTrustScoreValue } from "@/lib/trustDisplay";
 import { ScreeningCaseItem } from "@/lib/types";
 import { Info, Search, Trash2 } from "lucide-react";
 
 async function fetchCasesList(
   search: string,
   riskFilter: string,
-  statusFilter: string
+  statusFilter: string,
+  decisionFilter: string
 ): Promise<ScreeningCaseItem[]> {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (riskFilter) params.set("risk_level", riskFilter);
   if (statusFilter) params.set("status", statusFilter);
+  if (decisionFilter) params.set("decision", decisionFilter);
   const query = params.toString();
   return apiRequest<ScreeningCaseItem[]>(query ? `/api/v1/cases?${query}` : "/api/v1/cases");
 }
@@ -34,6 +38,7 @@ export default function HistoryPage() {
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [decisionFilter, setDecisionFilter] = useState("");
   const [hideEmptyPending, setHideEmptyPending] = useState(true);
   const [actionError, setActionError] = useState("");
   const { isInvestigator, isAdmin } = useAuth();
@@ -42,18 +47,18 @@ export default function HistoryPage() {
     setLoading(true);
     setActionError("");
     try {
-      const data = await fetchCasesList(search, riskFilter, statusFilter);
+      const data = await fetchCasesList(search, riskFilter, statusFilter, decisionFilter);
       setCases(data);
     } catch (e: unknown) {
       setActionError(getErrorMessage(e, "Failed to load history."));
     } finally {
       setLoading(false);
     }
-  }, [search, riskFilter, statusFilter]);
+  }, [search, riskFilter, statusFilter, decisionFilter]);
 
   useEffect(() => {
     let active = true;
-    fetchCasesList(search, riskFilter, statusFilter)
+    fetchCasesList(search, riskFilter, statusFilter, decisionFilter)
       .then((data) => {
         if (active) {
           setCases(data);
@@ -71,7 +76,7 @@ export default function HistoryPage() {
     return () => {
       active = false;
     };
-  }, [search, riskFilter, statusFilter]);
+  }, [search, riskFilter, statusFilter, decisionFilter]);
 
   const handleDelete = async (caseId: string) => {
     if (
@@ -214,7 +219,20 @@ export default function HistoryPage() {
             />
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              aria-label="Filter cases by decision"
+              value={decisionFilter}
+              onChange={(e) => setDecisionFilter(e.target.value)}
+              className="bg-[#0F1A2C] border border-[#24354F] text-[#CBD5E1] rounded px-2.5 py-1.5 outline-none"
+            >
+              <option value="">ALL DECISIONS</option>
+              <option value="PASS">PASS</option>
+              <option value="REVIEW">REVIEW</option>
+              <option value="FAIL">FAIL</option>
+              <option value="LEGACY">LEGACY (NO DECISION)</option>
+            </select>
+
             <select
               aria-label="Filter cases by risk level"
               value={riskFilter}
@@ -288,7 +306,8 @@ export default function HistoryPage() {
                     <th className="pb-3 pr-3">CASE</th>
                     <th className="pb-3 pr-3">DATE</th>
                     <th className="pb-3 pr-3">FILES</th>
-                    <th className="pb-3 pr-3">SCORE</th>
+                    <th className="pb-3 pr-3">DECISION</th>
+                    <th className="pb-3 pr-3">SCORE / EVIDENCE</th>
                     <th className="pb-3 pr-3">ASSURANCE</th>
                     <th className="pb-3 pr-3">STATUS</th>
                     <th className="pb-3 text-right">ACTIONS</th>
@@ -334,10 +353,43 @@ export default function HistoryPage() {
                           {c.documents?.length ?? 0}
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">
-                          {hasScore ? (
-                            <span className="font-bold text-white">
-                              {formatNullableNumber(resolvedScore, "/100", "N/A")}
+                          {c.latest_decision ? (
+                            <div className="space-y-0.5">
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${
+                                  getDecisionBadgeMeta(c.latest_decision.decision).badgeStyle
+                                }`}
+                              >
+                                {c.latest_decision.decision}
+                              </span>
+                              <div className="text-[9px] text-[#94A3B8]">
+                                {c.latest_decision.human_generated ? "HUMAN" : "AUTO"} v{c.latest_decision.version_number}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded border border-[#334155] bg-[#0F1A2C] text-[10px] text-[#94A3B8]">
+                              LEGACY
                             </span>
+                          )}
+                        </td>
+                        <td className="py-3 pr-3 whitespace-nowrap">
+                          {c.latest_trust_assessment ? (
+                            <div className="space-y-0.5">
+                              <span className="font-bold text-[#06B6D4]">
+                                {formatTrustScoreValue(c.latest_trust_assessment.trust_score)}/100
+                              </span>
+                              <div className="text-[9px] text-[#94A3B8]">
+                                COV {formatPercentage(c.latest_trust_assessment.verification_coverage)} • CMP{" "}
+                                {formatPercentage(c.latest_trust_assessment.evidence_completeness)}
+                              </div>
+                            </div>
+                          ) : hasScore ? (
+                            <div className="space-y-0.5">
+                              <span className="font-bold text-white">
+                                {formatNullableNumber(resolvedScore, "/100", "N/A")}
+                              </span>
+                              <div className="text-[9px] text-[#94A3B8]">V9 LEGACY</div>
+                            </div>
                           ) : (
                             <span className="text-[#94A3B8]">N/A</span>
                           )}

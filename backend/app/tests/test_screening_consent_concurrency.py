@@ -33,6 +33,8 @@ from app.services.security.audit_service import audit_service
 from app.services.security.consent_service import ConsentService, consent_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_id_png(doc_num: str = "SYNPT0001A", label: str = "SYNTH HOLDER") -> bytes:
     img = np.ones((260, 420, 3), dtype=np.uint8) * 242
     cv2.putText(img, "GOVERNMENT IDENTITY TEST", (18, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (20, 20, 20), 2)
@@ -170,7 +172,7 @@ async def c_client(conc_module_db):
 @pytest_asyncio.fixture
 async def c_admin_hdr(c_client, conc_module_db):
     _, email, pw = conc_module_db
-    res = await c_client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    res = await login_with_email_otp(c_client, email, pw)
     assert res.status_code == 200
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
@@ -184,7 +186,7 @@ async def _create_inv(client, admin_hdr, tag: str) -> Dict[str, str]:
         headers=admin_hdr,
     )
     assert reg.status_code == 200
-    login = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    login = await login_with_email_otp(client, email, pw)
     assert login.status_code == 200
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
@@ -662,7 +664,7 @@ async def test_sqlite_true_concurrent_screening_and_withdrawal_both_interleaving
     try:
         _stub_biometric_pipeline(monkeypatch, similarity=87.3, azimuth=2.34)
         async with AsyncClient(transport=ASGITransport(app=fastapi_app), base_url="http://testserver") as client:
-            login = await client.post("/api/v1/auth/login", json={"email": adm_email, "password": adm_pw})
+            login = await login_with_email_otp(client, adm_email, adm_pw)
             assert login.status_code == 200
             hdr = {"Authorization": f"Bearer {login.json()['access_token']}"}
 

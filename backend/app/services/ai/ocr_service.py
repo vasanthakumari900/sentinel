@@ -286,6 +286,215 @@ class OCRService:
             "status_note": status_note,
         }
 
+    def extract_pdf_multipage(
+        self,
+        pdf_pages: List[Dict[str, Any]],
+        *,
+        total_pages: int,
+        truncated: bool = False,
+        truncation_warning: Optional[str] = None,
+        preferred_engine: str = "AUTO_SELECT",
+        per_page_timeout_sec: Optional[float] = None,
+        total_timeout_sec: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Extracts text across bounded PDF pages independently, native-text first with OCR fallback.
+
+        Preserves per-page provenance so one failing page never discards valid pages.
+        """
+        import time
+
+        per_page_cap = max(
+            1.0,
+            float(per_page_timeout_sec if per_page_timeout_sec is not None else settings.PDF_PER_PAGE_OCR_TIMEOUT_SEC),
+        )
+        total_cap = max(
+            per_page_cap,
+            float(total_timeout_sec if total_timeout_sec is not None else settings.PDF_TOTAL_OCR_TIMEOUT_SEC),
+        )
+        started = time.monotonic()
+
+        page_results: List[Dict[str, Any]] = []
+        merged_parts: List[str] = []
+        all_confidences: List[float] = []
+        all_errors: List[str] = []
+        all_boxes: List[Dict[str, Any]] = []
+        engines_used: List[str] = []
+        any_native = False
+        any_ocr = False
+
+        for entry in pdf_pages:
+            page_num = int(entry.get("page_number") or (len(page_results) + 1))
+            if entry.get("error"):
+                err_msg = str(entry["error"])
+                all_errors.append(err_msg)
+                page_results.append(
+                    {
+                        "page_number": page_num,
+                        "source": "ERROR",
+                        "engine_used": "NONE",
+                        "character_count": 0,
+                        "ocr_confidence": None,
+                        "error": err_msg,
+                    }
+                )
+                continue
+
+            native_txt = str(entry.get("native_text") or "").strip()
+            if native_txt:
+                any_native = True
+                engines_used.append("NATIVE_PDF_STREAM")
+                all_confidences.append(100.0)
+                merged_parts.append(f"--- PAGE {page_num} ---\n{native_txt}")
+                page_results.append(
+                    {
+                        "page_number": page_num,
+                        "source": "NATIVE_PDF_STREAM",
+                        "engine_used": "PYMUPDF_OR_PYPDF_NATIVE_STREAM",
+                        "character_count": len(native_txt),
+                        "ocr_confidence": 100.0,
+                        "error": None,
+                    }
+                )
+                continue
+
+            # Image-based page -> OCR fallback bounded by total & per-page time budgets
+            elapsed = time.monotonic() - started
+            if elapsed >= total_cap:
+                warn = f"Page {page_num} OCR skipped: total PDF OCR budget ({total_cap:.1f}s) exhausted."
+                all_errors.append(warn)
+                page_results.append(
+                    {
+                        "page_number": page_num,
+                        "source": "SKIPPED_BUDGET",
+                        "engine_used": "NONE",
+                        "character_count": 0,
+                        "ocr_confidence": None,
+                        "error": warn,
+                    }
+                )
+                continue
+
+            img_bgr = entry.get("image_bgr")
+            if img_bgr is None or not isinstance(img_bgr, np.ndarray):
+                page_results.append(
+                    {
+                        "page_number": page_num,
+                        "source": "EMPTY_PAGE",
+                        "engine_used": "NONE",
+                        "character_count": 0,
+                        "ocr_confidence": None,
+                        "error": None,
+                    }
+                )
+                continue
+
+            page_start = time.monotonic()
+            try:
+                p_ocr = self.extract_text(
+                    img_bgr,
+                    file_bytes=None,
+                    is_pdf=False,
+                    preferred_engine=preferred_engine,
+                )
+                page_elapsed = time.monotonic() - page_start
+                if page_elapsed > per_page_cap:
+                    all_errors.append(f"Page {page_num} OCR exceeded per-page budget ({per_page_cap:.1f}s).")
+                p_txt = str(p_ocr.get("extracted_text") or "").strip()
+                if p_txt:
+                    any_ocr = True
+                    eng = str(p_ocr.get("engine_used") or "OCR")
+                    engines_used.append(eng)
+                    p_conf = p_ocr.get("ocr_confidence")
+                    if p_conf is not None:
+                        all_confidences.append(float(p_conf))
+                    merged_parts.append(f"--- PAGE {page_num} ---\n{p_txt}")
+                    all_boxes.extend(p_ocr.get("bounding_boxes") or [])
+                if p_ocr.get("errors"):
+                    all_errors.extend([f"Page {page_num}: {e}" for e in p_ocr["errors"]])
+                page_results.append(
+                    {
+                        "page_number": page_num,
+                        "source": "OCR_FALLBACK" if p_txt else "EXECUTED_NO_TEXT",
+                        "engine_used": str(p_ocr.get("engine_used") or "NONE"),
+                        "character_count": len(p_txt),
+                        "ocr_confidence": p_ocr.get("ocr_confidence"),
+                        "error": "; ".join(p_ocr.get("errors") or []) or None,
+                    }
+                )
+            except Exception as exc:
+                err_msg = f"Page {page_num} OCR error ({type(exc).__name__})"
+                all_errors.append(err_msg)
+                page_results.append(
+                    {
+                        "page_number": page_num,
+                        "source": "ERROR",
+                        "engine_used": "NONE",
+                        "character_count": 0,
+                        "ocr_confidence": None,
+                        "error": err_msg,
+                    }
+                )
+
+        if truncation_warning:
+            all_errors.append(truncation_warning)
+
+        merged_text = "\n\n".join(merged_parts).strip()
+        structured_fields = self._parse_structured_fields(merged_text)
+        avg_conf = float(np.mean(all_confidences)) if all_confidences else 0.0
+        unique_engines = list(dict.fromkeys(engines_used))
+        if any_native and any_ocr:
+            engine_label = "MULTIPAGE_HYBRID_NATIVE_AND_OCR"
+            conf_type = "MIXED_PDF_STREAM_AND_OCR_UNCALIBRATED"
+        elif any_native:
+            engine_label = "MULTIPAGE_NATIVE_PDF_STREAM"
+            conf_type = "NATIVE_PDF_STREAM_READABILITY"
+        elif any_ocr:
+            engine_label = unique_engines[0] if unique_engines else "MULTIPAGE_OCR"
+            conf_type = "OCR_ENGINE_TOKEN_SCORE_UNCALIBRATED"
+        else:
+            engine_label = "NONE"
+            conf_type = "NONE"
+
+        if merged_text:
+            analysis_state = "EXECUTED"
+            status_note = (
+                f"Processed {len(pdf_pages)} of {total_pages} PDF page(s) "
+                f"({len(unique_engines)} engine mode(s)). "
+                + (truncation_warning if truncated and truncation_warning else "Text extraction only — not authenticity proof.")
+            )
+        elif all_errors:
+            analysis_state = "EXECUTION_ERROR"
+            status_note = f"PDF multi-page extraction errors: {'; '.join(all_errors[:3])}."
+        else:
+            analysis_state = "EXECUTED_NO_TEXT"
+            status_note = "PDF pages processed, but no legible text was detected."
+
+        return {
+            "available": bool(merged_text) or bool(self.get_runtime_status().get("image_ocr_ready")),
+            "engine_used": engine_label,
+            "analysis_state": analysis_state,
+            "extracted_text": merged_text,
+            "ocr_confidence": round(avg_conf, 2),
+            "extraction_confidence": round(avg_conf, 2),
+            "confidence_type": conf_type,
+            "calibrated_probability": False,
+            "authenticity_verified": False,
+            "pdf_stream_extracted": any_native,
+            "extraction_scope": "TEXT_EXTRACTION_ONLY_NOT_AUTHENTICITY_PROOF",
+            "structured_fields": structured_fields,
+            "character_count": len(merged_text),
+            "bounding_boxes": all_boxes[:30],
+            "errors": all_errors,
+            "status_note": status_note,
+            "pdf_pages_meta": {
+                "total_pages": total_pages,
+                "processed_pages": len(pdf_pages),
+                "truncated": bool(truncated),
+                "truncation_warning": truncation_warning,
+                "pages": page_results,
+            },
+        }
+
     def _parse_structured_fields(self, text: str) -> Dict[str, Any]:
         """Applies document pattern matchers to extract structured identity fields."""
         fields: Dict[str, Any] = {

@@ -17,6 +17,8 @@ from app.services.blockchain.ledger_service import ledger_service
 from app.services.security.file_validator import calculate_sha256
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 async def _create_and_login_user(client, db_session, *, role: str, active: bool = True):
     email = f"auditfix_{secrets.token_hex(6)}@sentinel.gov.in"
     password = f"Sec!{secrets.token_hex(8)}9A"
@@ -32,7 +34,7 @@ async def _create_and_login_user(client, db_session, *, role: str, active: bool 
     await db_session.refresh(user)
     if not active:
         return user, {}
-    res = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    res = await login_with_email_otp(client, email, password)
     assert res.status_code == 200
     token = res.json()["access_token"]
     return user, {"Authorization": f"Bearer {token}"}

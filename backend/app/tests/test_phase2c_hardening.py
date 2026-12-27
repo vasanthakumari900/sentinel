@@ -24,6 +24,8 @@ from app.services.security.audit_service import audit_service
 from app.services.security.retention_service import RetentionService, retention_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_synthetic_png() -> bytes:
     img = np.ones((200, 320, 3), dtype=np.uint8) * 255
     cv2.putText(img, "SYNTHETIC SAMPLE DOC", (15, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 2)
@@ -87,10 +89,7 @@ async def isolated_encryption_env(tmp_path, monkeypatch):
         async with AsyncClient(
             transport=ASGITransport(app=fastapi_app), base_url="http://testserver"
         ) as client:
-            login = await client.post(
-                "/api/v1/auth/login",
-                json={"email": admin_email, "password": admin_password},
-            )
+            login = await login_with_email_otp(client, admin_email, admin_password)
             assert login.status_code == 200
             headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
             async with IsoSession() as session:

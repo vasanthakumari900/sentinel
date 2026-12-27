@@ -167,3 +167,25 @@ async def validate_uploaded_file(file: UploadFile) -> Tuple[bytes, str, str, int
 
     sha256_hash = calculate_sha256(content)
     return content, detected_mime, sha256_hash, file_size, safe_name
+
+
+async def validate_ef_sod_upload(file: UploadFile) -> Tuple[bytes, str, str, int, str]:
+    """Strictly validates an optional ICAO Doc 9303 binary EF.SOD chip artifact."""
+    safe_name = sanitize_filename(file.filename)
+    _, ext = os.path.splitext(safe_name.lower())
+    allowed_sod_exts = {".sod", ".der", ".bin"}
+    if ext not in allowed_sod_exts:
+        raise FileValidationError(
+            f"Unsupported EF.SOD file extension: {ext}. Allowed: {sorted(allowed_sod_exts)}"
+        )
+
+    max_sod_bytes = 256 * 1024  # Matches MAX_EF_SOD_BYTES in icao_passive_auth.py
+    content = await read_upload_bounded(file, max_sod_bytes)
+    file_size = len(content)
+    if file_size < 16:
+        raise FileValidationError("EF.SOD payload is too small to be a valid DER CMS structure.")
+    if content[0] != 0x30:
+        raise FileValidationError("EF.SOD rejected: expected ASN.1 DER SEQUENCE header (0x30).")
+
+    sha256_hash = calculate_sha256(content)
+    return content, "application/octet-stream", sha256_hash, file_size, safe_name

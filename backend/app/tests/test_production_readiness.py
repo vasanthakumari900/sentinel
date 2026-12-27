@@ -25,6 +25,8 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 class _FakeAsyncRedis:
     """In-process atomic sliding-window stand-in for Redis Lua eval (unit test only)."""
 
@@ -69,7 +71,7 @@ async def _make_user(client, db_session, *, role: str):
     db_session.add(user)
     await db_session.commit()
     await db_session.refresh(user)
-    res = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    res = await login_with_email_otp(client, email, pw)
     assert res.status_code == 200
     return user, {"Authorization": f"Bearer {res.json()['access_token']}"}
 
@@ -135,7 +137,7 @@ async def test_refresh_endpoint_enforces_csrf_origin_and_token(client, db_sessio
     db_session.add(user)
     await db_session.commit()
 
-    login_res = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    login_res = await login_with_email_otp(client, email, pw)
     assert login_res.status_code == 200
     csrf_tok = login_res.cookies.get("sentinel_csrf")
     assert csrf_tok
@@ -321,7 +323,7 @@ def test_schema_drift_checker_and_backup_restore_scripts(tmp_path):
 
     drift_ok = detect_schema_drift(f"sqlite:///{db_file.as_posix()}")
     assert drift_ok["has_drift"] is False
-    assert drift_ok["expected_table_count"] == 17
+    assert drift_ok["expected_table_count"] == 20
 
     backup_dir = tmp_path / "backup_out"
     manifest = create_backup(

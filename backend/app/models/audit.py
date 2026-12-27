@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import Column, DateTime, Integer, String, Text, event
 from app.database.base import Base
+from app.database.immutability import ImmutableAuditLogError, register_append_only_listeners
 
 
 class AuditLog(Base):
@@ -21,3 +22,16 @@ class AuditLog(Base):
     entry_hash = Column(String(64), nullable=True, index=True)
     timestamp = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
     canonical_version = Column(Integer, nullable=True)
+
+
+@event.listens_for(AuditLog, "before_update")
+def _prevent_audit_log_update(mapper, connection, target) -> None:
+    raise ImmutableAuditLogError("AuditLog records are append-only and cannot be modified.")
+
+
+@event.listens_for(AuditLog, "before_delete")
+def _prevent_audit_log_delete(mapper, connection, target) -> None:
+    raise ImmutableAuditLogError("AuditLog records are append-only and cannot be deleted.")
+
+
+register_append_only_listeners()

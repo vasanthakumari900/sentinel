@@ -290,6 +290,10 @@ class RetentionService:
         primary_wiped = storage_service.delete_managed_file(doc.storage_path)
         derived_target = doc.derived_path or (forensic_row.ela_heatmap_path if forensic_row else None)
         derived_wiped = storage_service.delete_managed_file(derived_target)
+        if forensic_row and isinstance(forensic_row.compression_artifacts, dict):
+            preproc = forensic_row.compression_artifacts.get("preprocessing")
+            if isinstance(preproc, dict) and preproc.get("preprocessed_image_path"):
+                storage_service.delete_managed_file(str(preproc["preprocessed_image_path"]))
         return {"primary_wiped": primary_wiped, "derived_wiped": derived_wiped}
 
     @classmethod
@@ -314,6 +318,10 @@ class RetentionService:
         if forensic_row is not None:
             forensic_row.ela_heatmap_path = None
             forensic_row.suspicious_regions = []
+            if isinstance(forensic_row.compression_artifacts, dict) and "preprocessing" in forensic_row.compression_artifacts:
+                cleaned_artifacts = dict(forensic_row.compression_artifacts)
+                cleaned_artifacts.pop("preprocessing", None)
+                forensic_row.compression_artifacts = cleaned_artifacts
 
         doc.is_deleted = True
         doc.deleted_at = ts

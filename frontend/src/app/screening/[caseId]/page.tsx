@@ -5,6 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import BiometricConsentPanel from "@/components/BiometricConsentPanel";
 import CaseGovernancePanel from "@/components/CaseGovernancePanel";
+import DecisionPanel from "@/components/DecisionPanel";
+import TrustAssessmentPanel from "@/components/TrustAssessmentPanel";
 import TrustScoreGauge from "@/components/TrustScoreGauge";
 import ForensicViewer from "@/components/ForensicViewer";
 import { apiRequest, downloadProtectedFile, fetchProtectedBlobUrl, getErrorMessage } from "@/lib/api";
@@ -191,6 +193,7 @@ export default function ScreeningResultPage() {
   const [selectedDocIndex, setSelectedDocIndex] = useState(0);
   const [selectedLedgerDoc, setSelectedLedgerDoc] = useState<string>("ALL");
   const [originalBlobUrl, setOriginalBlobUrl] = useState("");
+  const [processedBlobUrl, setProcessedBlobUrl] = useState<string | undefined>(undefined);
   const [heatmapBlobUrl, setHeatmapBlobUrl] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -243,15 +246,20 @@ export default function ScreeningResultPage() {
   const activeDocId = activeDoc?.document_id;
   const activeDerivedPath = activeDoc?.derived_path;
   const activeMimeType = activeDoc?.mime_type;
+  const activePreprocAvailable = Boolean(
+    activeDoc?.forensic_result?.compression_artifacts?.preprocessing?.preprocessed_preview_available
+  );
 
   useEffect(() => {
     let active = true;
     let origUrl = "";
+    let procUrl = "";
     let heatUrl = "";
 
     async function loadArtifacts() {
       if (!activeDocId) {
         setOriginalBlobUrl("");
+        setProcessedBlobUrl(undefined);
         setHeatmapBlobUrl(undefined);
         return;
       }
@@ -263,6 +271,19 @@ export default function ScreeningResultPage() {
           setOriginalBlobUrl("");
         }
 
+        if (activePreprocAvailable) {
+          try {
+            procUrl = await fetchProtectedBlobUrl(
+              `/api/v1/documents/${activeDocId}/file?derived=true&artifact=preprocessed`
+            );
+            if (active) setProcessedBlobUrl(procUrl);
+          } catch {
+            if (active) setProcessedBlobUrl(undefined);
+          }
+        } else if (active) {
+          setProcessedBlobUrl(undefined);
+        }
+
         if (activeDerivedPath) {
           heatUrl = await fetchProtectedBlobUrl(`/api/v1/documents/${activeDocId}/file?derived=true`);
           if (active) setHeatmapBlobUrl(heatUrl);
@@ -272,6 +293,7 @@ export default function ScreeningResultPage() {
       } catch {
         if (active) {
           setOriginalBlobUrl("");
+          setProcessedBlobUrl(undefined);
           setHeatmapBlobUrl(undefined);
         }
       }
@@ -281,9 +303,10 @@ export default function ScreeningResultPage() {
     return () => {
       active = false;
       if (origUrl) URL.revokeObjectURL(origUrl);
+      if (procUrl) URL.revokeObjectURL(procUrl);
       if (heatUrl) URL.revokeObjectURL(heatUrl);
     };
-  }, [activeDocId, activeDerivedPath, activeMimeType]);
+  }, [activeDocId, activeDerivedPath, activeMimeType, activePreprocAvailable]);
 
   const handleDownloadPdf = async () => {
     if (!caseData) return;
@@ -715,6 +738,18 @@ export default function ScreeningResultPage() {
           </div>
         </div>
 
+        <DecisionPanel
+          caseId={caseData.case_id}
+          caseStatus={caseData.status}
+          assignedTo={caseData.assigned_to}
+          createdBy={caseData.created_by}
+        />
+
+        <TrustAssessmentPanel
+          caseId={caseData.case_id}
+          caseStatus={caseData.status}
+        />
+
         <BiometricConsentPanel
           key={caseData.case_id}
           caseId={caseData.case_id}
@@ -906,14 +941,129 @@ export default function ScreeningResultPage() {
 
         {activeTab === "FORENSICS" && (
           <div className="space-y-6">
-            {(originalBlobUrl || heatmapBlobUrl) && (
+            {(originalBlobUrl || processedBlobUrl || heatmapBlobUrl) && (
               <ForensicViewer
-                originalSrc={originalBlobUrl || heatmapBlobUrl || ""}
+                originalSrc={originalBlobUrl || processedBlobUrl || heatmapBlobUrl || ""}
+                processedSrc={originalBlobUrl ? processedBlobUrl : undefined}
                 derivedHeatmapSrc={originalBlobUrl ? heatmapBlobUrl : undefined}
                 suspiciousRegions={suspiciousRegions}
                 title={`FORENSIC VIEWER — ${activeDoc?.original_filename}`}
               />
             )}
+
+            {(() => {
+              const preproc = activeDoc?.forensic_result?.compression_artifacts?.preprocessing;
+              const clsInfo = activeDoc?.forensic_result?.compression_artifacts?.classification;
+              if (!preproc && !clsInfo) return null;
+              const clsState = String(clsInfo?.classification_state || "UNKNOWN").toUpperCase();
+              const clsBadgeStyle =
+                clsState === "NON_ID_UNSUPPORTED"
+                  ? "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/40"
+                  : clsState === "UNKNOWN"
+                  ? "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40"
+                  : "bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/40";
+              const perspStatus = String(preproc?.perspective_correction_status || "NOT_AVAILABLE");
+              const perspStyle =
+                perspStatus === "APPLIED"
+                  ? "text-[#10B981]"
+                  : perspStatus === "FAILED"
+                  ? "text-[#EF4444]"
+                  : "text-[#CBD5E1]";
+              const warnings = Array.isArray(preproc?.warnings) ? preproc.warnings : [];
+              const origRes = preproc?.original_resolution;
+              const procRes = preproc?.processed_resolution;
+              const origQual = preproc?.quality_original;
+
+              return (
+                <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24354F] pb-3">
+                    <div>
+                      <h3 className="text-xs font-mono font-bold text-[#F8FAFC] uppercase tracking-wider">
+                        DOCUMENT PREPROCESSING &amp; CLASSIFICATION
+                      </h3>
+                      <p className="text-[11px] font-mono text-[#94A3B8] mt-0.5">
+                        Original uploaded bytes preserved intact; derived aligned preview is encrypted separately.
+                      </p>
+                    </div>
+                    <span className={`px-2.5 py-1 rounded border text-[11px] font-mono font-bold ${clsBadgeStyle}`}>
+                      {clsState.replace(/_/g, " ")}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
+                    <div className="p-3.5 rounded-lg bg-[#0F1A2C] border border-[#24354F] space-y-1">
+                      <div className="text-[10px] text-[#94A3B8] uppercase">CLASSIFICATION</div>
+                      <div className="text-[#F8FAFC] font-bold">
+                        {clsInfo?.document_type || activeDoc?.doc_type || "UNKNOWN / REQUIRES REVIEW"}
+                      </div>
+                      <div className="text-[11px] text-[#94A3B8]">
+                        Confidence: {formatNullableNumber(clsInfo?.confidence ?? null, "%", "N/A")} • Signals:{" "}
+                        {clsInfo?.signals_count ?? "N/A"}
+                      </div>
+                      <div className="text-[10px] text-[#94A3B8] pt-0.5">
+                        {clsInfo?.reason || "Heuristic classification only; does not verify authenticity."}
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-lg bg-[#0F1A2C] border border-[#24354F] space-y-1">
+                      <div className="text-[10px] text-[#94A3B8] uppercase">ALIGNMENT &amp; PERSPECTIVE</div>
+                      <div className={`font-bold ${perspStyle}`}>
+                        {perspStatus.replace(/_/g, " ")}
+                      </div>
+                      <div className="text-[11px] text-[#CBD5E1]">
+                        Boundary Conf:{" "}
+                        {typeof preproc?.boundary_confidence === "number"
+                          ? `${Math.round(preproc.boundary_confidence * 100)}%`
+                          : "N/A"}{" "}
+                        • Deskew:{" "}
+                        {preproc?.deskew_applied
+                          ? `${preproc.deskew_angle_deg ?? 0}°`
+                          : "Not needed"}
+                      </div>
+                      <div className="text-[10px] text-[#94A3B8] pt-0.5">
+                        Original: {origRes ? `${origRes.width}×${origRes.height}px` : "N/A"} → Processed:{" "}
+                        {procRes ? `${procRes.width}×${procRes.height}px` : "N/A"}
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-lg bg-[#0F1A2C] border border-[#24354F] space-y-1">
+                      <div className="text-[10px] text-[#94A3B8] uppercase">IMAGE QUALITY</div>
+                      <div className="text-[#F8FAFC] font-bold">
+                        {formatVerificationStatus(
+                          origQual?.quality_status || activeDoc?.forensic_result?.image_quality || "N/A"
+                        )}
+                      </div>
+                      <div className="text-[11px] text-[#CBD5E1]">
+                        Blur Var:{" "}
+                        {formatNullableNumber(
+                          origQual?.laplacian_blur_score ?? activeDoc?.forensic_result?.blur_score ?? null,
+                          "",
+                          "N/A"
+                        )}
+                        {origQual?.low_resolution ? " • LOW RES" : ""}
+                      </div>
+                      <div className="text-[10px] text-[#94A3B8] pt-0.5">
+                        OCR Source: {preproc?.ocr_source_image || "N/A"} • Original modified:{" "}
+                        {preproc?.original_bytes_modified ? "YES" : "NO"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {warnings.length > 0 && (
+                    <div className="p-3 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/40 space-y-1">
+                      <div className="text-[10px] font-mono font-bold text-[#F59E0B] uppercase tracking-wider">
+                        PREPROCESSING WARNINGS ({warnings.length})
+                      </div>
+                      {warnings.map((w, idx) => (
+                        <div key={idx} className="text-[11px] font-mono text-[#F8FAFC]">
+                          • {w}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 rounded-xl bg-[#172438] border border-[#24354F] space-y-1.5">

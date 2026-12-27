@@ -7,6 +7,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from app.services.security.pii_redactor import sanitize_audit_text
 from app.services.storage.storage_service import storage_service
 
 
@@ -139,6 +140,9 @@ class PDFReportGenerator:
         documents: List[Dict[str, Any]],
         analysis_data: Dict[str, Any],
         blockchain_records: List[Dict[str, Any]],
+        phase_b_decision: Optional[Dict[str, Any]] = None,
+        phase_b_history: Optional[List[Dict[str, Any]]] = None,
+        phase_c_assessment: Optional[Dict[str, Any]] = None,
     ) -> bytes:
         """Builds an evidence-based forensic screening dossier PDF with XML escaping."""
         buffer = io.BytesIO()
@@ -898,6 +902,148 @@ class PDFReportGenerator:
                     "absence of flagged markers does not establish document origin."
                 )
             story.append(Paragraph(f"• {_safe_xml(fallback_msg)}", body_style))
+        story.append(Spacer(1, 10))
+
+        # ------------------------------------------------------------------
+        # 9. PHASE B — EXPLAINABLE SCREENING DECISION
+        # ------------------------------------------------------------------
+        story.append(Paragraph("9. PHASE B — EXPLAINABLE SCREENING DECISION", h2_style))
+        if isinstance(phase_b_decision, dict):
+            human_gen = bool(phase_b_decision.get("human_generated", False))
+            # Never represent human adjudication/override as cryptographic verification.
+            crypto_ver_flag = False if human_gen else bool(phase_b_decision.get("is_cryptographic_verification", False))
+            origin_label = "HUMAN-GENERATED (NOT CRYPTOGRAPHIC VERIFICATION)" if human_gen else "AUTOMATED ENGINE"
+            dec_rows = [
+                ["FIELD", "VALUE"],
+                [Paragraph("Effective Decision", cell_style), Paragraph(f"<b>{_safe_xml(phase_b_decision.get('decision'))}</b> ({_safe_xml(phase_b_decision.get('decision_code'))})", cell_style)],
+                [Paragraph("Decision Type / Origin", cell_style), Paragraph(_safe_xml(f"{phase_b_decision.get('decision_type')} — {origin_label}"), cell_style)],
+                [Paragraph("is_cryptographic_verification", cell_style), Paragraph("TRUE" if crypto_ver_flag else "FALSE", cell_style)],
+                [Paragraph("Policy Version / Version", cell_style), Paragraph(_safe_xml(f"{phase_b_decision.get('policy_version')} (v{phase_b_decision.get('version_number')})"), cell_style)],
+                [Paragraph("Decision Timestamp", cell_style), Paragraph(_safe_xml(str(phase_b_decision.get("decision_timestamp") or "N/A")), cell_style)],
+                [Paragraph("Dual-Control Approval Status", cell_style), Paragraph(_safe_xml(phase_b_decision.get("approval_status") or "NOT_REQUIRED"), cell_style)],
+                [
+                    Paragraph("Reviewer / Second Reviewer", cell_style),
+                    Paragraph(
+                        _safe_xml(
+                            sanitize_audit_text(
+                                f"{phase_b_decision.get('decided_by_name') or 'AUTOMATED_ENGINE'} ({phase_b_decision.get('decided_by_role') or 'SYSTEM'})"
+                                + (
+                                    f" | 2nd: {phase_b_decision.get('second_reviewer_name')} ({phase_b_decision.get('second_reviewer_role')})"
+                                    if phase_b_decision.get("second_reviewer_name")
+                                    else ""
+                                ),
+                                max_len=240,
+                            )
+                        ),
+                        cell_style,
+                    ),
+                ],
+                [
+                    Paragraph("Evidence References", cell_style),
+                    Paragraph(_safe_xml(", ".join(str(x) for x in (phase_b_decision.get("evidence_refs") or [])[:12]) or "NONE"), cell_style),
+                ],
+                [
+                    Paragraph("Reason / Justification", cell_style),
+                    Paragraph(_safe_xml(sanitize_audit_text(str(phase_b_decision.get("decision_reason") or ""), max_len=400)), cell_style),
+                ],
+            ]
+            story.append(_styled_table(dec_rows, [155, 385]))
+            if phase_b_history and len(phase_b_history) > 1:
+                story.append(Spacer(1, 4))
+                hist_rows = [["VER", "TYPE", "OUTCOME", "APPROVAL", "ORIGIN / ACTOR", "TIMESTAMP"]]
+                for h_item in phase_b_history[:8]:
+                    h_human = bool(h_item.get("human_generated", False))
+                    hist_rows.append(
+                        [
+                            Paragraph(f"v{_safe_xml(h_item.get('version_number'))}", cell_style),
+                            Paragraph(_safe_xml(h_item.get("decision_type")), cell_style),
+                            Paragraph(_safe_xml(h_item.get("decision")), cell_style),
+                            Paragraph(_safe_xml(h_item.get("approval_status") or "NOT_REQUIRED"), cell_style),
+                            Paragraph(
+                                _safe_xml(
+                                    sanitize_audit_text(
+                                        f"{'HUMAN (NON-CRYPTO)' if h_human else 'AUTOMATED'} — {h_item.get('decided_by_role') or 'SYSTEM'}",
+                                        max_len=80,
+                                    )
+                                ),
+                                cell_style,
+                            ),
+                            Paragraph(_safe_xml(str(h_item.get("decision_timestamp") or "")[:19]), cell_style),
+                        ]
+                    )
+                story.append(_styled_table(hist_rows, [32, 98, 56, 86, 158, 110]))
+        else:
+            story.append(Paragraph("<b>LEGACY — NO ASSESSMENT AVAILABLE</b> (Case predates Phase B DecisionEngine.)", body_style))
+
+        story.append(Spacer(1, 10))
+
+        # ------------------------------------------------------------------
+        # 10. PHASE C — EVIDENCE-BASED TRUST ASSESSMENT
+        # ------------------------------------------------------------------
+        story.append(Paragraph("10. PHASE C — EVIDENCE-BASED TRUST ASSESSMENT", h2_style))
+        if isinstance(phase_c_assessment, dict):
+            cov = phase_c_assessment.get("coverage_summary") or {}
+            auth_ok = bool(phase_c_assessment.get("authenticity_verified", False))
+            auth_fail = bool(cov.get("authoritative_failure_detected", False))
+            conf_val = str(phase_c_assessment.get("confidence_indicator") or "INSUFFICIENT")
+            conf_note = (
+                f"{conf_val} (confidence in authoritative failure finding, NOT document authenticity)"
+                if auth_fail and conf_val.upper() == "HIGH"
+                else conf_val
+            )
+            ta_meta_rows = [
+                ["METRIC", "VALUE"],
+                [Paragraph("Trust Score (Evidence Support)", cell_style), Paragraph(f"<b>{_safe_xml(_fmt_score(phase_c_assessment.get('trust_score')))}</b> — {_safe_xml(phase_c_assessment.get('score_interpretation'))}", cell_style)],
+                [Paragraph("Issuer Authenticity Verified", cell_style), Paragraph("YES (CRYPTOGRAPHIC / AUTHORITATIVE)" if auth_ok else "NO — NOT VERIFIED", cell_style)],
+                [Paragraph("Confidence Indicator", cell_style), Paragraph(_safe_xml(conf_note), cell_style)],
+                [Paragraph("Verification Coverage / Completeness", cell_style), Paragraph(_safe_xml(f"{_fmt_score(phase_c_assessment.get('verification_coverage'), '%')} / {_fmt_score(phase_c_assessment.get('evidence_completeness'), '%')}"), cell_style)],
+                [Paragraph("Policy / Engine Version", cell_style), Paragraph(_safe_xml(f"{phase_c_assessment.get('policy_version')} / {phase_c_assessment.get('engine_version')} (v{phase_c_assessment.get('version_number')})"), cell_style)],
+                [Paragraph("Missing Categories", cell_style), Paragraph(_safe_xml(", ".join(cov.get("missing_categories") or []) or "NONE"), cell_style)],
+            ]
+            story.append(_styled_table(ta_meta_rows, [175, 365]))
+            cat_scores = phase_c_assessment.get("category_scores") or {}
+            if cat_scores:
+                story.append(Spacer(1, 4))
+                cat_rows = [["CATEGORY", "PROVISIONAL WT", "STATUS", "EARNED / MAX", "UNVERIFIED NOTE"]]
+                for cat_key in (
+                    "CRYPTOGRAPHIC_VERIFICATION",
+                    "EXTERNAL_VERIFICATION",
+                    "DOCUMENT_INTEGRITY",
+                    "IDENTITY_CONSISTENCY",
+                    "DOCUMENT_STRUCTURE",
+                    "IMAGE_FORENSICS",
+                    "BIOMETRIC_VERIFICATION",
+                ):
+                    c_data = cat_scores.get(cat_key)
+                    if not isinstance(c_data, dict):
+                        continue
+                    wt_pct = f"{round(float(c_data.get('weight') or 0) * 100)}%" + (" (PROV)" if c_data.get("provisional_weight") else "")
+                    pts = f"{float(c_data.get('points_earned') or 0):.1f} / {float(c_data.get('max_points') or 0):.0f}"
+                    cat_rows.append(
+                        [
+                            Paragraph(_safe_xml(c_data.get("label") or cat_key), cell_style),
+                            Paragraph(_safe_xml(wt_pct), cell_style),
+                            Paragraph(_safe_xml(c_data.get("status") or "UNKNOWN"), cell_style),
+                            Paragraph(_safe_xml(pts), cell_style),
+                            Paragraph(_safe_xml(sanitize_audit_text(str(c_data.get("what_remains_unverified") or ""), max_len=160)), cell_style),
+                        ]
+                    )
+                story.append(_styled_table(cat_rows, [118, 62, 78, 62, 220]))
+            lims = phase_c_assessment.get("limitations") or []
+            if lims:
+                story.append(Spacer(1, 3))
+                for lim in lims[:8]:
+                    story.append(Paragraph(f"• {_safe_xml(sanitize_audit_text(str(lim), max_len=240))}", disclaimer_style))
+            story.append(Spacer(1, 3))
+            story.append(
+                Paragraph(
+                    "<b>TRUST SCORE NOTICE:</b> A trust score is an evidence-support indicator and does not independently guarantee document authenticity or identity.",
+                    note_style,
+                )
+            )
+        else:
+            story.append(Paragraph("<b>LEGACY — NO ASSESSMENT AVAILABLE</b> (Case predates Phase C EvidenceTrustEngine.)", body_style))
+
         story.append(Spacer(1, 12))
 
         story.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor("#CED4DA"), spaceAfter=6))
@@ -924,9 +1070,21 @@ class PDFReportGenerator:
         analysis_data: Dict[str, Any],
         blockchain_records: List[Dict[str, Any]],
         artifact_filename: str = "",
+        phase_b_decision: Optional[Dict[str, Any]] = None,
+        phase_b_history: Optional[List[Dict[str, Any]]] = None,
+        phase_c_assessment: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Builds PDF dossier and persists it encrypted on disk."""
-        pdf_bytes = cls.build_report_bytes(case_id, case_data, documents, analysis_data, blockchain_records)
+        pdf_bytes = cls.build_report_bytes(
+            case_id,
+            case_data,
+            documents,
+            analysis_data,
+            blockchain_records,
+            phase_b_decision=phase_b_decision,
+            phase_b_history=phase_b_history,
+            phase_c_assessment=phase_c_assessment,
+        )
         target_name = artifact_filename or f"SENTINEL_DOSSIER_{case_id}.pdf"
         return storage_service.save_report_bytes(target_name, pdf_bytes)
 

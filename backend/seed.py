@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__))))
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from app.core.config import settings
 from app.core.security import get_password_hash
 from app.database.session import AsyncSessionLocal, init_db
@@ -45,12 +45,13 @@ async def seed() -> None:
 
         created_notices = []
         for name, email, role, env_pw in accounts:
-            res = await db.execute(select(User).where(User.email == email))
+            normalized_email = email.strip().lower()
+            res = await db.execute(select(User).where(func.lower(User.email) == normalized_email))
             if not res.scalars().first():
                 generated = env_pw or _generate_initial_password()
                 user = User(
                     name=name,
-                    email=email,
+                    email=normalized_email,
                     role=role,
                     password_hash=get_password_hash(generated),
                     must_change_password=not bool(env_pw),

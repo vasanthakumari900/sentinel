@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signInWithEmailOtp } from "./helpers/otpAuth";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || "";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || "";
@@ -14,9 +15,9 @@ test.describe("Authentication, Session Lifecycle & RBAC", () => {
 
   test("rejects invalid login credentials without leaking stack traces", async ({ page }) => {
     await page.goto("/login");
-    await page.getByPlaceholder("operator@sentinel.gov.in").fill("invalid@sentinel.example.com");
-    await page.getByPlaceholder("••••••••••••").fill("WrongPassword!123");
-    await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
+    await page.locator("#login-email").fill("invalid@sentinel.example.com");
+    await page.locator("#login-password").fill("WrongPassword!123");
+    await page.getByRole("button", { name: /Sign In to Console|SIGN IN|AUTHENTICATE/i }).click();
     await expect(page.getByText(/incorrect|invalid|failed/i)).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
@@ -28,11 +29,7 @@ test.describe("Authentication, Session Lifecycle & RBAC", () => {
       if (msg.type() === "error") consoleErrors.push(msg.text());
     });
 
-    await page.goto("/login");
-    await page.getByPlaceholder("operator@sentinel.gov.in").fill(ADMIN_EMAIL);
-    await page.getByPlaceholder("••••••••••••").fill(ADMIN_PASSWORD);
-    await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signInWithEmailOtp(page, ADMIN_EMAIL, ADMIN_PASSWORD);
 
     const mobileMenuBtn = page.getByRole("button", { name: /Open navigation menu/i });
     if (await mobileMenuBtn.isVisible()) {
@@ -59,11 +56,7 @@ test.describe("Authentication, Session Lifecycle & RBAC", () => {
 
   test("blocks non-admin access to audit trail UI", async ({ page }) => {
     test.skip(!OFFICER_EMAIL || !OFFICER_PASSWORD, "Set E2E_OFFICER_EMAIL and E2E_OFFICER_PASSWORD.");
-    await page.goto("/login");
-    await page.getByPlaceholder("operator@sentinel.gov.in").fill(OFFICER_EMAIL);
-    await page.getByPlaceholder("••••••••••••").fill(OFFICER_PASSWORD);
-    await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signInWithEmailOtp(page, OFFICER_EMAIL, OFFICER_PASSWORD);
     await page.goto("/audit");
     await expect(page.getByText(/ACCESS RESTRICTED/i)).toBeVisible();
   });

@@ -5,6 +5,7 @@ from httpx import ASGITransport, AsyncClient
 from app.core.security import get_password_hash, generate_totp_secret
 from app.main import app
 from app.models.user import User, UserRole
+from app.tests.auth_test_helpers import get_latest_test_otp, login_with_email_otp
 
 
 def _random_strong_pw() -> str:
@@ -21,10 +22,7 @@ async def test_login_sets_cookies_and_returns_access_token(client, admin_headers
     )
     assert reg.status_code in (200, 201)
 
-    res = await client.post(
-        "/api/v1/auth/login",
-        json={"email": "flow_tester@sentinel.gov.in", "password": pw},
-    )
+    res = await login_with_email_otp(client, "flow_tester@sentinel.gov.in", pw)
     assert res.status_code == 200
     body = res.json()
     assert "access_token" in body
@@ -72,10 +70,7 @@ async def test_refresh_rotates_tokens(client, db_session):
     db_session.add(user)
     await db_session.commit()
 
-    login_res = await client.post(
-        "/api/v1/auth/login",
-        json={"email": "refresh_tester@sentinel.gov.in", "password": pw},
-    )
+    login_res = await login_with_email_otp(client, "refresh_tester@sentinel.gov.in", pw)
     assert login_res.status_code == 200
     assert login_res.cookies.get("sentinel_refresh_token")
 
@@ -104,10 +99,7 @@ async def test_logout_revokes_token_and_clears_cookies(client, db_session):
     db_session.add(user)
     await db_session.commit()
 
-    login_res = await client.post(
-        "/api/v1/auth/login",
-        json={"email": "logout_tester@sentinel.gov.in", "password": pw},
-    )
+    login_res = await login_with_email_otp(client, "logout_tester@sentinel.gov.in", pw)
     assert login_res.status_code == 200
     token = login_res.json()["access_token"]
 
@@ -135,15 +127,27 @@ async def test_mfa_required_enforced(db_session):
     db_session.add(user)
     await db_session.commit()
 
-    # Login without TOTP code must be rejected with MFA_REQUIRED.
+    # Step 1 returns OTP challenge (does not leak MFA status yet); Step 2 returns MFA_REQUIRED (no tokens).
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://testserver") as c:
-        res = await c.post(
+        ch = await c.post(
             "/api/v1/auth/login",
             json={"email": "mfa_officer@sentinel.gov.in", "password": pw},
         )
-        assert res.status_code == 403
-        assert res.json()["detail"] == "MFA_REQUIRED"
+        assert ch.status_code == 200
+        assert ch.json()["status"] == "OTP_REQUIRED"
+        otp = get_latest_test_otp("mfa_officer@sentinel.gov.in")
+        res = await c.post(
+            "/api/v1/auth/verify-email-otp",
+            json={
+                "challenge_id": ch.json()["challenge_id"],
+                "challenge_token": ch.json()["challenge_token"],
+                "otp_code": otp,
+            },
+        )
+        assert res.status_code == 200
+        assert res.json()["status"] == "MFA_REQUIRED"
+        assert "access_token" not in res.json()
 
 
 @pytest.mark.asyncio

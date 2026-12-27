@@ -12,12 +12,16 @@ from app.models.case import ScreeningCase
 from app.models.document import Document
 from app.models.analysis import OCRResult, DocumentForensic, CaseAnalysis
 from app.models.analysis_run import CaseAnalysisRun
+from app.models.decision import CaseDecision, ImmutableDecisionError
+from app.models.trust_assessment import TrustAssessment, ImmutableTrustAssessmentError
 from app.models.manual_risk_override import ManualRiskOverride
 from app.models.blockchain import BlockchainRecord
 from app.models.audit import AuditLog
+from app.database.immutability import ImmutableAuditLogError
 from app.models.audit_chain_head import AuditChainHead
 from app.models.audit_legacy_anchor import AuditLegacyAnchor
 from app.models.token import RevokedToken
+from app.models.login_challenge import LoginChallenge, LoginChallengeStatus
 from app.models.system_setting import SystemSetting
 from app.models.report import ReportArtifact
 from app.models.retention_job import SchedulerLock
@@ -38,12 +42,19 @@ __all__ = [
     "DocumentForensic",
     "CaseAnalysis",
     "CaseAnalysisRun",
+    "CaseDecision",
+    "ImmutableDecisionError",
+    "TrustAssessment",
+    "ImmutableTrustAssessmentError",
     "ManualRiskOverride",
     "BlockchainRecord",
     "AuditLog",
+    "ImmutableAuditLogError",
     "AuditChainHead",
     "AuditLegacyAnchor",
     "RevokedToken",
+    "LoginChallenge",
+    "LoginChallengeStatus",
     "SystemSetting",
     "ReportArtifact",
     "SchedulerLock",

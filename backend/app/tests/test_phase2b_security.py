@@ -39,6 +39,8 @@ from app.services.security.retention_service import retention_service
 from app.services.storage.storage_service import storage_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_sample_png() -> bytes:
     img = np.ones((220, 360, 3), dtype=np.uint8) * 255
     cv2.putText(img, "IDENTITY DOCUMENT TEST", (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 0, 0), 2)
@@ -206,9 +208,7 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as iso_client:
             adm_tok = (
-                await iso_client.post(
-                    "/api/v1/auth/login", json={"email": "rot_admin@example.com", "password": iso_admin_pw}
-                )
+                await login_with_email_otp(iso_client, "rot_admin@example.com", iso_admin_pw)
             ).json()["access_token"]
             iso_admin_headers = {"Authorization": f"Bearer {adm_tok}"}
 
@@ -225,9 +225,7 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
             )
             assert reg.status_code == 200
             inv_tok = (
-                await iso_client.post(
-                    "/api/v1/auth/login", json={"email": "rot_inv@example.com", "password": inv_pw}
-                )
+                await login_with_email_otp(iso_client, "rot_inv@example.com", inv_pw)
             ).json()["access_token"]
             inv_hdr = {"Authorization": f"Bearer {inv_tok}"}
 
@@ -332,13 +330,11 @@ async def test_key_rotation_api_reencryption_and_no_key_exposure(tmp_path, monke
             rep_after = await iso_client.get(f"/api/v1/reports/artifacts/{report_id}/download", headers=inv_hdr)
             assert rep_after.status_code == 200
             assert rep_after.content.startswith(b"%PDF")
-            mfa_login = await iso_client.post(
-                "/api/v1/auth/login",
-                json={
-                    "email": "rot_inv@example.com",
-                    "password": inv_pw,
-                    "totp_code": _totp_at(totp_secret, int(time.time()) // 30),
-                },
+            mfa_login = await login_with_email_otp(
+                iso_client,
+                "rot_inv@example.com",
+                inv_pw,
+                totp_code=_totp_at(totp_secret, int(time.time()) // 30),
             )
             assert mfa_login.status_code == 200
 

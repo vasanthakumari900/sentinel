@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 import qrcode
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import _verify_cookie_csrf, get_client_ip, get_current_user, oauth2_scheme, require_role
 from app.core.config import settings
@@ -24,15 +24,26 @@ from app.database.session import get_db
 from app.models.token import RevokedToken
 from app.models.user import User, UserRole
 from app.schemas.auth import (
+    LoginChallengeResponse,
     MFACodeVerify,
     MFADisableRequest,
     PasswordChangeRequest,
+    ResendEmailOtpRequest,
     Token,
     UserCreate,
     UserLogin,
     UserResponse,
+    VerifyEmailOtpRequest,
+    VerifyMfaChallengeRequest,
 )
 from app.services.security.audit_service import audit_service
+from app.services.security.email_otp_service import (
+    cancel_login_challenge,
+    create_and_send_login_challenge,
+    resend_email_otp_challenge,
+    verify_email_otp_challenge,
+    verify_mfa_challenge,
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -113,13 +124,14 @@ async def register(
             detail="Cannot self-assign ADMINISTRATOR role.",
         )
 
-    res = await db.execute(select(User).where(User.email == user_in.email))
+    normalized_email = user_in.email.strip().lower()
+    res = await db.execute(select(User).where(func.lower(User.email) == normalized_email))
     if res.scalars().first():
         raise HTTPException(status_code=400, detail="User with this email already exists.")
 
     new_user = User(
         name=user_in.name,
-        email=user_in.email,
+        email=normalized_email,
         password_hash=get_password_hash(user_in.password),
         role=user_in.role,
     )
@@ -142,15 +154,56 @@ async def register(
     return new_user
 
 
-@router.post("/login", response_model=Token)
+async def _issue_authenticated_session(
+    db: AsyncSession,
+    *,
+    user: User,
+    response: Response,
+    client_ip: Optional[str],
+    details: str,
+) -> dict:
+    access_token = create_access_token(subject=user.id, role=user.role, token_version=user.token_version)
+    refresh_token = create_refresh_token(subject=user.id, token_version=user.token_version)
+    _set_auth_cookies(response, access_token, refresh_token)
+
+    await audit_service.log_event(
+        db,
+        action="AUTHENTICATION_COMPLETED",
+        user_id=user.id,
+        user_name=user.name,
+        user_role=user.role,
+        status="SUCCESS",
+        ip_address=client_ip,
+        details=details,
+        commit=True,
+    )
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "mfa_enabled": user.mfa_enabled,
+            "must_change_password": user.must_change_password,
+        },
+    }
+
+
+@router.post("/login", response_model=LoginChallengeResponse)
 async def login(
     user_in: UserLogin,
     request: Request,
-    response: Response,
     db: AsyncSession = Depends(get_db),
 ):
+    """Step 1: Verify registered email + password, then dispatch a single-use 6-digit email OTP.
+
+    Never issues an access token, refresh token, or session cookie from this endpoint.
+    """
     client_ip = get_client_ip(request)
-    res = await db.execute(select(User).where(User.email == user_in.email))
+    normalized_email = user_in.email.strip().lower()
+    res = await db.execute(select(User).where(func.lower(User.email) == normalized_email))
     user = res.scalars().first()
     now = datetime.now(timezone.utc)
 
@@ -182,12 +235,14 @@ async def login(
 
         await audit_service.log_event(
             db,
-            action="LOGIN_FAILED",
+            action="LOGIN_PASSWORD_FAILED",
             user_id=user.id if user else None,
             status="FAILURE",
             ip_address=client_ip,
             details=(
-                f"Failed login attempt for user_id={user.id}" if user else "Failed login attempt for unregistered account"
+                f"Failed password verification for user_id={user.id}"
+                if user
+                else "Failed login attempt for unregistered account"
             ),
             commit=True,
         )
@@ -205,66 +260,110 @@ async def login(
             details=f"Deactivated user attempted login: user_id={user.id}",
             commit=True,
         )
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account has been deactivated.")
-
-    if user.mfa_enabled:
-        if not user_in.totp_code:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="MFA_REQUIRED",
-                headers={"X-MFA-Required": "true"},
-            )
-        if not verify_totp_code(user.totp_secret or "", user_in.totp_code):
-            user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
-            if user.failed_login_attempts >= settings.LOGIN_MAX_ATTEMPTS:
-                user.locked_until = now + timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
-            await db.commit()
-            await audit_service.log_event(
-                db,
-                action="MFA_FAILED",
-                user_id=user.id,
-                user_name=user.name,
-                user_role=user.role,
-                status="FAILURE",
-                ip_address=client_ip,
-                details=f"Invalid MFA TOTP code for user_id={user.id}",
-                commit=True,
-            )
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authenticator verification code.")
-
-    user.failed_login_attempts = 0
-    user.locked_until = None
-    user.last_login = now
-    await db.commit()
-
-    access_token = create_access_token(subject=user.id, role=user.role, token_version=user.token_version)
-    refresh_token = create_refresh_token(subject=user.id, token_version=user.token_version)
-    _set_auth_cookies(response, access_token, refresh_token)
+        # Generic failure message prevents account-status enumeration.
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password.")
 
     await audit_service.log_event(
         db,
-        action="LOGIN",
+        action="LOGIN_PASSWORD_SUCCESS",
         user_id=user.id,
         user_name=user.name,
         user_role=user.role,
         status="SUCCESS",
         ip_address=client_ip,
-        details=f"Authenticated session initialized for role {user.role}",
+        details=f"Password verified for user_id={user.id}; initiating two-factor email OTP challenge.",
         commit=True,
     )
 
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": {
-            "id": user.id,
-            "name": user.name,
-            "email": user.email,
-            "role": user.role,
-            "mfa_enabled": user.mfa_enabled,
-            "must_change_password": user.must_change_password,
-        },
-    }
+    return await create_and_send_login_challenge(db, user=user, client_ip=client_ip)
+
+
+@router.post("/verify-email-otp")
+async def verify_email_otp(
+    payload: VerifyEmailOtpRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    """Step 2: Verify single-use 6-digit email OTP; chains into TOTP MFA if enrolled."""
+    client_ip = get_client_ip(request)
+    outcome, user, mfa_payload = await verify_email_otp_challenge(
+        db,
+        challenge_id=payload.challenge_id,
+        challenge_token=payload.challenge_token,
+        otp_code=payload.otp_code,
+        totp_code=payload.totp_code,
+        client_ip=client_ip,
+    )
+    if outcome == "MFA_REQUIRED" and mfa_payload is not None:
+        return mfa_payload
+    assert user is not None
+    return await _issue_authenticated_session(
+        db,
+        user=user,
+        response=response,
+        client_ip=client_ip,
+        details=(
+            f"Authenticated session initialized after password, email OTP"
+            f"{' and TOTP MFA' if user.mfa_enabled else ''} for role {user.role}"
+        ),
+    )
+
+
+@router.post("/resend-email-otp", response_model=LoginChallengeResponse)
+async def resend_email_otp(
+    payload: ResendEmailOtpRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Generates a fresh email OTP for a pending challenge (60s cooldown, max resends enforced)."""
+    return await resend_email_otp_challenge(
+        db,
+        challenge_id=payload.challenge_id,
+        challenge_token=payload.challenge_token,
+        client_ip=get_client_ip(request),
+    )
+
+
+@router.post("/verify-mfa", response_model=Token)
+async def verify_mfa(
+    payload: VerifyMfaChallengeRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    """Step 3 (MFA-enrolled accounts only): Verify TOTP after Email OTP passed."""
+    client_ip = get_client_ip(request)
+    user = await verify_mfa_challenge(
+        db,
+        challenge_id=payload.challenge_id,
+        challenge_token=payload.challenge_token,
+        totp_code=payload.totp_code,
+        client_ip=client_ip,
+    )
+    return await _issue_authenticated_session(
+        db,
+        user=user,
+        response=response,
+        client_ip=client_ip,
+        details=f"Authenticated session initialized after password, email OTP, and TOTP MFA for role {user.role}",
+    )
+
+
+@router.post("/cancel-login")
+async def cancel_login(
+    payload: ResendEmailOtpRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Invalidates a pending pre-authentication challenge when the user cancels sign-in."""
+    await cancel_login_challenge(
+        db,
+        challenge_id=payload.challenge_id,
+        challenge_token=payload.challenge_token,
+        client_ip=get_client_ip(request),
+    )
+    return {"message": "Verification session cancelled."}
 
 
 def _unauthorized_clearing_cookies(detail: str) -> JSONResponse:

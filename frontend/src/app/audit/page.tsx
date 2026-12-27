@@ -167,7 +167,7 @@ export default function AuditLogsPage() {
               <span className="font-normal">{chainStatus.message}</span>
             </div>
             {(chainStatus.checked_entries !== undefined || chainStatus.legacy_history) && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[#24354F] text-[11px] text-[#CBD5E1]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[#24354F] text-[11px] text-[#CBD5E1]">
                 <div>
                   <span className="text-[#94A3B8] block">CHECKED / HMAC-VERIFIED:</span>
                   <span>
@@ -175,6 +175,30 @@ export default function AuditLogsPage() {
                     {chainStatus.cryptographically_verified_entries ?? "N/A"}
                   </span>
                 </div>
+                <div>
+                  <span className="text-[#94A3B8] block">PREV-HASH CONTINUITY:</span>
+                  <span>{chainStatus.prev_hash_continuity || "NOT REPORTED"}</span>
+                </div>
+                <div>
+                  <span className="text-[#94A3B8] block">HMAC VERIFICATION:</span>
+                  <span>{chainStatus.hmac_verification || "NOT REPORTED"}</span>
+                </div>
+                <div>
+                  <span className="text-[#94A3B8] block">CLASSIFICATION:</span>
+                  <span>{chainStatus.failure_classification || "NONE"}</span>
+                </div>
+                {chainStatus.unverified_hmac_range && (
+                  <div className="sm:col-span-2">
+                    <span className="text-[#94A3B8] block">UNVERIFIED HMAC RANGE:</span>
+                    <span>
+                      #{chainStatus.unverified_hmac_range.start_seq}–#{chainStatus.unverified_hmac_range.end_seq} (
+                      {chainStatus.unverified_hmac_range.count} rows)
+                      {chainStatus.missing_historical_key_possible
+                        ? " — Missing/rotated historical HMAC key possible (does not prove row mutation)"
+                        : ""}
+                    </span>
+                  </div>
+                )}
                 {chainStatus.legacy_history && (
                   <>
                     <div>

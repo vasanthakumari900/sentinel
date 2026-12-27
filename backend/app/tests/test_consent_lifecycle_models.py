@@ -33,6 +33,8 @@ from app.schemas.consent import BiometricConsentEventCreate, BiometricConsentEve
 from app.services.security.audit_service import audit_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 @pytest.mark.asyncio
 async def test_legacy_sqlite_migration_preserves_existing_consent_and_timestamps():
     engine = create_async_engine(
@@ -735,7 +737,7 @@ async def test_existing_case_api_schema_compatibility_and_spoof_rejection():
     fastapi_app.dependency_overrides[get_db] = _override
     try:
         async with AsyncClient(transport=ASGITransport(app=fastapi_app), base_url="http://testserver") as client:
-            login = await client.post("/api/v1/auth/login", json={"email": admin_email, "password": admin_pw})
+            login = await login_with_email_otp(client, admin_email, admin_pw)
             assert login.status_code == 200
             hdr = {"Authorization": f"Bearer {login.json()['access_token']}"}
 

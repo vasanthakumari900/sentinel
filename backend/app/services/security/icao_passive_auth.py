@@ -1224,6 +1224,7 @@ class ICAOPassiveAuthVerifier:
         out: Dict[str, Any] = {
             "verified": False,
             "document_authenticity_verified": False,
+            "trust_chain_established": False,
             "status": status,
             "reason": reason,
         }
@@ -1298,11 +1299,16 @@ class ICAOPassiveAuthVerifier:
         for child, issuer in chain_nodes:
             rev_state, rev_reason = self._check_revocation_for_cert(child, issuer, now)
             if rev_state == "REVOKED":
-                return self._fail(STATUS_CERT_REVOKED, rev_reason or "Certificate is revoked.")
+                return self._fail(
+                    STATUS_CERT_REVOKED,
+                    rev_reason or "Certificate is revoked.",
+                    trust_chain_established=True,
+                )
             if rev_state == "UNKNOWN" and self.revocation_required:
                 return self._fail(
                     STATUS_REVOCATION_UNKNOWN,
                     rev_reason or "Required revocation status could not be determined.",
+                    trust_chain_established=True,
                 )
             revocation_statuses.append(rev_state)
 
@@ -1332,6 +1338,7 @@ class ICAOPassiveAuthVerifier:
                 STATUS_DATA_GROUP_HASH_MISMATCH,
                 f"Supplied Data Group(s) not covered by signed EF.SOD: {', '.join(unsigned_extra_dgs)}.",
                 unsigned_extra_dgs=unsigned_extra_dgs,
+                trust_chain_established=True,
             )
 
         hashlib_fn = lds_res["hashlib_fn"]
@@ -1346,6 +1353,7 @@ class ICAOPassiveAuthVerifier:
                 STATUS_DATA_GROUP_HASH_MISMATCH,
                 f"Data Group hash mismatch for: {', '.join(mismatched_dgs)}.",
                 mismatched_dgs=mismatched_dgs,
+                trust_chain_established=True,
             )
 
         # 8. Optional DG1 <-> MRZ binding check
@@ -1356,6 +1364,7 @@ class ICAOPassiveAuthVerifier:
                     STATUS_DATA_GROUP_MISSING,
                     "DG1 is required to verify extracted MRZ text against signed chip data.",
                     missing_dgs=["DG1"],
+                    trust_chain_established=True,
                 )
             dg1_mrz = _extract_dg1_mrz_text(supplied_dgs["DG1"])
             norm_expected = _normalize_mrz_compact(expected_mrz_text)
@@ -1363,12 +1372,14 @@ class ICAOPassiveAuthVerifier:
                 return self._fail(
                     STATUS_DG1_MRZ_MISMATCH,
                     "Signed EF.DG1 MRZ content does not match the provided MRZ lines.",
+                    trust_chain_established=True,
                 )
             dg1_mrz_status = "MATCH"
 
         return {
             "verified": True,
             "document_authenticity_verified": True,
+            "trust_chain_established": True,
             "status": STATUS_VERIFIED,
             "lds_content_type_oid": cms_res["econtent_type_oid"],
             "hash_algorithm": lds_res["hash_algorithm"],

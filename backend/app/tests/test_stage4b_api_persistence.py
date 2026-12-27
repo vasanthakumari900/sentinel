@@ -18,6 +18,8 @@ from app.schemas.case import CaseResponse
 from app.services.ai.risk_engine import risk_engine
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_synthetic_pdf_bytes() -> bytes:
     buf = io.BytesIO()
     c = canvas.Canvas(buf)
@@ -226,7 +228,7 @@ async def test_analytics_separates_inconclusive_and_pending_cases_accurately(cli
     assert reg.status_code == 200
     inv_id = reg.json()["id"]
 
-    login = await client.post("/api/v1/auth/login", json={"email": inv_email, "password": inv_pw})
+    login = await login_with_email_otp(client, inv_email, inv_pw)
     assert login.status_code == 200
     inv_hdr = {"Authorization": f"Bearer {login.json()['access_token']}"}
 

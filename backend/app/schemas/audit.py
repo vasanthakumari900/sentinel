@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Dict, Optional
 from pydantic import BaseModel, ConfigDict
 
 
@@ -36,5 +36,11 @@ class AuditChainVerificationResponse(BaseModel):
     checked_entries: int
     cryptographically_verified_entries: int
     chain_status: str
+    prev_hash_continuity: Optional[str] = None
+    hmac_verification: Optional[str] = None
+    failure_classification: Optional[str] = None
+    missing_historical_key_possible: bool = False
+    broken_sequence: Optional[int] = None
+    unverified_hmac_range: Optional[Dict[str, int]] = None
     legacy_history: LegacyAuditHistoryVerification
     message: str

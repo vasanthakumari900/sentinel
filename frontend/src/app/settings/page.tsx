@@ -29,6 +29,32 @@ export default function SettingsPage() {
 
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [capabilities, setCapabilities] = useState<
+    Array<{ id: string; label: string; status: string; detail: string }>
+  >([]);
+  const [capabilitiesDisclaimer, setCapabilitiesDisclaimer] = useState("");
+  const [capabilitiesError, setCapabilitiesError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<{
+      capabilities: Array<{ id: string; label: string; status: string; detail: string }>;
+      disclaimer: string;
+    }>("/api/v1/settings/capabilities")
+      .then((res) => {
+        if (!active) return;
+        setCapabilities(Array.isArray(res.capabilities) ? res.capabilities : []);
+        setCapabilitiesDisclaimer(res.disclaimer || "");
+        setCapabilitiesError("");
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setCapabilitiesError(getErrorMessage(err, "Unable to load capability readiness status."));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -483,6 +509,57 @@ export default function SettingsPage() {
           </div>
         )}
         {isAdmin && <AdminOperationsPanel />}
+
+        {/* Phase D.4 Read-Only Capability Readiness Disclosures */}
+        <section
+          aria-label="Verification Capability Readiness"
+          className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4 font-mono text-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[#24354F] pb-3">
+            <div className="flex items-center space-x-2 text-white font-bold uppercase">
+              <Shield className="w-4 h-4 text-[#06B6D4]" />
+              <span>VERIFICATION CAPABILITY READINESS (READ-ONLY)</span>
+            </div>
+            <span className="text-[10px] text-[#94A3B8]">DETERMINED BY BACKEND</span>
+          </div>
+
+          {capabilitiesError ? (
+            <div className="text-[#F87171]">{capabilitiesError}</div>
+          ) : capabilities.length === 0 ? (
+            <div className="text-[#94A3B8]">Loading capability statuses...</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {capabilities.map((cap) => {
+                const badgeClass =
+                  cap.status === "CONFIGURED"
+                    ? "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40"
+                    : cap.status === "ERROR"
+                    ? "bg-[#EF4444]/15 text-[#F87171] border-[#EF4444]/40"
+                    : cap.status === "NOT_SUPPORTED"
+                    ? "bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/40"
+                    : "bg-[#64748B]/15 text-[#CBD5E1] border-[#64748B]/40";
+                return (
+                  <div
+                    key={cap.id}
+                    className="p-3.5 rounded-lg bg-[#111C2E] border border-[#24354F] space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[#F8FAFC] font-semibold">{cap.label}</span>
+                      <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${badgeClass}`}>
+                        {cap.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-sans text-[#94A3B8]">{cap.detail}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {capabilitiesDisclaimer && (
+            <p className="text-[10px] text-[#94A3B8] pt-1">{capabilitiesDisclaimer}</p>
+          )}
+        </section>
       </div>
     </AppShell>
   );

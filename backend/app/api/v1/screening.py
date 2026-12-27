@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime, timezone
+import hashlib
 import logging
 import os
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -7,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from app.api.deps import get_client_ip, require_role, verify_case_access
+from app.api.deps import get_client_ip, get_current_user, require_role, verify_case_access
 from app.core.config import settings
 from app.core.crypto import crypto_service
 from app.core.logging_utils import PIIRedactionFilter
@@ -49,6 +50,13 @@ from app.services.security.consent_service import (
     consent_service,
     resolve_session_dialect_name,
 )
+from app.services.security.decision_service import decision_service
+from app.services.security.icao_passive_auth import verify_document_passive_auth
+from app.services.security.icao_trust_loader import (
+    STATUS_CSCA_NOT_CONFIGURED,
+    load_configured_icao_verifier,
+)
+from app.services.security.trust_assessment_service import trust_assessment_service
 from app.services.storage.storage_service import storage_service
 
 logger = logging.getLogger("sentinel.screening")
@@ -186,13 +194,65 @@ def _run_document_pipeline(
     processed_doc_ocrs: List[Dict[str, Any]] = []
     id_doc_images = []
     selfie_images = []
+    ef_sod_items: List[Dict[str, Any]] = []
     has_selfie_doc = False
     biometric_document_ids: Set[str] = set()
 
     for item in doc_payloads:
         file_bytes = item["file_bytes"]
         is_pdf = item["mime_type"] == "application/pdf"
-        is_selfie = str(item.get("doc_type") or "").strip().upper() == "LIVE_SELFIE"
+        raw_doc_type = str(item.get("doc_type") or "").strip().upper()
+        is_selfie = raw_doc_type == "LIVE_SELFIE"
+        is_ef_sod = raw_doc_type == "ICAO_EF_SOD"
+
+        if is_ef_sod:
+            ef_sod_items.append(item)
+            per_doc_results.append(
+                {
+                    "document_id": item["document_id"],
+                    "doc_type": "ICAO_EF_SOD",
+                    "ocr_out": {
+                        "available": False,
+                        "engine_used": "SKIPPED_EF_SOD",
+                        "analysis_state": "NOT_APPLICABLE",
+                        "extracted_text": "",
+                        "ocr_confidence": None,
+                        "extraction_confidence": None,
+                        "confidence_type": "NONE",
+                        "calibrated_probability": False,
+                        "authenticity_verified": False,
+                        "pdf_stream_extracted": False,
+                        "extraction_scope": "BINARY_CHIP_OBJECT_NOT_OCR",
+                        "structured_fields": {},
+                        "character_count": 0,
+                        "bounding_boxes": [],
+                        "errors": [],
+                        "status_note": "Binary ICAO EF.SOD chip object routed to Passive Authentication verifier (not OCR).",
+                    },
+                    "forensic_out": {
+                        "ela_score": None,
+                        "ela_anomaly_detected": "NOT_APPLICABLE",
+                        "ela_heatmap_path": None,
+                        "noise_variance": None,
+                        "noise_status": "NOT_APPLICABLE",
+                        "copy_move_clones_found": None,
+                        "suspicious_regions": [],
+                        "analysis_executed": False,
+                        "error": None,
+                        "calibrated_probability": False,
+                        "authenticity_verified": False,
+                        "ela_calibrated": False,
+                        "ela_scoring_eligible": False,
+                        "noise_calibrated": False,
+                        "noise_scoring_eligible": False,
+                        "copy_move_calibrated": False,
+                        "copy_move_scoring_eligible": False,
+                        "diagnostic_signals": {},
+                    },
+                    "quality_meta": {"laplacian_blur_score": None, "quality_status": "NOT_APPLICABLE"},
+                }
+            )
+            continue
 
         if is_selfie:
             has_selfie_doc = True
@@ -264,8 +324,35 @@ def _run_document_pipeline(
                     "diagnostic_signals": {},
                 }
         else:
-            img_bgr, _ = preprocessor.load_image_from_bytes_or_path(file_bytes, item["mime_type"])
-            quality_meta = preprocessor.analyze_quality(img_bgr)
+            extra_pdf_pages: List[Dict[str, Any]] = []
+            pdf_bundle: Optional[Dict[str, Any]] = None
+            if is_pdf:
+                pdf_bundle = preprocessor.inspect_and_load_pdf_pages(file_bytes)
+                loaded_pages = pdf_bundle.get("pages") or []
+                first_img = next((p.get("image_bgr") for p in loaded_pages if p.get("image_bgr") is not None), None)
+                if first_img is not None:
+                    img_bgr = first_img
+                else:
+                    img_bgr, _ = preprocessor.load_image_from_bytes_or_path(file_bytes, item["mime_type"])
+                extra_pdf_pages = [p for p in loaded_pages[1:] if p.get("image_bgr") is not None]
+            else:
+                img_bgr, _ = preprocessor.load_image_from_bytes_or_path(file_bytes, item["mime_type"])
+            processed_bgr, preproc_meta = preprocessor.preprocess_document(
+                img_bgr,
+                allow_transform=True,
+            )
+            quality_meta = dict(preproc_meta.get("quality_original") or preprocessor.analyze_quality(img_bgr))
+            # Save encrypted processed preview separately; never mutate original uploaded bytes.
+            import cv2 as _cv2
+            ok_pre, enc_pre = _cv2.imencode(".png", processed_bgr)
+            if not ok_pre:
+                raise RuntimeError("Failed to encode preprocessed document preview PNG.")
+            preproc_path = storage_service.save_derived_image(case_id, "preproc", enc_pre.tobytes(), ".png")
+            preproc_meta["preprocessed_image_path"] = preproc_path
+            preproc_meta["preprocessed_preview_available"] = True
+
+            # Run ELA / noise / ORB forensics on the unwarped raw image to preserve native JPEG DCT grids
+            # and keep anomaly bounding boxes pixel-aligned with the original preview.
             forensic_out = forensic_engine.analyze_document(
                 img_bgr,
                 case_id,
@@ -273,21 +360,56 @@ def _run_document_pipeline(
                 noise_threshold=noise_threshold,
             )
             id_doc_images.append((img_bgr, item))
-            ocr_out = ocr_service.extract_text(
-                img_bgr,
-                file_bytes=file_bytes,
-                is_pdf=is_pdf,
-                preferred_engine=preferred_ocr,
+            did_geom_transform = bool(
+                preproc_meta.get("perspective_correction_applied") or preproc_meta.get("deskew_applied")
             )
+            if is_pdf and pdf_bundle is not None:
+                ocr_out = ocr_service.extract_pdf_multipage(
+                    pdf_bundle["pages"],
+                    total_pages=pdf_bundle["total_pages"],
+                    truncated=pdf_bundle["truncated"],
+                    truncation_warning=pdf_bundle["truncation_warning"],
+                    preferred_engine=preferred_ocr,
+                )
+                preproc_meta["pdf_pages_meta"] = ocr_out.get("pdf_pages_meta")
+                preproc_meta["ocr_source_image"] = "MULTIPAGE_PDF"
+            else:
+                # Run OCR on aligned/deskewed image; if geometric transform yielded no text, fall back to raw image.
+                ocr_out = ocr_service.extract_text(
+                    processed_bgr,
+                    file_bytes=file_bytes,
+                    is_pdf=False,
+                    preferred_engine=preferred_ocr,
+                )
+                if did_geom_transform and not str(ocr_out.get("extracted_text") or "").strip():
+                    raw_ocr_out = ocr_service.extract_text(
+                        img_bgr,
+                        file_bytes=file_bytes,
+                        is_pdf=False,
+                        preferred_engine=preferred_ocr,
+                    )
+                    if str(raw_ocr_out.get("extracted_text") or "").strip():
+                        ocr_out = raw_ocr_out
+                        preproc_meta["ocr_source_image"] = "ORIGINAL_FALLBACK"
+                    else:
+                        preproc_meta["ocr_source_image"] = "PREPROCESSED"
+                else:
+                    preproc_meta["ocr_source_image"] = "PREPROCESSED" if did_geom_transform else "ORIGINAL_EQUIVALENT"
+
             classification = document_classifier.classify(
-                ocr_out["extracted_text"], ocr_out["structured_fields"]
+                ocr_out["extracted_text"],
+                ocr_out["structured_fields"],
+                aspect_ratio=float((preproc_meta.get("boundary") or {}).get("aspect_ratio") or 1.0),
             )
             classified_type = classification["document_type"]
             ocr_out = {
                 **ocr_out,
                 "document_id": item["document_id"],
                 "doc_type": classified_type,
+                "classification_state": classification.get("classification_state", "UNKNOWN"),
+                "classification": classification,
                 "quality_meta": quality_meta,
+                "preprocessing_meta": preproc_meta,
             }
             processed_doc_ocrs.append(ocr_out)
             doc_forensic_meta = {
@@ -295,12 +417,17 @@ def _run_document_pipeline(
                 "document_id": item["document_id"],
                 "doc_type": classified_type,
                 "quality_meta": quality_meta,
+                "preprocessing_meta": preproc_meta,
+                "classification": classification,
             }
             non_selfie_docs.append(
                 {
                     "document_id": item["document_id"],
                     "doc_type": classified_type,
                     "img_bgr": img_bgr,
+                    "processed_bgr": processed_bgr,
+                    "extra_pdf_pages": extra_pdf_pages,
+                    "did_geom_transform": did_geom_transform,
                     "ocr_out": ocr_out,
                 }
             )
@@ -455,7 +582,24 @@ def _run_document_pipeline(
             }
             qr_applicable = False
         else:
-            qr_res = qr_service.decode_and_validate(doc_img, doc_ocr_fields)
+            qr_res = qr_service.decode_and_validate(doc_entry.get("processed_bgr", doc_img), doc_ocr_fields)
+            if (
+                doc_entry.get("did_geom_transform")
+                and not qr_res.get("payload_decoded")
+                and not qr_res.get("detected")
+            ):
+                qr_raw = qr_service.decode_and_validate(doc_img, doc_ocr_fields)
+                if qr_raw.get("payload_decoded") or qr_raw.get("detected"):
+                    qr_res = qr_raw
+            if not qr_res.get("payload_decoded") and doc_entry.get("extra_pdf_pages"):
+                for extra_p in doc_entry["extra_pdf_pages"]:
+                    extra_img = extra_p.get("image_bgr")
+                    if extra_img is None:
+                        continue
+                    qr_extra = qr_service.decode_and_validate(extra_img, doc_ocr_fields)
+                    if qr_extra.get("payload_decoded") or qr_extra.get("detected"):
+                        qr_res = {**qr_extra, "source_page_number": extra_p.get("page_number")}
+                        break
             if doc_type == "TAX_IDENTITY_PAN" and not qr_res.get("payload_decoded"):
                 # Optional PAN QR: do not penalize non-QR PAN cards for spurious finder geometry
                 qr_res = {
@@ -525,6 +669,42 @@ def _run_document_pipeline(
         "per_document_mrz": per_document_mrz,
     }
 
+    # Phase D.4: Fail-closed optional ICAO Doc 9303 Passive Authentication via existing verifier.
+    passive_auth_results: List[Dict[str, Any]] = []
+    icao_verifier, csca_load_status, csca_load_note = load_configured_icao_verifier()
+    primary_sod_item = ef_sod_items[0] if ef_sod_items else None
+    primary_sod_bytes = primary_sod_item["file_bytes"] if primary_sod_item is not None else None
+    for doc_entry in non_selfie_docs:
+        d_type = str(doc_entry.get("doc_type") or "")
+        d_id = str(doc_entry.get("document_id") or "")
+        is_passport_like = "PASSPORT" in d_type.upper()
+        if not is_passport_like and primary_sod_bytes is None:
+            continue
+        pa_res = verify_document_passive_auth(
+            "PASSPORT" if is_passport_like else d_type,
+            sod_bytes=primary_sod_bytes,
+            data_groups=None,
+            verifier=icao_verifier,
+        )
+        # Preserve explicit CSCA_NOT_CONFIGURED status honestly when trust store is unconfigured.
+        if primary_sod_bytes is not None and icao_verifier is None:
+            pa_res = {
+                **pa_res,
+                "status": csca_load_status or STATUS_CSCA_NOT_CONFIGURED,
+                "verified": False,
+                "document_authenticity_verified": False,
+                "trust_chain_established": False,
+                "reason": csca_load_note,
+            }
+        passive_auth_results.append(
+            {
+                **pa_res,
+                "document_id": d_id,
+                "sod_document_id": primary_sod_item["document_id"] if primary_sod_item else None,
+                "trust_chain_established": bool(pa_res.get("trust_chain_established", False)),
+            }
+        )
+
     cross_out = cross_doc_service.reconcile_documents(processed_doc_ocrs)
     risk_out = risk_engine.calculate_trust_score(
         forensics_results=processed_doc_forensics,
@@ -542,6 +722,7 @@ def _run_document_pipeline(
         "qr_mrz_combined": qr_mrz_combined,
         "cross_out": cross_out,
         "risk_out": risk_out,
+        "passive_auth_results": passive_auth_results,
         "biometric_document_ids": sorted(biometric_document_ids),
     }
 
@@ -560,22 +741,23 @@ def _cleanup_aborted_derived_files(
     seen: Set[str] = set()
     for item in per_doc_results:
         f_out = item.get("forensic_out") or {}
-        candidate = f_out.get("ela_heatmap_path")
-        if not candidate or not str(candidate).strip():
-            continue
-        cand_str = str(candidate)
-        cand_abs = os.path.abspath(cand_str)
-        if cand_abs in seen or cand_str in protected_paths or cand_abs in protected_paths:
-            continue
-        seen.add(cand_abs)
-        is_bio = str(item.get("doc_type") or "").strip().upper() == "LIVE_SELFIE"
-        del_res = storage_service.verify_and_secure_delete(cand_str)
-        if is_bio:
-            if del_res.get("verified_absent"):
-                bio_deleted += 1
-            else:
-                bio_failed += 1
-                failures.append(f"{item.get('document_id')}: {del_res.get('error') or 'verification failed'}")
+        p_meta = (item.get("ocr_out") or {}).get("preprocessing_meta") or {}
+        for candidate in (f_out.get("ela_heatmap_path"), p_meta.get("preprocessed_image_path")):
+            if not candidate or not str(candidate).strip():
+                continue
+            cand_str = str(candidate)
+            cand_abs = os.path.abspath(cand_str)
+            if cand_abs in seen or cand_str in protected_paths or cand_abs in protected_paths:
+                continue
+            seen.add(cand_abs)
+            is_bio = str(item.get("doc_type") or "").strip().upper() == "LIVE_SELFIE"
+            del_res = storage_service.verify_and_secure_delete(cand_str)
+            if is_bio:
+                if del_res.get("verified_absent"):
+                    bio_deleted += 1
+                else:
+                    bio_failed += 1
+                    failures.append(f"{item.get('document_id')}: {del_res.get('error') or 'verification failed'}")
     return bio_deleted, bio_failed, failures
 
 
@@ -624,6 +806,28 @@ async def _reject_stale_screening_result(
         commit=False,
     )
     await db.commit()
+
+
+@router.get("/status/{case_id}")
+async def get_screening_status(
+    case_id: str,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Lightweight authenticated stage-polling endpoint (exposes zero extracted PII or scores)."""
+    case = (await db.execute(select(ScreeningCase).where(ScreeningCase.case_id == case_id))).scalars().first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Screening case not found.")
+    await verify_case_access(case, current_user, db, request=request, require_write=False)
+    return {
+        "case_id": case.case_id,
+        "status": case.status,
+        "screening_stage": case.screening_stage,
+        "screening_stage_detail": case.screening_stage_detail,
+        "screening_stage_updated_at": case.screening_stage_updated_at,
+        "updated_at": case.updated_at,
+    }
 
 
 @router.post("/process/{case_id}", response_model=CaseResponse)
@@ -714,7 +918,13 @@ async def process_screening_case(
     await db.execute(
         update(ScreeningCase)
         .where(ScreeningCase.case_id == case_id)
-        .values(status="PROCESSING", updated_at=datetime.now(timezone.utc))
+        .values(
+            status="PROCESSING",
+            screening_stage="OCR_EXTRACTION",
+            screening_stage_detail="Running preprocessing, classification, OCR, QR/MRZ, forensics, and optional ICAO checks.",
+            screening_stage_updated_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+        )
     )
     await db.commit()
 
@@ -973,9 +1183,19 @@ async def process_screening_case(
             forensic_out = res_item["forensic_out"]
             quality_meta = res_item["quality_meta"]
 
-            # Clean up old derived heatmap if re-running
+            # Clean up old derived heatmap & preprocessed preview if re-running
             if doc.derived_path and doc.derived_path != forensic_out["ela_heatmap_path"]:
                 storage_service.delete_managed_file(doc.derived_path)
+            preproc_meta = dict(ocr_out.get("preprocessing_meta") or {})
+            classification_meta = dict(ocr_out.get("classification") or {})
+            old_preproc_path = None
+            if doc.forensic_result and isinstance(doc.forensic_result.compression_artifacts, dict):
+                old_preproc = doc.forensic_result.compression_artifacts.get("preprocessing")
+                if isinstance(old_preproc, dict):
+                    old_preproc_path = old_preproc.get("preprocessed_image_path")
+            new_preproc_path = preproc_meta.get("preprocessed_image_path")
+            if old_preproc_path and old_preproc_path != new_preproc_path:
+                storage_service.delete_managed_file(str(old_preproc_path))
 
             doc.doc_type = res_item["doc_type"]
             doc.derived_path = forensic_out["ela_heatmap_path"]
@@ -1024,6 +1244,9 @@ async def process_screening_case(
                         "pdf_stream_extracted": bool(ocr_out.get("pdf_stream_extracted", False)),
                         "status_note": ocr_out.get("status_note"),
                         "extraction_confidence": ocr_extract_conf,
+                        "classification_state": ocr_out.get("classification_state"),
+                        "preprocessing_status": preproc_meta.get("status"),
+                        "pdf_pages_meta": ocr_out.get("pdf_pages_meta"),
                     },
                 )
             )
@@ -1048,6 +1271,8 @@ async def process_screening_case(
                         "copy_move_calibrated": bool(forensic_out.get("copy_move_calibrated", False)),
                         "copy_move_scoring_eligible": bool(forensic_out.get("copy_move_scoring_eligible", False)),
                         "diagnostic_signals": forensic_out.get("diagnostic_signals", {}),
+                        "preprocessing": preproc_meta if preproc_meta else None,
+                        "classification": classification_meta if classification_meta else None,
                     },
                     suspicious_regions=forensic_out["suspicious_regions"],
                     blur_score=quality_meta["laplacian_blur_score"],
@@ -1233,36 +1458,186 @@ async def process_screening_case(
             )
         )
 
-        db.add(
-            CaseAnalysisRun(
-                case_id=locked_case.case_id,
-                run_number=run_number,
-                trigger="REPROCESS" if has_prior_assessment else "INITIAL",
-                created_by=actor_id,
-                evidence_fingerprint=evidence_fingerprint,
-                evidence_fingerprint_version=1,
-                evidence_manifest_json=evidence_manifest,
-                biometric_manifest_minimized=True,
-                evidence_count=run_evidence_count,
-                document_ids_json=run_doc_ids,
-                consent_version=int(locked_case.biometric_consent_version or 0),
-                risk_level=risk_out["risk_level"],
-                trust_score=risk_out["final_trust_score"],
-                effective_risk_level=effective_risk_level,
-                effective_trust_score=effective_trust_score,
-                assurance_level=risk_out.get("authenticity_assurance_level"),
-                sufficiency_state=risk_out.get("evidence_sufficiency_state"),
-                summary=str(risk_out.get("summary") or "")[:500] or None,
-                supersedes_run_id=previous_run.id if previous_run else None,
-                downgrade_blocked=downgrade_blocked,
-                blocked_reason=blocked_reason,
-                contains_biometric_reference=bool(
-                    consent_granted and (has_selfie_docs or pipeline_out.get("biometric_document_ids"))
+        analysis_run_row = CaseAnalysisRun(
+            case_id=locked_case.case_id,
+            run_number=run_number,
+            trigger="REPROCESS" if has_prior_assessment else "INITIAL",
+            created_by=actor_id,
+            evidence_fingerprint=evidence_fingerprint,
+            evidence_fingerprint_version=1,
+            evidence_manifest_json=evidence_manifest,
+            biometric_manifest_minimized=True,
+            evidence_count=run_evidence_count,
+            document_ids_json=run_doc_ids,
+            consent_version=int(locked_case.biometric_consent_version or 0),
+            risk_level=risk_out["risk_level"],
+            trust_score=risk_out["final_trust_score"],
+            effective_risk_level=effective_risk_level,
+            effective_trust_score=effective_trust_score,
+            assurance_level=risk_out.get("authenticity_assurance_level"),
+            sufficiency_state=risk_out.get("evidence_sufficiency_state"),
+            summary=str(risk_out.get("summary") or "")[:500] or None,
+            supersedes_run_id=previous_run.id if previous_run else None,
+            downgrade_blocked=downgrade_blocked,
+            blocked_reason=blocked_reason,
+            contains_biometric_reference=bool(
+                consent_granted and (has_selfie_docs or pipeline_out.get("biometric_document_ids"))
+            ),
+        )
+        db.add(analysis_run_row)
+        await db.flush()
+
+        # Phase B: Deterministic, explainable PASS / REVIEW / FAIL decision (separate from V9 trust score).
+        payload_hash_by_doc = {
+            str(p["document_id"]): hashlib.sha256(p["file_bytes"]).hexdigest()
+            for p in doc_payloads
+            if str(p.get("doc_type") or "").strip().upper() != "LIVE_SELFIE" and p.get("file_bytes")
+        }
+        non_selfie_integrity_ok = True
+        tampered_doc_id = None
+        for doc in locked_docs:
+            if doc.is_deleted or str(doc.doc_type or "").strip().upper() == "LIVE_SELFIE":
+                continue
+            computed_sha = payload_hash_by_doc.get(str(doc.document_id))
+            recorded_sha = str(doc.sha256_hash or "").strip().lower()
+            if not computed_sha or not recorded_sha or computed_sha.lower() != recorded_sha:
+                non_selfie_integrity_ok = False
+                tampered_doc_id = str(doc.document_id)
+                break
+        if not payload_hash_by_doc:
+            integrity_payload: Dict[str, Any] = {"original_integrity_verified": None}
+        else:
+            integrity_payload = {
+                "original_integrity_verified": non_selfie_integrity_ok,
+                "confirmed_tampering": not non_selfie_integrity_ok,
+                "document_id": tampered_doc_id,
+                "details": (
+                    "Original uploaded evidence SHA-256 mismatch detected during screening."
+                    if not non_selfie_integrity_ok
+                    else "Original uploaded evidence bytes matched recorded SHA-256 hashes."
                 ),
-            )
+            }
+
+        res_by_doc = {str(r["document_id"]): r for r in pipeline_out["per_doc_results"]}
+        decision_docs = [
+            {
+                "document_id": str(doc.document_id),
+                "doc_type": doc.doc_type,
+                "classification": (
+                    (res_by_doc.get(str(doc.document_id), {}).get("ocr_out") or {}).get("classification")
+                    or {}
+                ),
+                "ocr_out": res_by_doc.get(str(doc.document_id), {}).get("ocr_out") or {},
+            }
+            for doc in locked_docs
+            if not doc.is_deleted and str(doc.doc_type or "").strip().upper() != "ICAO_EF_SOD"
+        ]
+        decision_ocrs = [
+            item["ocr_out"]
+            for item in pipeline_out["per_doc_results"]
+            if item["document_id"] not in preserved_held_selfies
+            and str(item["doc_type"] or "").strip().upper() not in ("LIVE_SELFIE", "ICAO_EF_SOD")
+        ]
+        decision_forensics = [
+            {
+                **item["forensic_out"],
+                "document_id": item["document_id"],
+                "doc_type": item["doc_type"],
+                "quality_meta": item["quality_meta"],
+            }
+            for item in pipeline_out["per_doc_results"]
+            if item["document_id"] not in preserved_held_selfies
+            and str(item["doc_type"] or "").strip().upper() not in ("LIVE_SELFIE", "ICAO_EF_SOD")
+        ]
+        locked_consent_status = str(
+            locked_case.biometric_consent_status.value
+            if hasattr(locked_case.biometric_consent_status, "value")
+            else (locked_case.biometric_consent_status or "NOT_REQUESTED")
+        )
+        pa_results_out = list(pipeline_out.get("passive_auth_results") or [])
+        decision_row = await decision_service.record_automated_decision(
+            db,
+            case=locked_case,
+            decision_inputs={
+                "documents": decision_docs,
+                "ocr_results": decision_ocrs,
+                "forensics_results": decision_forensics,
+                "qr_mrz_analysis": pipeline_out["qr_mrz_combined"],
+                "cross_doc_analysis": pipeline_out["cross_out"],
+                "face_analysis": face_out,
+                "synthetic_analysis": synthetic_out,
+                "passive_auth_results": pa_results_out,
+                "integrity_checks": integrity_payload,
+                "risk_output": risk_out,
+                "consent_status": locked_consent_status,
+                "require_selfie": require_selfie,
+            },
+            analysis_run_id=analysis_run_row.id,
+            trust_score_snapshot=effective_trust_score,
+            risk_level_snapshot=effective_risk_level,
+            actor_id=actor_id,
+            actor_name=actor_name,
+            actor_role=actor_role,
+            client_ip=client_ip,
         )
 
+        # Phase C: Evidence-Based Trust Assessment (separate from V9 score and Phase B decision authority).
+        trust_assessment_row = await trust_assessment_service.record_trust_assessment(
+            db,
+            case=locked_case,
+            assessment_inputs={
+                "documents": decision_docs,
+                "ocr_results": decision_ocrs,
+                "forensics_results": decision_forensics,
+                "qr_mrz_analysis": pipeline_out["qr_mrz_combined"],
+                "cross_doc_analysis": pipeline_out["cross_out"],
+                "face_analysis": face_out,
+                "synthetic_analysis": synthetic_out,
+                "passive_auth_results": pa_results_out,
+                "integrity_checks": integrity_payload,
+                "external_verification_results": [],
+                "consent_status": locked_consent_status,
+                "require_selfie": require_selfie,
+            },
+            document_id=decision_docs[0]["document_id"] if len(decision_docs) == 1 else None,
+            source_screening_run_id=analysis_run_row.id,
+            source_decision_id=decision_row.id,
+            actor_id=actor_id,
+            actor_name=actor_name,
+            actor_role=actor_role,
+            client_ip=client_ip,
+        )
+
+        # Keep existing CaseAnalysis risk_breakdown fields untouched; add compact read-only summaries.
+        effective_risk_breakdown["decision_summary"] = {
+            "decision_id": decision_row.id,
+            "decision": decision_row.decision,
+            "decision_code": decision_row.decision_code,
+            "policy_version": decision_row.policy_version,
+            "confidence_level": decision_row.confidence_level,
+            "version_number": decision_row.version_number,
+        }
+        effective_risk_breakdown["trust_assessment_summary"] = {
+            "assessment_id": trust_assessment_row.id,
+            "trust_score": trust_assessment_row.trust_score,
+            "score_interpretation": trust_assessment_row.score_interpretation,
+            "evidence_completeness": trust_assessment_row.evidence_completeness,
+            "verification_coverage": trust_assessment_row.verification_coverage,
+            "confidence_indicator": trust_assessment_row.confidence_indicator,
+            "authenticity_verified": trust_assessment_row.authenticity_verified,
+            "policy_version": trust_assessment_row.policy_version,
+            "engine_version": trust_assessment_row.engine_version,
+            "version_number": trust_assessment_row.version_number,
+        }
+        analysis_res = await db.execute(select(CaseAnalysis).where(CaseAnalysis.case_id == locked_case.case_id))
+        analysis_obj = analysis_res.scalars().first()
+        if analysis_obj is not None:
+            analysis_obj.risk_breakdown = dict(effective_risk_breakdown)
+
         locked_case.status = "COMPLETED"
+        locked_case.screening_stage = "COMPLETED"
+        locked_case.screening_stage_detail = "Screening, Phase B decision, and Phase C trust assessment persisted."
+        locked_case.screening_stage_updated_at = datetime.now(timezone.utc)
         locked_case.trust_score = effective_trust_score
         locked_case.final_risk_level = effective_risk_level
         locked_case.analysis_run_count = run_number

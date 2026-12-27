@@ -93,6 +93,10 @@ export async function apiRequest<T>(
     response.status === 401 &&
     !_retried &&
     !endpoint.includes("/auth/login") &&
+    !endpoint.includes("/auth/verify-email-otp") &&
+    !endpoint.includes("/auth/resend-email-otp") &&
+    !endpoint.includes("/auth/verify-mfa") &&
+    !endpoint.includes("/auth/cancel-login") &&
     !endpoint.includes("/auth/refresh")
   ) {
     const newToken = await tryRefreshSession();

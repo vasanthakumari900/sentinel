@@ -493,20 +493,52 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-3">
+          <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
             <h3 className="text-sm font-bold font-mono text-white flex items-center space-x-2">
               <ShieldCheck className="w-4 h-4 text-[#CBD5E1]" />
-              <span>EVIDENCE ASSURANCE &amp; SUFFICIENCY ANALYTICS</span>
+              <span>PHASE B DECISION &amp; ADJUDICATION SUMMARY</span>
             </h3>
-            <div className="p-4 rounded bg-[#0F1A2C]/50 border border-[#24354F] space-y-2 text-xs font-mono">
-              <div className="text-[#FCD34D] font-bold">AGGREGATE COUNTS UNAVAILABLE IN SUMMARY API</div>
-              <p className="text-[#94A3B8] text-[11px] leading-relaxed">
-                The current summary endpoint does not return aggregate distributions for `authenticity_assurance_level` or `evidence_sufficiency_state`. Unreported metrics are shown as unavailable rather than estimated or defaulted to zero.
-              </p>
-              <p className="text-[#94A3B8] text-[11px]">
-                Inspect individual Case Dossiers or recent cases on the Dashboard for per-case assurance levels and evidence sufficiency breakdowns.
-              </p>
-            </div>
+            {hasSummary && data.decision_distribution ? (
+              <div className="space-y-3 text-xs font-mono">
+                {(["PASS", "REVIEW", "FAIL", "LEGACY"] as const).map((dk) => {
+                  const count = data.decision_distribution?.[dk] ?? 0;
+                  const total = Object.values(data.decision_distribution || {}).reduce<number>(
+                    (acc, v) => acc + (typeof v === "number" ? v : 0),
+                    0
+                  );
+                  const pct = total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0;
+                  const barCol =
+                    dk === "PASS"
+                      ? "bg-[#10B981]"
+                      : dk === "REVIEW"
+                      ? "bg-[#F59E0B]"
+                      : dk === "FAIL"
+                      ? "bg-[#EF4444]"
+                      : "bg-[#64748B]";
+                  return (
+                    <div key={dk} className="space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-[#CBD5E1]">{dk}</span>
+                        <span className="text-white font-bold">
+                          {count} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 bg-[#0F1A2C] border border-[#24354F] rounded-full overflow-hidden">
+                        <div className={`h-full ${barCol}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+                <div className="pt-2 border-t border-[#24354F] flex flex-wrap justify-between gap-2 text-[11px] text-[#94A3B8]">
+                  <span>PENDING DUAL-CONTROL ADJUDICATIONS: <strong className="text-white">{data.pending_adjudications ?? 0}</strong></span>
+                  <span>LEGACY W/O PHASE B: <strong className="text-white">{data.legacy_cases_without_decision ?? 0}</strong></span>
+                </div>
+              </div>
+            ) : (
+              <div className="py-6 text-center text-xs font-mono text-[#94A3B8]">
+                No Phase B decision distribution data available.
+              </div>
+            )}
           </div>
 
           <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
@@ -550,6 +582,91 @@ export default function AnalyticsPage() {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Phase C Evidence-Based Trust Score, Coverage, Completeness & Category Availability */}
+        <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-5 font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24354F] pb-3">
+            <h3 className="text-sm font-bold text-white">
+              PHASE C — TRUST SCORE, COVERAGE &amp; CATEGORY AVAILABILITY
+            </h3>
+            <span className="text-[11px] text-[#94A3B8]">
+              ASSESSED: <strong className="text-white">{hasSummary ? data.phase_c_assessed_cases ?? 0 : "N/A"}</strong>{" "}
+              • LEGACY W/O PHASE C:{" "}
+              <strong className="text-white">
+                {hasSummary ? data.legacy_cases_without_trust_assessment ?? 0 : "N/A"}
+              </strong>
+            </span>
+          </div>
+
+          {hasSummary && (data.phase_c_assessed_cases ?? 0) > 0 ? (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                {[
+                  { title: "TRUST SCORE BANDS", dist: data.trust_score_distribution, color: "bg-[#06B6D4]" },
+                  { title: "VERIFICATION COVERAGE", dist: data.evidence_coverage_distribution, color: "bg-[#10B981]" },
+                  { title: "EVIDENCE COMPLETENESS", dist: data.evidence_completeness_distribution, color: "bg-[#3B82F6]" },
+                ].map((group) => {
+                  const entries = Object.entries(group.dist || {});
+                  const total = entries.reduce((acc, [, v]) => acc + (v || 0), 0);
+                  return (
+                    <div key={group.title} className="p-4 rounded-lg bg-[#111C2E] border border-[#24354F] space-y-2">
+                      <div className="text-[11px] font-bold text-[#CBD5E1]">{group.title}</div>
+                      {entries.map(([bucket, val]) => {
+                        const pct = total > 0 ? Math.min(100, Math.round((val / total) * 100)) : 0;
+                        return (
+                          <div key={bucket} className="space-y-0.5">
+                            <div className="flex justify-between text-[10px]">
+                              <span className="text-[#94A3B8]">{bucket}</span>
+                              <span className="text-white">
+                                {val} ({pct}%)
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 bg-[#0B1220] rounded-full overflow-hidden">
+                              <div className={`h-full ${group.color}`} style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {data.category_availability && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="text-[10px] text-[#94A3B8] border-b border-[#24354F]">
+                      <tr>
+                        <th className="py-2 pr-3">CATEGORY</th>
+                        <th className="py-2 pr-3">VERIFIED</th>
+                        <th className="py-2 pr-3">FAILED</th>
+                        <th className="py-2 pr-3">INCONCLUSIVE</th>
+                        <th className="py-2 pr-3">NOT AVAILABLE</th>
+                        <th className="py-2">NOT APPLICABLE</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#24354F]/60 text-[#CBD5E1]">
+                      {Object.entries(data.category_availability).map(([cat, counts]) => (
+                        <tr key={cat}>
+                          <td className="py-2 pr-3 font-semibold text-white">{cat}</td>
+                          <td className="py-2 pr-3 text-[#34D399]">{counts.VERIFIED ?? 0}</td>
+                          <td className="py-2 pr-3 text-[#F87171]">{counts.FAILED ?? 0}</td>
+                          <td className="py-2 pr-3 text-[#FBBF24]">{counts.INCONCLUSIVE ?? 0}</td>
+                          <td className="py-2 pr-3 text-[#94A3B8]">{counts.NOT_AVAILABLE ?? 0}</td>
+                          <td className="py-2 text-[#64748B]">{counts.NOT_APPLICABLE ?? 0}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="py-6 text-center text-xs text-[#94A3B8]">
+              No Phase C trust assessments recorded yet. Screen a case to populate evidence distributions.
+            </div>
+          )}
         </div>
       </div>
     </AppShell>

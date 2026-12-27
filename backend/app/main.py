@@ -11,6 +11,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.blockchain import router as blockchain_router
 from app.api.v1.cases import router as cases_router
 from app.api.v1.consent import router as consent_router
+from app.api.v1.decisions import router as decisions_router
 from app.api.v1.documents import router as documents_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.retention import router as retention_router
@@ -18,6 +19,7 @@ from app.api.v1.risk_overrides import router as risk_overrides_router
 from app.api.v1.screening import router as screening_router
 from app.api.v1.security import router as security_router
 from app.api.v1.settings import router as settings_router
+from app.api.v1.trust_assessments import router as trust_assessments_router
 from app.api.v1.users import router as users_router
 from app.core.config import settings
 from app.core.logging_utils import install_log_redaction
@@ -123,6 +125,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(cases_router, prefix=settings.API_V1_STR)
 app.include_router(consent_router, prefix=settings.API_V1_STR)
+app.include_router(decisions_router, prefix=settings.API_V1_STR)
 app.include_router(documents_router, prefix=settings.API_V1_STR)
 app.include_router(screening_router, prefix=settings.API_V1_STR)
 app.include_router(blockchain_router, prefix=settings.API_V1_STR)
@@ -131,6 +134,7 @@ app.include_router(reports_router, prefix=settings.API_V1_STR)
 app.include_router(audit_router, prefix=settings.API_V1_STR)
 app.include_router(users_router, prefix=settings.API_V1_STR)
 app.include_router(settings_router, prefix=settings.API_V1_STR)
+app.include_router(trust_assessments_router, prefix=settings.API_V1_STR)
 app.include_router(retention_router, prefix=settings.API_V1_STR)
 app.include_router(risk_overrides_router, prefix=settings.API_V1_STR)
 app.include_router(security_router, prefix=settings.API_V1_STR)

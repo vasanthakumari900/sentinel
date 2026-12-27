@@ -184,31 +184,81 @@ def _is_legacy_canonical_entry(row: AuditLog) -> bool:
 
 def _verify_chained_rows(rows: list[AuditLog]) -> Dict[str, Any]:
     ordered_rows = sorted(rows, key=lambda row: row.sequence_num)
+    if not ordered_rows:
+        return {
+            "valid": True,
+            "checked_entries": 0,
+            "rows": [],
+            "tail_hash": _GENESIS_HASH,
+            "prev_hash_continuity": "NONE",
+            "hmac_verification": "NONE",
+            "failure_classification": "NONE",
+            "missing_historical_key_possible": False,
+            "unverified_hmac_range": None,
+            "broken_sequence": None,
+            "message": "No chained audit entries recorded yet.",
+        }
+
+    # First evaluate structural sequence & prev_hash continuity independently from HMAC verification,
+    # so a missing/rotated historical HMAC key is never misrepresented as a broken hash link.
     expected_prev = _GENESIS_HASH
+    seq_gap_at: Optional[int] = None
+    prev_broken_at: Optional[int] = None
     for expected_sequence, row in enumerate(ordered_rows, start=1):
-        if row.sequence_num != expected_sequence:
-            return {
-                "valid": False,
-                "checked_entries": expected_sequence - 1,
-                "message": (
-                    f"Audit sequence gap or reordering at expected sequence "
-                    f"#{expected_sequence}."
-                ),
-            }
-        if row.prev_hash != expected_prev:
-            return {
-                "valid": False,
-                "checked_entries": expected_sequence - 1,
-                "broken_sequence": row.sequence_num,
-                "message": f"Previous hash mismatch at sequence #{row.sequence_num}.",
-            }
+        if row.sequence_num != expected_sequence and seq_gap_at is None:
+            seq_gap_at = expected_sequence
+        if row.prev_hash != expected_prev and prev_broken_at is None:
+            prev_broken_at = row.sequence_num
+        expected_prev = row.entry_hash or ""
+
+    prev_hash_continuity = "BROKEN" if (prev_broken_at is not None or seq_gap_at is not None) else "INTACT"
+
+    if seq_gap_at is not None:
+        return {
+            "valid": False,
+            "checked_entries": seq_gap_at - 1,
+            "prev_hash_continuity": "BROKEN",
+            "hmac_verification": "NOT_COMPLETED",
+            "failure_classification": "SEQUENCE_GAP",
+            "missing_historical_key_possible": False,
+            "unverified_hmac_range": None,
+            "broken_sequence": seq_gap_at,
+            "message": (
+                f"Audit sequence gap or reordering at expected sequence "
+                f"#{seq_gap_at}."
+            ),
+        }
+    if prev_broken_at is not None:
+        return {
+            "valid": False,
+            "checked_entries": prev_broken_at - 1,
+            "prev_hash_continuity": "BROKEN",
+            "hmac_verification": "NOT_COMPLETED",
+            "failure_classification": "PREV_HASH_BROKEN",
+            "missing_historical_key_possible": False,
+            "unverified_hmac_range": None,
+            "broken_sequence": prev_broken_at,
+            "message": f"Previous hash mismatch at sequence #{prev_broken_at}.",
+        }
+
+    expected_prev = _GENESIS_HASH
+    verified_count = 0
+    hmac_failed_seqs: list[int] = []
+    first_structural_err: Optional[Dict[str, Any]] = None
+    for row in ordered_rows:
         if row.timestamp is None:
-            return {
+            first_structural_err = {
                 "valid": False,
-                "checked_entries": expected_sequence - 1,
+                "checked_entries": verified_count,
+                "prev_hash_continuity": prev_hash_continuity,
+                "hmac_verification": "FAILED",
+                "failure_classification": "MISSING_TIMESTAMP",
+                "missing_historical_key_possible": False,
+                "unverified_hmac_range": None,
                 "broken_sequence": row.sequence_num,
                 "message": f"Missing timestamp at sequence #{row.sequence_num}.",
             }
+            break
         ts = row.timestamp
         if ts.tzinfo is None:
             ts = ts.replace(tzinfo=timezone.utc)
@@ -229,26 +279,71 @@ def _verify_chained_rows(rows: list[AuditLog]) -> Dict[str, Any]:
                 canonical_version=row.canonical_version,
             )
         except ValueError as exc:
-            return {
+            first_structural_err = {
                 "valid": False,
-                "checked_entries": expected_sequence - 1,
+                "checked_entries": verified_count,
+                "prev_hash_continuity": prev_hash_continuity,
+                "hmac_verification": "FAILED",
+                "failure_classification": "UNSUPPORTED_CANONICAL_VERSION",
+                "missing_historical_key_possible": False,
+                "unverified_hmac_range": None,
                 "broken_sequence": row.sequence_num,
                 "message": str(exc),
             }
+            break
         if not crypto_service.verify_chain_hmac(payload, row.entry_hash):
-            return {
-                "valid": False,
-                "checked_entries": expected_sequence - 1,
-                "broken_sequence": row.sequence_num,
-                "message": f"HMAC integrity mismatch at sequence #{row.sequence_num}.",
-            }
+            hmac_failed_seqs.append(int(row.sequence_num))
+        elif not hmac_failed_seqs:
+            verified_count += 1
         expected_prev = row.entry_hash
+
+    if first_structural_err is not None:
+        return first_structural_err
+
+    if hmac_failed_seqs:
+        first_bad = hmac_failed_seqs[0]
+        last_bad = hmac_failed_seqs[-1]
+        is_contiguous_suffix = (
+            hmac_failed_seqs == list(range(first_bad, ordered_rows[-1].sequence_num + 1))
+        )
+        # Missing/rotated historical HMAC key is plausible when prev_hash linkage is intact
+        # and every record from first_bad onward fails verification under the active keyset.
+        missing_key_possible = is_contiguous_suffix
+        diag_note = (
+            f"Previous-hash continuity is INTACT across all {len(ordered_rows)} entries, "
+            f"but HMAC verification failed for sequence #{first_bad}–#{last_bad} "
+            f"({len(hmac_failed_seqs)} row(s)). A missing or rotated historical HMAC key cannot "
+            "be ruled out; this diagnostic alone does not prove individual record tampering."
+            if missing_key_possible
+            else f"HMAC integrity mismatch at sequence #{first_bad} (isolated failure within intact hash links)."
+        )
+        return {
+            "valid": False,
+            "checked_entries": verified_count,
+            "prev_hash_continuity": "INTACT",
+            "hmac_verification": "KEY_MISMATCH_OR_MISSING_KEY" if missing_key_possible else "FAILED",
+            "failure_classification": "HMAC_KEY_MISMATCH_OR_TAMPERING",
+            "missing_historical_key_possible": missing_key_possible,
+            "unverified_hmac_range": {
+                "start_seq": first_bad,
+                "end_seq": last_bad,
+                "count": len(hmac_failed_seqs),
+            },
+            "broken_sequence": first_bad,
+            "message": diag_note,
+        }
 
     return {
         "valid": True,
         "checked_entries": len(ordered_rows),
         "rows": ordered_rows,
         "tail_hash": expected_prev,
+        "prev_hash_continuity": "INTACT",
+        "hmac_verification": "VERIFIED",
+        "failure_classification": "NONE",
+        "missing_historical_key_possible": False,
+        "unverified_hmac_range": None,
+        "broken_sequence": None,
         "message": (
             f"All {len(ordered_rows)} chained audit entries passed HMAC verification."
         ),
@@ -711,6 +806,14 @@ class AuditService:
                 "checked_entries": chain_verification["checked_entries"],
                 "cryptographically_verified_entries": chain_verification["checked_entries"],
                 "chain_status": "FAILED",
+                "prev_hash_continuity": chain_verification.get("prev_hash_continuity"),
+                "hmac_verification": chain_verification.get("hmac_verification"),
+                "failure_classification": chain_verification.get("failure_classification"),
+                "missing_historical_key_possible": bool(
+                    chain_verification.get("missing_historical_key_possible", False)
+                ),
+                "broken_sequence": chain_verification.get("broken_sequence"),
+                "unverified_hmac_range": chain_verification.get("unverified_hmac_range"),
                 "legacy_history": {
                     "status": "UNVERIFIED" if legacy_rows else "NONE",
                     "record_count": len(legacy_rows),
@@ -921,6 +1024,12 @@ class AuditService:
             "checked_entries": chain_verification["checked_entries"],
             "cryptographically_verified_entries": chain_verification["checked_entries"],
             "chain_status": "VERIFIED",
+            "prev_hash_continuity": chain_verification.get("prev_hash_continuity", "INTACT"),
+            "hmac_verification": chain_verification.get("hmac_verification", "VERIFIED"),
+            "failure_classification": "LEGACY_UNVERIFIED" if legacy_rows else "NONE",
+            "missing_historical_key_possible": False,
+            "broken_sequence": None,
+            "unverified_hmac_range": None,
             "legacy_history": {
                 "status": legacy_status,
                 "record_count": len(legacy_rows),

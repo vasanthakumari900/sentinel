@@ -29,6 +29,8 @@ from app.models.user import User, UserRole
 from app.services.security.audit_service import audit_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_document_png() -> bytes:
     image = np.full((220, 360, 3), 245, dtype=np.uint8)
     cv2.putText(image, "SUPPORTING DOCUMENT", (18, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 0, 0), 2)
@@ -88,10 +90,7 @@ async def isolated_screening_app(tmp_path, monkeypatch):
             transport=ASGITransport(app=fastapi_app),
             base_url="http://testserver",
         ) as client:
-            login = await client.post(
-                "/api/v1/auth/login",
-                json={"email": email, "password": password},
-            )
+            login = await login_with_email_otp(client, email, password)
             assert login.status_code == 200
             yield session_factory, client, {
                 "Authorization": f"Bearer {login.json()['access_token']}"

@@ -23,6 +23,8 @@ from app.models.document import Document
 from app.models.user import User, UserRole
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_synthetic_png_bytes(width: int = 360, height: int = 240, label: str = "SYNTHETIC ID") -> bytes:
     img = np.ones((height, width, 3), dtype=np.uint8) * 240
     cv2.putText(img, "INCOME TAX DEPARTMENT PAN", (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (20, 20, 20), 2)
@@ -109,10 +111,7 @@ async def iso_client(isolated_consent_db):
 @pytest_asyncio.fixture
 async def iso_admin_headers(iso_client, isolated_consent_db):
     _, admin_email, admin_pw = isolated_consent_db
-    res = await iso_client.post(
-        "/api/v1/auth/login",
-        json={"email": admin_email, "password": admin_pw},
-    )
+    res = await login_with_email_otp(iso_client, admin_email, admin_pw)
     assert res.status_code == 200
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
@@ -130,7 +129,7 @@ async def _register_and_login(
     assert reg.status_code == 200
     uid = reg.json()["id"]
 
-    login = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    login = await login_with_email_otp(client, email, pw)
     assert login.status_code == 200
     token = login.json()["access_token"]
     return uid, {"Authorization": f"Bearer {token}"}, pw
@@ -540,9 +539,7 @@ async def test_unauthorized_users_and_missing_csrf_cannot_bypass_consent_or_acce
     owner_email = (await iso_db_session.execute(select(User.email).where(User.id == owner_id))).scalar()
 
     async with AsyncClient(transport=ASGITransport(app=fastapi_app), base_url="http://testserver") as cookie_client:
-        cookie_login = await cookie_client.post(
-            "/api/v1/auth/login", json={"email": owner_email, "password": owner_pw}
-        )
+        cookie_login = await login_with_email_otp(cookie_client, owner_email, owner_pw)
         assert cookie_login.status_code == 200
         csrf_cookie = cookie_client.cookies.get("sentinel_csrf")
         assert cookie_client.cookies.get("sentinel_access_token") and csrf_cookie

@@ -18,10 +18,9 @@ import enum
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, String, event
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session, relationship, validates
-from sqlalchemy.sql.dml import Delete, Update
+from sqlalchemy.orm import relationship, validates
 from app.database.base import Base
+from app.database.immutability import register_append_only_listeners
 from app.services.security.pii_redactor import sanitize_audit_text
 
 
@@ -114,23 +113,4 @@ def _block_consent_event_delete(mapper, connection, target) -> None:
     raise ImmutableConsentEventError("BiometricConsentEvent records are append-only and cannot be deleted.")
 
 
-@event.listens_for(Session, "do_orm_execute")
-def _block_bulk_consent_event_mutation(execute_state) -> None:
-    if not (execute_state.is_update or execute_state.is_delete):
-        return
-    statement = execute_state.statement
-    table = getattr(statement, "table", None)
-    if table is not None and table.name == BiometricConsentEvent.__tablename__:
-        raise ImmutableConsentEventError(
-            "BiometricConsentEvent table is append-only; bulk ORM update/delete is forbidden."
-        )
-
-
-@event.listens_for(Engine, "before_execute")
-def _block_engine_consent_event_dml(conn, clauseelement, multiparams, params, execution_options) -> None:
-    if isinstance(clauseelement, (Update, Delete)):
-        target_table = getattr(clauseelement, "table", None)
-        if target_table is not None and target_table.name == BiometricConsentEvent.__tablename__:
-            raise ImmutableConsentEventError(
-                "BiometricConsentEvent table is append-only; bulk/table UPDATE or DELETE is forbidden."
-            )
+register_append_only_listeners()

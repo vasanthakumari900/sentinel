@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "./api";
+import { clearPendingChallenge } from "./auth-challenge";
 import { authTokenStore } from "./auth-token";
 
 export interface User {
@@ -54,7 +55,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       typeof document !== "undefined" && /(?:^|;\s*)sentinel_csrf=/.test(document.cookie);
     const onPublicEntry =
       typeof window !== "undefined" &&
-      (window.location.pathname === "/login" || window.location.pathname === "/");
+      (window.location.pathname === "/login" ||
+        window.location.pathname === "/login/verify" ||
+        window.location.pathname === "/");
     if (onPublicEntry && !hasCsrfCookie) {
       Promise.resolve().then(() => {
         if (active) {
@@ -82,12 +85,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = (accessToken: string, authenticatedUser: User) => {
+    clearPendingChallenge();
     authTokenStore.set(accessToken);
     setUser(authenticatedUser);
     setIsLoading(false);
   };
 
   const logout = async () => {
+    clearPendingChallenge();
     authTokenStore.clear();
     try {
       await apiRequest("/api/v1/auth/logout", { method: "POST" });

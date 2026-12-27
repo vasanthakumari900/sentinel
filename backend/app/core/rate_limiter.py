@@ -343,6 +343,9 @@ def _client_ip_from_request(request: Request) -> Optional[str]:
 RATE_LIMIT_POLICIES: List[Tuple[str, int, float]] = [
     # (path_prefix, limit, window_seconds)
     ("/api/v1/auth/login", 10, 60.0),
+    ("/api/v1/auth/verify-email-otp", 15, 60.0),
+    ("/api/v1/auth/resend-email-otp", 5, 60.0),
+    ("/api/v1/auth/verify-mfa", 10, 60.0),
     ("/api/v1/auth/register", 5, 60.0),
     ("/api/v1/auth/refresh", 15, 60.0),
     ("/api/v1/auth/logout", 15, 60.0),

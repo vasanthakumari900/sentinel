@@ -34,6 +34,8 @@ from app.services.security.retention_service import retention_service
 from app.services.storage.storage_service import storage_service
 
 
+from app.tests.auth_test_helpers import login_with_email_otp
+
 def _make_id_png(text_line: str = "PAN: SYNPT0001A", label: str = "SYNTH HOLDER") -> bytes:
     img = np.ones((260, 420, 3), dtype=np.uint8) * 242
     cv2.putText(img, "GOVERNMENT IDENTITY TEST", (18, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (20, 20, 20), 2)
@@ -171,7 +173,7 @@ async def w_client(withdrawal_db):
 @pytest_asyncio.fixture
 async def w_admin_hdr(w_client, withdrawal_db):
     _, email, pw = withdrawal_db
-    res = await w_client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    res = await login_with_email_otp(w_client, email, pw)
     assert res.status_code == 200
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
@@ -186,7 +188,7 @@ async def _create_user(client, admin_hdr, *, role: str, tag: str) -> Tuple[str, 
     )
     assert reg.status_code == 200
     uid = reg.json()["id"]
-    login = await client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+    login = await login_with_email_otp(client, email, pw)
     assert login.status_code == 200
     return uid, {"Authorization": f"Bearer {login.json()['access_token']}"}, email, pw
 
@@ -260,7 +262,7 @@ async def test_authorization_csrf_initial_grant_and_not_requested_withdrawal(
 
     # Cookie auth without CSRF -> 403; with CSRF -> 200
     async with AsyncClient(transport=ASGITransport(app=fastapi_app), base_url="http://testserver") as cookie_c:
-        cl = await cookie_c.post("/api/v1/auth/login", json={"email": owner_email, "password": owner_pw})
+        cl = await login_with_email_otp(cookie_c, owner_email, owner_pw)
         assert cl.status_code == 200
         csrf = cookie_c.cookies.get("sentinel_csrf")
         assert csrf
@@ -1206,7 +1208,7 @@ async def test_sqlite_concurrent_withdrawal_atomic_cas_prevents_duplicate_events
     fastapi_app.dependency_overrides[get_db] = _conc_db
     try:
         async with AsyncClient(transport=ASGITransport(app=fastapi_app), base_url="http://testserver") as client:
-            login = await client.post("/api/v1/auth/login", json={"email": adm_email, "password": adm_pw})
+            login = await login_with_email_otp(client, adm_email, adm_pw)
             assert login.status_code == 200
             hdr = {"Authorization": f"Bearer {login.json()['access_token']}"}
 
