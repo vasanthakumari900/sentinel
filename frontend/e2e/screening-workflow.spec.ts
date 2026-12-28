@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signInWithEmailOtp } from "./helpers/otpAuth";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || "";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || "";
@@ -7,11 +8,7 @@ const SAMPLE_DOC_PATH = process.env.E2E_SAMPLE_DOC_PATH || "";
 test.describe("Screening, Case Governance & Integrity Verification", () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.");
-    await page.goto("/login");
-    await page.getByPlaceholder("operator@sentinel.gov.in").fill(ADMIN_EMAIL);
-    await page.getByPlaceholder("••••••••••••").fill(ADMIN_PASSWORD);
-    await page.getByRole("button", { name: /SIGN IN|AUTHENTICATE/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signInWithEmailOtp(page, ADMIN_EMAIL, ADMIN_PASSWORD);
   });
 
   test("creates case, uploads synthetic document, runs screening, and renders dossier & governance panels", async ({

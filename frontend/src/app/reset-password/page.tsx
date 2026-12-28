@@ -89,7 +89,7 @@ function ResetPasswordForm() {
           </div>
           <Link
             href="/login"
-            className="w-full py-3 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider uppercase transition flex items-center justify-center"
+            className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm transition flex items-center justify-center"
           >
             Proceed to Sign In
           </Link>
@@ -114,7 +114,7 @@ function ResetPasswordForm() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="12–72 bytes, 3+ types or 16+ chars"
                 disabled={submitting}
-                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
+                className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
               />
               <button
                 type="button"
@@ -163,7 +163,7 @@ function ResetPasswordForm() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter your new password"
                 disabled={submitting}
-                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
+                className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
               />
               <button
                 type="button"
@@ -179,7 +179,7 @@ function ResetPasswordForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider uppercase transition disabled:opacity-50 flex items-center justify-center space-x-2"
+            className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm transition disabled:opacity-50 flex items-center justify-center space-x-2"
           >
             <KeyRound className="w-4 h-4" />
             <span>{submitting ? "UPDATING..." : "Reset Password"}</span>
@@ -205,7 +205,7 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#132445_0%,#0B1220_48%,#060B16_100%)] text-[#F8FAFC] flex items-center justify-center p-4 sm:p-8">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="p-1.5 rounded-2xl bg-[#000000] border border-[#304970]/80 shadow-lg mb-3">
+          <div className="p-1.5 rounded-2xl bg-inset border border-border-strong shadow-lg mb-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sentinel-logo.png"

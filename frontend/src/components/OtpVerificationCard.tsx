@@ -51,14 +51,14 @@ function OfficialLogoAndLockHeader({ isMfa }: { isMfa: boolean }) {
   return (
     <div className="flex flex-col items-center mb-5 select-none">
       {/* Prominent official SENTINEL ID logo preserving exact 1:1 proportions and colors */}
-      <div className="relative flex items-center justify-center p-2 rounded-2xl bg-[#000000] border border-[#304970]/80 shadow-[0_14px_32px_rgba(0,0,0,0.6)]">
+      <div className="relative flex items-center justify-center p-2 rounded-2xl bg-inset border border-border-strong shadow-[0_14px_32px_rgba(0,0,0,0.5)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/sentinel-logo.png"
           alt="SENTINEL ID Logo"
           width={96}
           height={96}
-          className="w-20 h-20 sm:w-24 sm:h-24 aspect-square object-contain block"
+          className="w-20 h-20 sm:w-24 sm:h-24 aspect-square object-contain block rounded-xl mix-blend-lighten"
         />
         <span
           className={`absolute -bottom-2 -right-2 inline-flex items-center justify-center w-8 h-8 rounded-full border shadow-md ${
@@ -393,7 +393,7 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
               ))}
             </div>
 
-            <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] px-0.5">
+            <div className="flex items-center justify-between text-xs font-mono tabular-nums text-text-muted px-0.5">
               <span
                 className={`inline-flex items-center gap-1.5 ${
                   isExpired ? "text-[#F87171]" : secondsRemaining <= 60 ? "text-[#FBBF24]" : "text-[#94A3B8]"
@@ -411,7 +411,7 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
                   type="button"
                   onClick={handleResend}
                   disabled={resending || resendCooldown > 0 || isVerifying}
-                  className="inline-flex items-center gap-1 font-mono text-[#60A5FA] hover:text-[#93C5FD] disabled:text-[#64748B] disabled:cursor-not-allowed transition"
+                  className="inline-flex items-center gap-1 font-medium text-[#60A5FA] hover:text-[#93C5FD] disabled:text-text-muted disabled:cursor-not-allowed transition"
                 >
                   <RefreshCw className={`w-3 h-3 ${resending ? "animate-spin" : ""}`} />
                   <span>
@@ -428,7 +428,7 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
             <button
               type="submit"
               disabled={!isComplete || isVerifying || isExpired}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white font-mono font-bold text-xs tracking-wider uppercase shadow-lg shadow-[#1D4ED8]/25 transition disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-sm tracking-wide shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isVerifying ? (
                 <>
@@ -453,11 +453,11 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Login</span>
             </button>
-            <span className="font-mono text-[10px] text-[#64748B]">Single-use • TLS</span>
+            <span className="text-xs text-text-muted">Single-use • TLS</span>
           </div>
         </div>
 
-        <p className="mt-5 text-center text-[10px] font-mono text-[#64748B] leading-relaxed">
+        <p className="mt-5 text-center text-xs text-text-muted leading-relaxed">
           All verification attempts and challenge transitions are logged in the HMAC-SHA256 audit chain.
         </p>
       </div>

@@ -66,7 +66,7 @@ export default function ForensicViewer({
                 onClick={() => setViewMode("OVERLAY")}
                 aria-pressed={viewMode === "OVERLAY"}
                 className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                  viewMode === "OVERLAY" ? "bg-[#3B82F6] text-white font-bold" : "text-[#94A3B8] hover:text-[#F8FAFC]"
+                  viewMode === "OVERLAY" ? "bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold" : "text-[#94A3B8] hover:text-[#F8FAFC]"
                 }`}
               >
                 OVERLAY
@@ -122,7 +122,7 @@ export default function ForensicViewer({
                 onClick={() => setShowOverlay(!showOverlay)}
                 aria-pressed={showOverlay}
                 className={`flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-mono ${
-                  showOverlay ? "bg-[#3B82F6] text-white font-bold" : "text-[#94A3B8]"
+                  showOverlay ? "bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold" : "text-[#94A3B8]"
                 }`}
               >
                 <Eye className="w-3 h-3" />

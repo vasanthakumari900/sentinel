@@ -15,7 +15,10 @@ import {
 import { getDecisionBadgeMeta } from "@/lib/decisionDisplay";
 import { formatPercentage, formatTrustScoreValue } from "@/lib/trustDisplay";
 import { ScreeningCaseItem } from "@/lib/types";
-import { Info, Search, Trash2 } from "lucide-react";
+import { Search, Trash2, ChevronLeft, ChevronRight, FolderOpen } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { Alert } from "@/components/ui/Alert";
 
 async function fetchCasesList(
   search: string,
@@ -40,6 +43,9 @@ export default function HistoryPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [decisionFilter, setDecisionFilter] = useState("");
   const [hideEmptyPending, setHideEmptyPending] = useState(true);
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "score_desc" | "score_asc">("newest");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [actionError, setActionError] = useState("");
   const { isInvestigator, isAdmin } = useAuth();
 
@@ -111,6 +117,24 @@ export default function HistoryPage() {
     : cases;
   const hiddenEmptyCount = cases.length - visibleCases.length;
 
+  const sortedCases = [...visibleCases].sort((a, b) => {
+    if (sortBy === "oldest") return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+    if (sortBy === "score_desc") {
+      const sa = a.latest_trust_assessment?.trust_score ?? a.trust_score ?? -1;
+      const sb = b.latest_trust_assessment?.trust_score ?? b.trust_score ?? -1;
+      return sb - sa;
+    }
+    if (sortBy === "score_asc") {
+      const sa = a.latest_trust_assessment?.trust_score ?? a.trust_score ?? 999;
+      const sb = b.latest_trust_assessment?.trust_score ?? b.trust_score ?? 999;
+      return sa - sb;
+    }
+    return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+  });
+  const totalPages = Math.max(1, Math.ceil(sortedCases.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedCases = sortedCases.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   const getStatusAndOutcomeCell = (caseItem: ScreeningCaseItem) => {
     const workflowStatus = (caseItem.status || "").trim().toUpperCase();
     const riskLevel = (caseItem.final_risk_level || "").trim().toUpperCase();
@@ -172,7 +196,7 @@ export default function HistoryPage() {
 
     return (
       <div className="space-y-1">
-        <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${meta.tableBadgeStyle}`}>
+        <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold whitespace-nowrap ${meta.tableBadgeStyle}`}>
           {meta.label}
         </span>
         <div className="text-[10px] font-mono text-[#94A3B8]">
@@ -185,136 +209,160 @@ export default function HistoryPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="border-b border-[#24354F] pb-4">
-          <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase">
-            CASE ARCHIVE &amp; SCREENING LOGS
-          </div>
-          <h1 className="text-2xl font-black text-white tracking-wide">Screening History</h1>
+        <div className="border-b border-border-subtle pb-4">
+          <h1 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">Screening History</h1>
+          <p className="text-xs sm:text-[13px] text-text-muted mt-1">
+            Search, filter, sort, and export completed or in-progress screening dossiers.
+          </p>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-[#172438] border border-[#24354F] flex items-start space-x-3 text-xs font-mono text-[#94A3B8]">
-          <Info className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
-          <span>
-            Identity Trust Scores are non-probabilistic technical assessment indices, not calibrated fraud or authenticity probabilities. A LOW INDICATIVE RISK classification reflects local consistency checks only and never proves cryptographic issuer authenticity without validated signature verification.
-          </span>
-        </div>
+        <Alert variant="info">
+          Identity Trust Scores are non-probabilistic technical assessment indices, not calibrated fraud or authenticity probabilities. A LOW INDICATIVE RISK classification reflects local consistency checks only and never proves cryptographic issuer authenticity without validated signature verification.
+        </Alert>
 
-        {actionError && (
-          <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#334B6E] text-xs font-mono text-white">
-            {actionError}
-          </div>
-        )}
+        {actionError && <Alert variant="error">{actionError}</Alert>}
 
-        <div className="p-4 rounded-xl bg-[#172438] border border-[#24354F] flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
-          <div className="flex items-center space-x-2 bg-[#0F1A2C] border border-[#24354F] rounded-lg px-3 py-1.5 flex-1 max-w-sm">
-            <Search className="w-4 h-4 text-[#94A3B8]" />
+        <div className="p-4 rounded-xl bg-card border border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center space-x-2 bg-inset border border-border-subtle rounded-lg px-3 py-2 flex-1 min-w-[200px] max-w-sm">
+            <Search className="w-4 h-4 text-text-muted shrink-0" />
             <input
               type="text"
               aria-label="Search Case ID or title"
               placeholder="Search Case ID or title..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               onKeyDown={(e) => e.key === "Enter" && loadCases()}
-              className="bg-transparent text-white outline-none w-full placeholder-[#64748B]"
+              className="bg-transparent text-text-primary outline-none w-full placeholder:text-text-muted text-xs sm:text-[13px]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <select
               aria-label="Filter cases by decision"
               value={decisionFilter}
-              onChange={(e) => setDecisionFilter(e.target.value)}
-              className="bg-[#0F1A2C] border border-[#24354F] text-[#CBD5E1] rounded px-2.5 py-1.5 outline-none"
+              onChange={(e) => {
+                setDecisionFilter(e.target.value);
+                setPage(1);
+              }}
+              className="bg-inset border border-border-subtle text-text-secondary rounded-lg px-2.5 py-2 outline-none"
             >
-              <option value="">ALL DECISIONS</option>
+              <option value="">All decisions</option>
               <option value="PASS">PASS</option>
               <option value="REVIEW">REVIEW</option>
               <option value="FAIL">FAIL</option>
-              <option value="LEGACY">LEGACY (NO DECISION)</option>
+              <option value="LEGACY">Legacy (no decision)</option>
             </select>
 
             <select
               aria-label="Filter cases by risk level"
               value={riskFilter}
-              onChange={(e) => setRiskFilter(e.target.value)}
-              className="bg-[#0F1A2C] border border-[#24354F] text-[#CBD5E1] rounded px-2.5 py-1.5 outline-none"
+              onChange={(e) => {
+                setRiskFilter(e.target.value);
+                setPage(1);
+              }}
+              className="bg-inset border border-border-subtle text-text-secondary rounded-lg px-2.5 py-2 outline-none"
             >
-              <option value="">ALL RISK LEVELS</option>
-              <option value="LOW_RISK">LOW INDICATIVE RISK</option>
-              <option value="REQUIRES_REVIEW">REQUIRES REVIEW</option>
-              <option value="INCONCLUSIVE">INCONCLUSIVE</option>
-              <option value="SUSPICIOUS">SUSPICIOUS</option>
-              <option value="HIGH_FRAUD_RISK">HIGH FRAUD RISK</option>
+              <option value="">All risk levels</option>
+              <option value="LOW_RISK">Low indicative risk</option>
+              <option value="REQUIRES_REVIEW">Requires review</option>
+              <option value="INCONCLUSIVE">Inconclusive</option>
+              <option value="SUSPICIOUS">Suspicious</option>
+              <option value="HIGH_FRAUD_RISK">High fraud risk</option>
             </select>
 
             <select
               aria-label="Filter cases by workflow status"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-[#0F1A2C] border border-[#24354F] text-[#CBD5E1] rounded px-2.5 py-1.5 outline-none"
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              className="bg-inset border border-border-subtle text-text-secondary rounded-lg px-2.5 py-2 outline-none"
             >
-              <option value="">ALL STATUSES</option>
-              <option value="COMPLETED">COMPLETED</option>
-              <option value="CLOSED">CLOSED</option>
-              <option value="PENDING">PENDING</option>
-              <option value="PROCESSING">PROCESSING</option>
-              <option value="FAILED">FAILED</option>
+              <option value="">All statuses</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CLOSED">Closed</option>
+              <option value="PENDING">Pending</option>
+              <option value="PROCESSING">Processing</option>
+              <option value="FAILED">Failed</option>
             </select>
 
-            <label className="inline-flex items-center space-x-1.5 text-[11px] text-[#94A3B8] cursor-pointer select-none whitespace-nowrap">
+            <select
+              aria-label="Sort cases"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value as "newest" | "oldest" | "score_desc" | "score_asc");
+                setPage(1);
+              }}
+              className="bg-inset border border-border-subtle text-text-secondary rounded-lg px-2.5 py-2 outline-none"
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
+              <option value="score_desc">Sort: Highest score</option>
+              <option value="score_asc">Sort: Lowest score</option>
+            </select>
+
+            <label className="inline-flex items-center space-x-1.5 text-xs text-text-muted cursor-pointer select-none whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={hideEmptyPending}
-                onChange={(e) => setHideEmptyPending(e.target.checked)}
-                className="rounded border-[#334B6E] bg-[#0F1A2C] text-white"
+                onChange={(e) => {
+                  setHideEmptyPending(e.target.checked);
+                  setPage(1);
+                }}
+                className="rounded border-border-strong bg-inset text-primary"
               />
               <span>Hide 0-file drafts</span>
             </label>
 
             <button
               onClick={loadCases}
-              className="px-3 py-1.5 rounded bg-[#3B82F6] text-white hover:bg-[#2563EB] font-bold tracking-wide transition"
+              className="px-3.5 py-2 rounded-lg bg-primary text-white hover:bg-primary-hover font-semibold transition-colors"
             >
-              REFRESH
+              Refresh
             </button>
           </div>
         </div>
 
         {hiddenEmptyCount > 0 && (
-          <div className="text-[11px] font-mono text-[#94A3B8] flex items-center justify-between px-1">
+          <div className="text-[11px] font-mono text-[#94A3B8] flex items-center justify-between gap-3 px-1">
             <span>
               Hiding {hiddenEmptyCount} empty 0-file PENDING draft case(s). Screened documents appear immediately at the top.
             </span>
             <button
               type="button"
               onClick={() => setHideEmptyPending(false)}
-              className="text-[#CBD5E1] underline hover:text-[#F8FAFC]"
+              className="text-[#CBD5E1] underline hover:text-[#F8FAFC] whitespace-nowrap shrink-0"
             >
               Show all
             </button>
           </div>
         )}
 
-        <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F]">
+        <div className="p-5 sm:p-6 rounded-xl bg-card border border-border-subtle">
           {loading ? (
-            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">QUERYING ARCHIVES...</div>
-          ) : visibleCases.length > 0 ? (
+            <TableSkeleton rows={6} cols={6} />
+          ) : paginatedCases.length > 0 ? (
+            <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-mono">
+              <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#24354F] text-[#94A3B8]">
-                    <th className="pb-3 pr-3">CASE</th>
-                    <th className="pb-3 pr-3">DATE</th>
-                    <th className="pb-3 pr-3">FILES</th>
-                    <th className="pb-3 pr-3">DECISION</th>
-                    <th className="pb-3 pr-3">SCORE / EVIDENCE</th>
-                    <th className="pb-3 pr-3">ASSURANCE</th>
-                    <th className="pb-3 pr-3">STATUS</th>
-                    <th className="pb-3 text-right">ACTIONS</th>
+                  <tr className="border-b border-border-subtle text-text-muted">
+                    <th className="pb-3 pr-3 font-semibold">Case</th>
+                    <th className="pb-3 pr-3 font-semibold">Date</th>
+                    <th className="pb-3 pr-3 font-semibold">Files</th>
+                    <th className="pb-3 pr-3 font-semibold">Decision</th>
+                    <th className="pb-3 pr-3 font-semibold">Score / Evidence</th>
+                    <th className="pb-3 pr-3 font-semibold">Assurance</th>
+                    <th className="pb-3 pr-3 font-semibold">Status</th>
+                    <th className="pb-3 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#24354F]/80">
-                  {visibleCases.map((c) => {
+                <tbody className="divide-y divide-border-subtle/80">
+                  {paginatedCases.map((c) => {
                     const workflowStatus = (c.status || "").trim().toUpperCase();
                     const isNonCompletedWorkflow =
                       workflowStatus === "FAILED" ||
@@ -362,8 +410,8 @@ export default function HistoryPage() {
                               >
                                 {c.latest_decision.decision}
                               </span>
-                              <div className="text-[9px] text-[#94A3B8]">
-                                {c.latest_decision.human_generated ? "HUMAN" : "AUTO"} v{c.latest_decision.version_number}
+                              <div className="text-[11px] text-text-muted">
+                                {c.latest_decision.human_generated ? "Human" : "Auto"} v{c.latest_decision.version_number}
                               </div>
                             </div>
                           ) : (
@@ -378,17 +426,17 @@ export default function HistoryPage() {
                               <span className="font-bold text-[#06B6D4]">
                                 {formatTrustScoreValue(c.latest_trust_assessment.trust_score)}/100
                               </span>
-                              <div className="text-[9px] text-[#94A3B8]">
+                              <div className="text-[11px] text-text-muted tabular-nums">
                                 COV {formatPercentage(c.latest_trust_assessment.verification_coverage)} • CMP{" "}
                                 {formatPercentage(c.latest_trust_assessment.evidence_completeness)}
                               </div>
                             </div>
                           ) : hasScore ? (
                             <div className="space-y-0.5">
-                              <span className="font-bold text-white">
+                              <span className="font-bold font-mono tabular-nums text-text-primary">
                                 {formatNullableNumber(resolvedScore, "/100", "N/A")}
                               </span>
-                              <div className="text-[9px] text-[#94A3B8]">V9 LEGACY</div>
+                              <div className="text-[11px] text-text-muted">Legacy</div>
                             </div>
                           ) : (
                             <span className="text-[#94A3B8]">N/A</span>
@@ -451,10 +499,54 @@ export default function HistoryPage() {
                 </tbody>
               </table>
             </div>
-          ) : (
-            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
-              No matching screening cases located in archive.
+            <div className="mt-4 pt-4 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
+              <span className="tabular-nums">
+                Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, sortedCases.length)} of {sortedCases.length} case(s)
+              </span>
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label="Cases per page"
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="bg-inset border border-border-subtle rounded-lg px-2 py-1 text-text-secondary outline-none"
+                >
+                  <option value={10}>10 / page</option>
+                  <option value={25}>25 / page</option>
+                  <option value={50}>50 / page</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label="Previous page"
+                  className="p-1.5 rounded-lg bg-inset border border-border-subtle text-text-secondary hover:text-text-primary disabled:opacity-40 transition"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="tabular-nums px-1 text-text-primary">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Next page"
+                  className="p-1.5 rounded-lg bg-inset border border-border-subtle text-text-secondary hover:text-text-primary disabled:opacity-40 transition"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
+            </>
+          ) : (
+            <EmptyState
+              icon={<FolderOpen className="w-6 h-6" />}
+              title="No matching screening cases"
+              description="Adjust your search or filters, or start a new document screening case."
+            />
           )}
         </div>
       </div>

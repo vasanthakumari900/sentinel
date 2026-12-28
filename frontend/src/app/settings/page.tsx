@@ -249,7 +249,7 @@ export default function SettingsPage() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-bold uppercase transition"
+                className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase transition"
               >
                 UPDATE PASSWORD
               </button>
@@ -292,7 +292,7 @@ export default function SettingsPage() {
                   />
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-lg bg-[#3B82F6] text-white font-bold uppercase"
+                    className="w-full py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase"
                   >
                     VERIFY & ACTIVATE MFA
                   </button>
@@ -304,7 +304,7 @@ export default function SettingsPage() {
                   </p>
                   <button
                     onClick={startMfaSetup}
-                    className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-bold uppercase transition"
+                    className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase transition"
                   >
                     ENROLL AUTHENTICATOR APP
                   </button>
@@ -495,7 +495,7 @@ export default function SettingsPage() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider uppercase transition flex items-center space-x-2"
+                className="px-6 py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-mono font-bold text-xs tracking-wider uppercase transition flex items-center space-x-2"
               >
                 <Save className="w-4 h-4" />
                 <span>SAVE SYSTEM THRESHOLDS</span>

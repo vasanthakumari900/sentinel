@@ -5,7 +5,9 @@ import AppShell from "@/components/AppShell";
 import { apiRequest } from "@/lib/api";
 import { formatNullableNumber, formatVerificationStatus } from "@/lib/statusDisplay";
 import { AnalyticsSummary } from "@/lib/types";
-import { ShieldAlert, FileText, Info, AlertTriangle, Clock, ShieldCheck } from "lucide-react";
+import { ShieldAlert, FileText, Clock, ShieldCheck } from "lucide-react";
+import { KpiGridSkeleton } from "@/components/ui/Skeleton";
+import { Alert } from "@/components/ui/Alert";
 
 export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsSummary | null>(null);
@@ -227,80 +229,71 @@ export default function AnalyticsPage() {
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto space-y-6">
-        <div className="border-b border-[#24354F] pb-4">
-          <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase">
-            STATISTICAL INTELLIGENCE
-          </div>
-          <h1 className="text-2xl font-black text-white tracking-wide">
+        <div className="border-b border-border-subtle pb-4">
+          <h1 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
             Screening Outcomes &amp; Evidence Analytics
           </h1>
-          <p className="text-xs text-[#94A3B8] mt-1">
+          <p className="text-xs sm:text-[13px] text-text-muted mt-1">
             Telemetry computed strictly from recorded backend cases. Numeric scores are non-probabilistic technical assessment indices.
           </p>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-[#172438] border border-[#24354F] flex items-start space-x-3 text-xs font-mono text-[#94A3B8]">
-          <Info className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
-          <span>
-            Technical Trust Scores do not represent calibrated fraud or authenticity probabilities, and LOW INDICATIVE RISK outcomes never establish issuer-verified identity authenticity on their own.
-          </span>
-        </div>
+        <Alert variant="info">
+          Technical Trust Scores do not represent calibrated fraud or authenticity probabilities, and LOW INDICATIVE RISK outcomes never establish issuer-verified identity authenticity on their own.
+        </Alert>
 
         {loadError && (
-          <div className="p-4 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/40 flex items-center space-x-3 text-xs font-mono text-red-200">
-            <AlertTriangle className="w-4 h-4 text-[#EF4444] shrink-0" />
-            <span>Unable to load analytics summary: {loadError}</span>
-          </div>
+          <Alert variant="error" title="Unable to load analytics summary">
+            {loadError}
+          </Alert>
         )}
 
+        {loading ? (
+          <KpiGridSkeleton count={3} />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
-            <div className="text-xs font-mono text-[#94A3B8]">MEAN TECHNICAL TRUST SCORE</div>
-            <div className="text-3xl font-black font-mono text-white mt-2">
-              {loading ? "..." : avgScoreDisplay}{" "}
-              {!loading && avgScoreDisplay !== "N/A" && (
-                <span className="text-sm font-normal text-[#94A3B8]">/ 100</span>
+          <div className="p-5 rounded-xl bg-card border border-border-subtle">
+            <div className="text-xs font-medium text-text-muted">Mean Technical Trust Score</div>
+            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+              {avgScoreDisplay}{" "}
+              {avgScoreDisplay !== "N/A" && (
+                <span className="text-sm font-normal text-text-muted">/ 100</span>
               )}
             </div>
-            <div className="text-[11px] text-[#94A3B8] font-mono mt-1">
-              {loading
-                ? "Loading telemetry..."
-                : !hasSummary
+            <div className="text-xs text-text-muted mt-1.5">
+              {!hasSummary
                 ? "Telemetry unavailable due to API error"
                 : processedCases === null || processedCases === 0
                 ? "Unavailable until at least one screening completes"
                 : scoredCases === 0 || validAvgScore === null
                 ? "No scored completed screenings available"
                 : scoredCases !== null
-                ? `Mean across ${scoredCases} scored of ${processedCases} completed screening(s) • Non-probabilistic`
-                : `Mean across ${processedCases} completed screening(s) • Non-probabilistic`}
+                ? `Mean across ${scoredCases} scored of ${processedCases} completed screening(s)`
+                : `Mean across ${processedCases} completed screening(s)`}
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
-            <div className="text-xs font-mono text-[#94A3B8]">HIGH FRAUD RISK SHARE</div>
-            <div className="text-3xl font-black font-mono text-white mt-2">
-              {loading ? "..." : highRiskRateDisplay}
+          <div className="p-5 rounded-xl bg-card border border-border-subtle">
+            <div className="text-xs font-medium text-text-muted">High Fraud Risk Share</div>
+            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+              {highRiskRateDisplay}
             </div>
-            <div className="text-[11px] text-[#94A3B8] font-mono mt-1">
-              {loading ? "Loading telemetry..." : highRiskSubtext}
-            </div>
+            <div className="text-xs text-text-muted mt-1.5">{highRiskSubtext}</div>
           </div>
 
-          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
-            <div className="text-xs font-mono text-[#94A3B8]">INTERNAL INTEGRITY LEDGER</div>
-            <div className="text-3xl font-black font-mono text-white mt-2">
-              {loading ? "..." : formatNullableNumber(totalLedgerRecords)}
+          <div className="p-5 rounded-xl bg-card border border-border-subtle">
+            <div className="text-xs font-medium text-text-muted">Internal Integrity Ledger</div>
+            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+              {formatNullableNumber(totalLedgerRecords)}
             </div>
-            <div className="text-[11px] text-[#94A3B8] font-mono mt-1">
-              {loading
-                ? "Loading ledger count..."
-                : hasSummary
-                ? `Hash-chained case integrity records across ${formatNullableNumber(totalCases)} total case(s)`
+            <div className="text-xs text-text-muted mt-1.5 tabular-nums">
+              {hasSummary
+                ? `Hash-chained records across ${formatNullableNumber(totalCases)} total case(s)`
                 : "Integrity ledger telemetry unavailable"}
             </div>
           </div>
         </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
@@ -654,7 +647,7 @@ export default function AnalyticsPage() {
                           <td className="py-2 pr-3 text-[#F87171]">{counts.FAILED ?? 0}</td>
                           <td className="py-2 pr-3 text-[#FBBF24]">{counts.INCONCLUSIVE ?? 0}</td>
                           <td className="py-2 pr-3 text-[#94A3B8]">{counts.NOT_AVAILABLE ?? 0}</td>
-                          <td className="py-2 text-[#64748B]">{counts.NOT_APPLICABLE ?? 0}</td>
+                          <td className="py-2 text-text-muted">{counts.NOT_APPLICABLE ?? 0}</td>
                         </tr>
                       ))}
                     </tbody>

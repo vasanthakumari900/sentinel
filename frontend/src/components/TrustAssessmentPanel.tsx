@@ -242,7 +242,7 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
       {/* Explicit Phase B Authority Notice */}
       {conf.explanation && (
         <div className="flex items-start gap-2 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/40 px-3 py-2 text-xs text-[#FCA5A5]">
-          <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
+          <AlertCircle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
           <span>{conf.explanation}</span>
         </div>
       )}
@@ -353,7 +353,7 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="text-xs font-semibold text-[#F8FAFC] truncate">{cat.label}</span>
                       {cat.provisional_weight && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#172438] border border-[#334155] font-mono text-[9px] text-[#94A3B8]">
+                        <span className="px-1.5 py-0.5 rounded bg-[#172438] border border-[#334155] font-mono text-[11px] text-[#94A3B8]">
                           PROVISIONAL {Math.round(cat.weight * 100)}%
                         </span>
                       )}
@@ -413,7 +413,7 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                                   {ev.verification_method}
                                 </span>
                                 <span
-                                  className={`px-1.5 py-0.5 rounded border font-mono text-[9px] font-semibold ${evBadge.className}`}
+                                  className={`px-1.5 py-0.5 rounded border font-mono text-[11px] font-semibold ${evBadge.className}`}
                                 >
                                   {evBadge.label}
                                 </span>

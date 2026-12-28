@@ -58,7 +58,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/dashboard"
-              className="flex items-center space-x-2 px-3 sm:px-4 py-2 rounded bg-[#3B82F6] hover:bg-[#2563EB] text-white text-xs font-bold font-mono tracking-wider whitespace-nowrap shrink-0 transition"
+              className="flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 transition"
             >
               <span>ACCESS CONSOLE</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -92,7 +92,7 @@ export default function LandingPage() {
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <Link
               href="/screening/new"
-              className="px-6 py-3 rounded bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider shadow-lg flex items-center space-x-2 transition"
+              className="px-6 py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm shadow-sm flex items-center space-x-2 transition"
             >
               <Fingerprint className="w-4 h-4" />
               <span>START LIVE SCREENING</span>
@@ -133,7 +133,7 @@ export default function LandingPage() {
       <section className="py-20 border-b border-[#24354F] bg-[#172438]">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-14">
-            <span className="text-xs font-mono text-[#94A3B8] tracking-widest uppercase">PROBLEM STATEMENT SIH26188</span>
+            <span className="text-xs font-medium text-accent tracking-wider uppercase">Enterprise &amp; Campus Identity Screening</span>
             <h2 className="text-3xl font-bold text-white mt-2">The Counterfeit Identity Crisis</h2>
             <p className="text-sm text-[#94A3B8] max-w-2xl mx-auto mt-2">
               Sophisticated document tampering, photo swapping, and synthetic deepfake images challenge law enforcement and border agencies.
@@ -213,7 +213,7 @@ export default function LandingPage() {
                 onClick={() => setActiveStep(idx)}
                 className={`px-3 py-1.5 rounded text-xs font-mono transition-all ${
                   activeStep === idx
-                    ? "bg-[#3B82F6] text-white font-bold shadow-md scale-105"
+                    ? "bg-primary text-white font-semibold shadow-sm"
                     : "bg-[#0F1A2C] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#24354F]"
                 }`}
               >
@@ -241,7 +241,7 @@ export default function LandingPage() {
           <div className="flex items-center space-x-2">
             <ShieldAlert className="w-4 h-4 text-white" />
             <span className="text-[#E2E8F0] font-bold">SENTINEL ID</span>
-            <span>— Ministry of Home Affairs | SIH26188</span>
+            <span>— Enterprise &amp; Campus Identity Screening</span>
           </div>
           <div>
             Built with Next.js, FastAPI, OpenCV, and internal SHA-256 / HMAC-SHA256 integrity chains.

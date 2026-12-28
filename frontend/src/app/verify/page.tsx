@@ -14,6 +14,7 @@ export default function DocumentVerificationPage() {
   const [result, setResult] = useState<VerifyHashResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const computeSHA256 = async (file: File): Promise<string> => {
@@ -107,7 +108,19 @@ export default function DocumentVerificationPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="p-8 border-2 border-dashed border-[#24354F] hover:border-[#475569] rounded-xl text-center cursor-pointer transition bg-[#172438] flex flex-col items-center justify-center space-y-3"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              void handleFileChange(e.dataTransfer.files);
+            }}
+            className={`p-8 border-2 border-dashed rounded-xl text-center cursor-pointer transition bg-card flex flex-col items-center justify-center space-y-3 ${
+              dragging ? "border-[#3B82F6] bg-[#2563EB]/10" : "border-border-subtle hover:border-border-strong"
+            }`}
           >
             <input
               type="file"
@@ -135,17 +148,17 @@ export default function DocumentVerificationPage() {
                 value={hashInput}
                 onChange={(e) => setHashInput(e.target.value)}
                 placeholder="e.g., e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-3 text-xs text-white placeholder-[#64748B] outline-none font-mono"
+                className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] rounded-lg p-3 text-xs sm:text-[13px] text-text-primary placeholder:text-text-muted outline-none font-mono"
               />
             </div>
 
             <button
               onClick={executeVerification}
               disabled={loading}
-              className="w-full py-3 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider uppercase transition flex items-center justify-center space-x-2"
+              className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm transition flex items-center justify-center space-x-2 disabled:opacity-50"
             >
               {loading ? (
-                <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
                   <Search className="w-4 h-4" />

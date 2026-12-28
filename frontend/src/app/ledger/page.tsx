@@ -7,6 +7,7 @@ import { formatLocalDateTime } from "@/lib/clientHelpers";
 import { useAuth } from "@/lib/auth-context";
 import { ChainVerifyResult, LedgerRecordItem, LedgerStatusInfo } from "@/lib/types";
 import { Search, ShieldCheck, Copy, Check, Info, AlertCircle } from "lucide-react";
+import { TableSkeleton } from "@/components/ui/Skeleton";
 
 export default function IntegrityLedgerPage() {
   const [records, setRecords] = useState<LedgerRecordItem[]>([]);
@@ -80,7 +81,7 @@ export default function IntegrityLedgerPage() {
           {isInvestigator && (
             <button
               onClick={verifyLedgerChain}
-              className="px-4 py-2 rounded-lg bg-[#3B82F6] text-white font-mono font-bold text-xs uppercase flex items-center space-x-2 hover:bg-[#2563EB] transition"
+              className="px-4 py-2 rounded-lg bg-primary text-white font-semibold text-xs sm:text-[13px] flex items-center space-x-2 hover:bg-primary-hover transition-colors"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>AUDIT INTERNAL HASH CHAIN</span>
@@ -168,15 +169,13 @@ export default function IntegrityLedgerPage() {
             placeholder="Search by Document SHA-256 or Case ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="bg-transparent text-white outline-none w-full placeholder-[#64748B]"
+            className="bg-transparent text-text-primary outline-none w-full placeholder:text-text-muted"
           />
         </div>
 
-        <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F]">
+        <div className="p-6 rounded-xl bg-card border border-border-subtle">
           {loading ? (
-            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
-              LOADING INTERNAL INTEGRITY LEDGER...
-            </div>
+            <TableSkeleton rows={6} cols={6} />
           ) : loadError ? (
             <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
               Integrity ledger records unavailable due to API error above.

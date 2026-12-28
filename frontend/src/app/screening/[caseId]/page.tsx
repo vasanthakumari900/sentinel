@@ -343,7 +343,7 @@ export default function ScreeningResultPage() {
           <div className="text-white text-sm">{error || "Case record not found."}</div>
           <button
             onClick={() => router.push("/dashboard")}
-            className="px-4 py-2 bg-[#3B82F6] text-white font-bold text-xs rounded hover:bg-[#2563EB] transition"
+            className="px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs rounded hover:bg-[#2563EB] transition"
           >
             RETURN TO DASHBOARD
           </button>
@@ -493,7 +493,7 @@ export default function ScreeningResultPage() {
                 <span className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase">
                   FORENSIC SCREENING DOSSIER
                 </span>
-                <span className="text-[#64748B]">•</span>
+                <span className="text-[#94A3B8]">•</span>
                 <span className="text-xs font-mono text-white font-bold">{caseData.case_id}</span>
                 {workflowStatus && (
                   <span className={`px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${workflowBadgeStyle}`}>
@@ -511,7 +511,7 @@ export default function ScreeningResultPage() {
             <button
               onClick={handleDownloadPdf}
               disabled={downloadingPdf || !caseData.analysis || isNonCompletedWorkflow}
-              className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#3B82F6] text-white font-bold hover:bg-[#2563EB] transition disabled:opacity-50"
+              className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold hover:bg-[#2563EB] transition disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{downloadingPdf ? "DECRYPTING PDF..." : "EXPORT OFFICIAL PDF"}</span>
@@ -777,7 +777,7 @@ export default function ScreeningResultPage() {
                   onClick={() => setSelectedLedgerDoc("ALL")}
                   className={`px-2.5 py-1 rounded border transition ${
                     activeLedgerFilter === "ALL"
-                      ? "bg-[#3B82F6] text-white border-white font-bold"
+                      ? "bg-[#2563EB] text-white border-white font-bold"
                       : "bg-[#0F1A2C] text-[#94A3B8] border-[#24354F] hover:text-[#F8FAFC]"
                   }`}
                 >
@@ -789,7 +789,7 @@ export default function ScreeningResultPage() {
                     onClick={() => setSelectedLedgerDoc(docId)}
                     className={`px-2.5 py-1 rounded border transition ${
                       activeLedgerFilter === docId
-                        ? "bg-[#3B82F6] text-white border-white font-bold"
+                        ? "bg-[#2563EB] text-white border-white font-bold"
                         : "bg-[#0F1A2C] text-[#94A3B8] border-[#24354F] hover:text-[#F8FAFC]"
                     }`}
                   >
@@ -910,7 +910,7 @@ export default function ScreeningResultPage() {
                 onClick={() => setSelectedDocIndex(idx)}
                 className={`px-3 py-1.5 rounded border flex items-center space-x-2 transition ${
                   idx === selectedDocIndex
-                    ? "bg-[#3B82F6] text-white border-white font-bold"
+                    ? "bg-[#2563EB] text-white border-white font-bold"
                     : "bg-[#172438] text-[#CBD5E1] border-[#24354F] hover:border-[#334B6E]"
                 }`}
               >
@@ -958,7 +958,7 @@ export default function ScreeningResultPage() {
               const clsState = String(clsInfo?.classification_state || "UNKNOWN").toUpperCase();
               const clsBadgeStyle =
                 clsState === "NON_ID_UNSUPPORTED"
-                  ? "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/40"
+                  ? "bg-[#EF4444]/15 text-[#F87171] border-[#EF4444]/40"
                   : clsState === "UNKNOWN"
                   ? "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40"
                   : "bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/40";
@@ -967,7 +967,7 @@ export default function ScreeningResultPage() {
                 perspStatus === "APPLIED"
                   ? "text-[#10B981]"
                   : perspStatus === "FAILED"
-                  ? "text-[#EF4444]"
+                  ? "text-[#F87171]"
                   : "text-[#CBD5E1]";
               const warnings = Array.isArray(preproc?.warnings) ? preproc.warnings : [];
               const origRes = preproc?.original_resolution;

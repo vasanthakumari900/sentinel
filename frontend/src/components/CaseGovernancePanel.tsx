@@ -347,7 +347,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
               type="button"
               disabled={submitting}
               onClick={() => void handleReopenCase()}
-              className="px-3 py-1 rounded bg-[#3B82F6] hover:bg-[#2563EB] text-white text-[10px] font-bold uppercase disabled:opacity-50"
+              className="px-3 py-1 rounded bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[10px] font-bold uppercase disabled:opacity-50"
             >
               REOPEN CASE
             </button>
@@ -540,7 +540,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleAssignCase()}
-                className="px-3 py-1.5 rounded bg-[#3B82F6] text-white font-bold uppercase disabled:opacity-50"
+                className="px-3 py-1.5 rounded bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase disabled:opacity-50"
               >
                 SAVE
               </button>
@@ -623,7 +623,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                         type="button"
                         disabled={submitting}
                         onClick={() => void handleDecision(ov.id, "approve")}
-                        className="px-3 py-1 rounded bg-[#3B82F6] text-white font-bold uppercase disabled:opacity-50"
+                        className="px-3 py-1 rounded bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase disabled:opacity-50"
                       >
                         APPROVE
                       </button>
@@ -707,7 +707,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
             <button
               type="submit"
               disabled={submitting}
-              className="py-2 px-3 rounded bg-[#3B82F6] text-white font-bold uppercase disabled:opacity-50"
+              className="py-2 px-3 rounded bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase disabled:opacity-50"
             >
               REQUEST OVERRIDE
             </button>

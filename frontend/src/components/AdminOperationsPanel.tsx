@@ -397,7 +397,7 @@ export default function AdminOperationsPanel() {
             <button
               type="submit"
               disabled={busy}
-              className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-bold uppercase flex items-center space-x-2 disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase flex items-center space-x-2 disabled:opacity-50"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>PROVISION OPERATOR</span>

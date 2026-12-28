@@ -2,21 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --sentinel-bg: #0B1220;
+  --sentinel-surface: #111C2E;
+  --sentinel-card: #172438;
+  --sentinel-inset: #0F1A2C;
+  --sentinel-hover: #1E2F4A;
+  --sentinel-border: #24354F;
+  --sentinel-border-strong: #334B6E;
+  --sentinel-primary: #2563EB;
+  --sentinel-primary-hover: #1D4ED8;
+  --sentinel-accent: #06B6D4;
+  --sentinel-text-primary: #F8FAFC;
+  --sentinel-text-secondary: #CBD5E1;
+  --sentinel-text-muted: #94A3B8;
+  --sentinel-success: #10B981;
+  --sentinel-warning: #F59E0B;
+  --sentinel-error: #EF4444;
+  --sentinel-error-text: #F87171;
+}
+
 @layer base {
   html {
-    background-color: #0B1220;
-    color: #F8FAFC;
+    background-color: var(--sentinel-bg);
+    color: var(--sentinel-text-primary);
     color-scheme: dark;
   }
 
   body {
-    background-color: #0B1220;
-    color: #F8FAFC;
+    background-color: var(--sentinel-bg);
+    color: var(--sentinel-text-primary);
     @apply font-sans antialiased min-h-screen;
   }
 
   *:focus-visible {
-    outline: 2px solid rgba(59, 130, 246, 0.65);
+    outline: 2px solid rgba(59, 130, 246, 0.85);
     outline-offset: 2px;
   }
 
@@ -26,14 +46,14 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #0B1220;
+    background: var(--sentinel-bg);
   }
   ::-webkit-scrollbar-thumb {
-    background: #24354F;
+    background: var(--sentinel-border);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #334B6E;
+    background: var(--sentinel-border-strong);
   }
 }
 
@@ -42,4 +62,38 @@
   background-image:
     linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  main {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  main * {
+    color: #0F172A !important;
+    border-color: #CBD5E1 !important;
+    box-shadow: none !important;
+  }
 }

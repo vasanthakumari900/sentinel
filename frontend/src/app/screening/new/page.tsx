@@ -414,7 +414,7 @@ export default function NewScreeningPage() {
 
         {errorMsg && (
           <div className="p-3 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-xs font-mono text-red-200 flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#F87171] shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -432,7 +432,7 @@ export default function NewScreeningPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Intake Review - Applicant Reference"
-                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] rounded-lg px-3 py-2 text-xs text-white placeholder-[#64748B] outline-none font-mono"
+                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] rounded-lg px-3 py-2 text-xs text-white placeholder-[#94A3B8] outline-none font-mono"
               />
             </div>
             <div>
@@ -445,7 +445,7 @@ export default function NewScreeningPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g., Document-only intake or selfie-corroborated workflow"
-                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] rounded-lg px-3 py-2 text-xs text-white placeholder-[#64748B] outline-none font-mono"
+                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] rounded-lg px-3 py-2 text-xs text-white placeholder-[#94A3B8] outline-none font-mono"
               />
             </div>
           </div>
@@ -538,7 +538,7 @@ export default function NewScreeningPage() {
               <div className="flex space-x-3">
                 <button
                   onClick={capturePhoto}
-                  className="px-4 py-1.5 rounded bg-[#3B82F6] text-white font-mono text-xs font-bold"
+                  className="px-4 py-1.5 rounded bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-mono text-xs font-bold"
                 >
                   CAPTURE FRAME
                 </button>
@@ -646,7 +646,7 @@ export default function NewScreeningPage() {
           <button
             onClick={executePipeline}
             disabled={uploads.length === 0}
-            className="w-full py-4 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-black text-xs tracking-wider uppercase shadow-md transition disabled:opacity-50 flex items-center justify-center space-x-2"
+            className="w-full py-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-mono font-black text-xs tracking-wider uppercase shadow-md transition disabled:opacity-50 flex items-center justify-center space-x-2"
           >
             <Play className="w-4 h-4 fill-black" />
             <span>EXECUTE EVIDENCE SCREENING PIPELINE</span>
@@ -680,7 +680,7 @@ export default function NewScreeningPage() {
                       void runScreeningSubmission(true);
                     }
                   }}
-                  className="px-4 py-1.5 rounded bg-[#3B82F6] text-white font-bold"
+                  className="px-4 py-1.5 rounded bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold"
                 >
                   I CONSENT &amp; PROCEED
                 </button>

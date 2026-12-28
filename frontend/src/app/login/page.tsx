@@ -147,19 +147,27 @@ export default function LoginPage() {
       <div className="hidden lg:flex lg:w-1/2 xl:w-[54%] relative overflow-hidden border-r border-[#24354F] bg-[#111C2E] p-12 xl:p-16 flex-col justify-between">
         <div className="absolute inset-0 cyber-grid opacity-40 pointer-events-none" />
 
-        <div className="relative z-10 flex items-center space-x-3.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/sentinel-logo.png"
-            alt="SENTINEL ID Logo"
-            className="w-11 h-11 rounded-xl border border-[#24354F] bg-[#0F1A2C] object-contain p-0.5 shadow-lg"
-          />
-          <div>
-            <div className="text-lg font-black tracking-[0.18em] text-white">SENTINEL ID</div>
-            <div className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#06B6D4]/90">
-              Enterprise &amp; Campus Identity Screening
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <div className="flex items-center space-x-3.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/sentinel-logo.png"
+              alt="SENTINEL ID Logo"
+              className="w-11 h-11 rounded-xl border border-border-subtle bg-inset object-contain p-0.5 shadow-lg"
+            />
+            <div>
+              <div className="text-lg font-black tracking-[0.18em] text-text-primary">SENTINEL ID</div>
+              <div className="text-[11px] font-medium tracking-wider uppercase text-accent">
+                Enterprise &amp; Campus Identity Screening
+              </div>
             </div>
           </div>
+          <Link
+            href="/"
+            className="text-xs font-medium text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap"
+          >
+            ← Overview
+          </Link>
         </div>
 
         <div className="relative z-10 space-y-8 max-w-xl">
@@ -282,7 +290,7 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     disabled={isLoading}
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -313,7 +321,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
                     disabled={isLoading}
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -329,7 +337,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full mt-2 py-3 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider uppercase transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-sm"
+                className="w-full mt-2 py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm tracking-wide transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-sm"
               >
                 {isLoading ? (
                   <>
@@ -347,25 +355,23 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="pt-4 border-t border-[#24354F]/80 space-y-2.5 text-[11px] text-[#94A3B8]">
-              <div className="flex items-center justify-between">
-                <span>New to SENTINEL ID?</span>
-                <Link
-                  href="/register"
-                  className="font-mono font-semibold text-[#60A5FA] hover:text-[#93C5FD] transition"
-                >
-                  Create Account
-                </Link>
-              </div>
-              <div className="flex justify-end">
-                <Link href="/" className="font-mono text-[#CBD5E1] hover:text-[#F8FAFC] transition">
-                  Overview
-                </Link>
-              </div>
+            <div className="pt-4 border-t border-border-subtle flex items-center justify-between text-xs text-text-muted">
+              <span>New to SENTINEL ID?</span>
+              <Link
+                href="/register"
+                className="font-semibold text-[#60A5FA] hover:text-[#93C5FD] transition"
+              >
+                Create Account
+              </Link>
+            </div>
+            <div className="flex lg:hidden justify-center pt-1">
+              <Link href="/" className="text-xs text-text-muted hover:text-text-primary transition">
+                ← Back to Overview
+              </Link>
             </div>
           </div>
 
-          <p className="text-center text-[10px] font-mono text-[#94A3B8] leading-relaxed">
+          <p className="text-center text-xs text-text-muted leading-relaxed">
             Every sign-in requires email OTP verification. Login attempts, access denials, and verification events are recorded in the tamper-evident HMAC audit trail.
           </p>
         </div>

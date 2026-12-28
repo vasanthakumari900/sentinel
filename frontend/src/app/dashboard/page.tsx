@@ -12,6 +12,8 @@ import {
   getSufficiencyStateLabel,
 } from "@/lib/statusDisplay";
 import { AnalyticsSummary, ScreeningCaseItem } from "@/lib/types";
+import { KpiGridSkeleton, TableSkeleton } from "@/components/ui/Skeleton";
+import { Alert } from "@/components/ui/Alert";
 import {
   ShieldAlert,
   ShieldCheck,
@@ -21,18 +23,28 @@ import {
   ArrowRight,
   FolderOpen,
   Activity,
-  AlertTriangle,
   Info,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<AnalyticsSummary | null>(null);
   const [recentCases, setRecentCases] = useState<ScreeningCaseItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showDisclosure, setShowDisclosure] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [casesError, setCasesError] = useState<string | null>(null);
   const { user, isInvestigator } = useAuth();
   const canScreen = isInvestigator || user?.role === "CUSTOMER";
+  const isCustomer = user?.role === "CUSTOMER";
+  const roleSubtitle = isCustomer
+    ? "Track your submitted screenings, trust assessments, and review status."
+    : user?.role === "VERIFICATION_OFFICER"
+      ? "Review pending verifications, evidence coverage, and screening outcomes."
+      : user?.role === "INVESTIGATOR"
+        ? "Monitor assigned investigations, high-risk flags, and recent case activity."
+        : "Operational overview across screening volume, decisions, and pending governance reviews.";
 
   useEffect(() => {
     if (!user) {
@@ -137,7 +149,7 @@ export default function DashboardPage() {
 
     return (
       <div className="space-y-1">
-        <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${meta.tableBadgeStyle}`}>
+        <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold whitespace-nowrap ${meta.tableBadgeStyle}`}>
           {meta.label}
         </span>
         <div className="text-[10px] font-mono text-[#94A3B8]">
@@ -303,20 +315,18 @@ export default function DashboardPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#24354F] pb-5">
-          <div>
-            <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase font-semibold">
-              OPERATIONAL INTELLIGENCE COMMAND
-            </div>
-            <h1 className="text-2xl font-black text-white tracking-wide">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border-subtle pb-4">
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
               Document Screening Dashboard
             </h1>
+            <p className="text-xs sm:text-[13px] text-text-muted">{roleSubtitle}</p>
           </div>
 
           {canScreen && (
             <Link
               href="/screening/new"
-              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider transition shrink-0 shadow"
+              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-xs sm:text-[13px] transition-colors shrink-0 shadow-sm"
             >
               <PlusCircle className="w-4 h-4" />
               <span>NEW SCREENING CASE</span>
@@ -324,122 +334,151 @@ export default function DashboardPage() {
           )}
         </div>
 
-        <div className="p-3.5 rounded-lg bg-[#172438] border border-[#24354F] flex items-start space-x-3 text-xs font-mono text-[#94A3B8]">
-          <Info className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
-          <span>
-            Identity Trust Scores are non-probabilistic technical assessment indices. A LOW INDICATIVE RISK classification reflects local signal consistency or absence of detected heuristic anomalies and never establishes cryptographic issuer authenticity without validated issuer-signature verification.
-          </span>
+        <div className="rounded-lg bg-card border border-border-subtle">
+          <button
+            type="button"
+            onClick={() => setShowDisclosure((prev) => !prev)}
+            aria-expanded={showDisclosure}
+            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left text-xs text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <Info className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                Identity Trust Scores are non-probabilistic technical assessment indices, not proof of issuer authenticity.
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-text-muted shrink-0 whitespace-nowrap">
+              <span>{showDisclosure ? "Hide" : "Details"}</span>
+              {showDisclosure ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </span>
+          </button>
+          {showDisclosure && (
+            <div className="px-3.5 pb-3 pt-1 text-xs text-text-muted leading-relaxed border-t border-border-subtle">
+              A LOW INDICATIVE RISK classification reflects local signal consistency or absence of detected heuristic anomalies and never establishes cryptographic issuer authenticity without validated issuer-signature verification.
+            </div>
+          )}
         </div>
 
         {combinedErrors.length > 0 && (
-          <div className="p-4 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/40 flex items-center space-x-3 text-xs font-mono text-red-200">
-            <AlertTriangle className="w-4 h-4 text-[#EF4444] shrink-0" />
-            <span>Unable to retrieve live dashboard telemetry: {combinedErrors.join(" | ")}</span>
-          </div>
+          <Alert variant="error" title="Unable to retrieve live dashboard telemetry">
+            {combinedErrors.join(" | ")}
+          </Alert>
         )}
 
+        {loading ? (
+          <KpiGridSkeleton count={4} />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
+          <div className="p-5 rounded-xl bg-card border border-border-subtle">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-[#94A3B8]">TOTAL SCREENINGS</span>
-              <FileText className="w-4 h-4 text-[#94A3B8]" />
+              <span className="text-xs font-medium text-text-muted">Total Screenings</span>
+              <FileText className="w-4 h-4 text-accent" aria-hidden="true" />
             </div>
-            <div className="text-3xl font-black font-mono text-white mt-2">
-              {loading ? "..." : formatNullableNumber(totalCasesCount)}
+            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+              {formatNullableNumber(totalCasesCount)}
             </div>
-            <div className="text-[11px] text-[#94A3B8] mt-1 font-mono">
-              {loading
-                ? "Loading documents..."
-                : hasSummary
+            <div className="text-xs text-text-muted mt-1.5">
+              {hasSummary
                 ? `${formatNullableNumber(totalDocumentsCount)} uploaded document(s)`
                 : "Document telemetry unavailable"}
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
+          <div className="p-5 rounded-xl bg-card border border-border-subtle">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-[#94A3B8]">COMPLETED SCREENINGS</span>
-              <ShieldCheck className="w-4 h-4 text-[#94A3B8]" />
+              <span className="text-xs font-medium text-text-muted">Completed Screenings</span>
+              <ShieldCheck className="w-4 h-4 text-status-success" aria-hidden="true" />
             </div>
-            <div className="text-3xl font-black font-mono text-white mt-2">
-              {loading ? "..." : formatNullableNumber(processedCount)}
+            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+              {formatNullableNumber(processedCount)}
             </div>
-            <div className="text-[11px] text-[#94A3B8] mt-1 font-mono">
-              Mean Technical Score: {loading ? "..." : averageTrustDisplay}
-              {!loading && scoredCasesCount !== null && ` (${scoredCasesCount} scored)`} • non-probabilistic
+            <div className="text-xs text-text-muted mt-1.5 tabular-nums">
+              Mean score: {averageTrustDisplay}
+              {scoredCasesCount !== null && ` (${scoredCasesCount} scored)`}
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
+          <div className="p-5 rounded-xl bg-card border border-border-subtle">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-[#94A3B8]">HIGH FRAUD RISKS</span>
-              <ShieldAlert className="w-4 h-4 text-[#94A3B8]" />
+              <span className="text-xs font-medium text-text-muted">High Fraud Risks</span>
+              <ShieldAlert className="w-4 h-4 text-status-error-text" aria-hidden="true" />
             </div>
-            <div className="text-3xl font-black font-mono text-white mt-2">
-              {loading ? "..." : formatNullableNumber(highRiskCasesCount)}
+            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+              {formatNullableNumber(highRiskCasesCount)}
             </div>
-            <div className="text-[11px] text-[#94A3B8] mt-1 font-mono">
-              Inconclusive outcomes: {loading ? "..." : formatNullableNumber(inconclusiveCount)}
+            <div className="text-xs text-text-muted mt-1.5 tabular-nums">
+              Inconclusive outcomes: {formatNullableNumber(inconclusiveCount)}
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F]">
+          <div className="p-5 rounded-xl bg-card border border-border-subtle">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-[#94A3B8]">PENDING / PROCESSING</span>
-              <Clock className="w-4 h-4 text-[#94A3B8]" />
+              <span className="text-xs font-medium text-text-muted">Pending / Processing</span>
+              <Clock className="w-4 h-4 text-status-warning" aria-hidden="true" />
             </div>
-            <div className="text-3xl font-black font-mono text-[#CBD5E1] mt-2">
-              {loading ? "..." : formatNullableNumber(pendingQueueCount)}
+            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+              {formatNullableNumber(pendingQueueCount)}
             </div>
-            <div className="text-[11px] text-[#94A3B8] mt-1 font-mono">
-              {loading
-                ? "Checking queue..."
-                : hasSummary
+            <div className="text-xs text-text-muted mt-1.5 tabular-nums">
+              {hasSummary
                 ? queuedPendingCount !== null && processingLifecycleCount !== null
-                  ? `Pending: ${formatNullableNumber(queuedPendingCount)} • Processing: ${formatNullableNumber(processingLifecycleCount)} • Failed: ${formatNullableNumber(failedLifecycleCount)}`
-                  : `Queue telemetry (legacy combined API) • Failed: ${formatNullableNumber(failedLifecycleCount)}`
+                  ? `Pending: ${formatNullableNumber(queuedPendingCount)} • Active: ${formatNullableNumber(processingLifecycleCount)} • Failed: ${formatNullableNumber(failedLifecycleCount)}`
+                  : `Failed: ${formatNullableNumber(failedLifecycleCount)}`
                 : "Queue telemetry unavailable"}
             </div>
           </div>
         </div>
+        )}
 
         {hasSummary && stats?.decision_distribution && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 font-mono">
-            <div className="p-4 rounded-xl bg-[#172438] border border-[#10B981]/30">
-              <div className="text-[10px] text-[#94A3B8]">PHASE B: PASS</div>
-              <div className="text-2xl font-black text-[#34D399] mt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div className="p-4 rounded-xl bg-card border border-[#10B981]/35">
+              <div className="text-xs font-medium text-text-muted">
+                {isCustomer ? "Decision: Pass" : "PHASE B: PASS"}
+              </div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-[#34D399] mt-1">
                 {stats.decision_distribution.PASS ?? 0}
               </div>
-              <div className="text-[10px] text-[#94A3B8] mt-1">Verified evidence policy</div>
+              <div className="text-xs text-text-muted mt-1">Policy criteria satisfied</div>
             </div>
-            <div className="p-4 rounded-xl bg-[#172438] border border-[#F59E0B]/30">
-              <div className="text-[10px] text-[#94A3B8]">PHASE B: REVIEW</div>
-              <div className="text-2xl font-black text-[#FBBF24] mt-1">
+            <div className="p-4 rounded-xl bg-card border border-[#F59E0B]/35">
+              <div className="text-xs font-medium text-text-muted">
+                {isCustomer ? "Decision: Review" : "PHASE B: REVIEW"}
+              </div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-[#FBBF24] mt-1">
                 {stats.decision_distribution.REVIEW ?? 0}
               </div>
-              <div className="text-[10px] text-[#94A3B8] mt-1">Awaiting operator review</div>
+              <div className="text-xs text-text-muted mt-1">Requires human review</div>
             </div>
-            <div className="p-4 rounded-xl bg-[#172438] border border-[#EF4444]/30">
-              <div className="text-[10px] text-[#94A3B8]">PHASE B: FAIL</div>
-              <div className="text-2xl font-black text-[#F87171] mt-1">
+            <div className="p-4 rounded-xl bg-card border border-[#EF4444]/35">
+              <div className="text-xs font-medium text-text-muted">
+                {isCustomer ? "Decision: Fail" : "PHASE B: FAIL"}
+              </div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-[#F87171] mt-1">
                 {stats.decision_distribution.FAIL ?? 0}
               </div>
-              <div className="text-[10px] text-[#94A3B8] mt-1">Authoritative / adjudicated fail</div>
+              <div className="text-xs text-text-muted mt-1">Authoritative / adjudicated fail</div>
             </div>
-            <div className="p-4 rounded-xl bg-[#172438] border border-[#24354F]">
-              <div className="text-[10px] text-[#94A3B8]">PENDING ADJUDICATIONS</div>
-              <div className="text-2xl font-black text-[#60A5FA] mt-1">
+            <div className="p-4 rounded-xl bg-card border border-border-subtle">
+              <div className="text-xs font-medium text-text-muted">
+                {isCustomer ? "Pending Reviews" : "PENDING ADJUDICATIONS"}
+              </div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-[#60A5FA] mt-1">
                 {stats.pending_adjudications ?? 0}
               </div>
-              <div className="text-[10px] text-[#94A3B8] mt-1">Dual-control FAIL queue</div>
+              <div className="text-xs text-text-muted mt-1">Dual-control queue</div>
             </div>
-            <div className="p-4 rounded-xl bg-[#172438] border border-[#06B6D4]/30">
-              <div className="text-[10px] text-[#94A3B8]">PHASE C ASSESSED</div>
-              <div className="text-2xl font-black text-[#22D3EE] mt-1">
+            <div className="p-4 rounded-xl bg-card border border-[#06B6D4]/35 col-span-2 sm:col-span-1">
+              <div className="text-xs font-medium text-text-muted">
+                {isCustomer ? "Trust Assessments" : "PHASE C ASSESSED"}
+              </div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-[#22D3EE] mt-1">
                 {stats.phase_c_assessed_cases ?? 0}
               </div>
-              <div className="text-[10px] text-[#94A3B8] mt-1">
-                Legacy w/o C: {stats.legacy_cases_without_trust_assessment ?? 0}
+              <div className="text-xs text-text-muted mt-1 tabular-nums">
+                {isCustomer
+                  ? "Evidence-based evaluations"
+                  : `Legacy w/o C: ${stats.legacy_cases_without_trust_assessment ?? 0}`}
               </div>
             </div>
           </div>
@@ -568,9 +607,7 @@ export default function DashboardPage() {
               </div>
 
               {loading ? (
-                <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
-                  Loading recent screening cases...
-                </div>
+                <TableSkeleton rows={5} cols={5} />
               ) : casesError ? (
                 <div className="py-8 px-4 rounded bg-[#EF4444]/15 border border-[#EF4444]/40 text-center text-xs font-mono text-red-200/80">
                   Recent screening cases unavailable: {casesError}
@@ -659,7 +696,7 @@ export default function DashboardPage() {
                                 <span className="text-[#94A3B8]">NOT AVAILABLE</span>
                               )}
                             </td>
-                            <td className="py-3 pr-3">{getStatusAndRiskBadge(c)}</td>
+                            <td className="py-3 pr-3 whitespace-nowrap">{getStatusAndRiskBadge(c)}</td>
                             <td className="py-3 text-right whitespace-nowrap">
                               <Link
                                 href={`/screening/${c.case_id}`}
@@ -686,7 +723,7 @@ export default function DashboardPage() {
                   {canScreen && (
                     <Link
                       href="/screening/new"
-                      className="px-4 py-2 rounded bg-[#3B82F6] text-white text-xs font-mono font-bold tracking-wider hover:bg-[#2563EB] transition"
+                      className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-[13px] font-semibold transition-colors"
                     >
                       CREATE FIRST CASE
                     </Link>

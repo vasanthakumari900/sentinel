@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
@@ -17,6 +17,8 @@ import {
   LogOut,
   ShieldCheck,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -24,135 +26,257 @@ interface SidebarProps {
   onCloseMobile?: () => void;
 }
 
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  show: boolean;
+}
+
+interface NavGroup {
+  heading: string;
+  items: NavItem[];
+}
+
 export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout, isAdmin, isInvestigator } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeBtnRef.current?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseMobile?.();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
 
   const canScreen = isInvestigator || user?.role === "CUSTOMER";
-  const navItems = [
-    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
-    { label: "New Screening", href: "/screening/new", icon: PlusCircle, show: canScreen },
-    { label: "Screening History", href: "/history", icon: History, show: true },
-    { label: "Integrity Hash Check", href: "/verify", icon: FileCheck2, show: true },
-    { label: "AI Forensics", href: "/forensics", icon: Microscope, show: true },
-    { label: "Fraud Risk & Analytics", href: "/analytics", icon: BarChart3, show: true },
-    { label: "Integrity Ledger", href: "/ledger", icon: Blocks, show: true },
-    { label: "Audit Logs", href: "/audit", icon: ScrollText, show: isAdmin },
-    { label: "Security & Settings", href: "/settings", icon: Settings, show: true },
+  const navGroups: NavGroup[] = [
+    {
+      heading: "Screening",
+      items: [
+        { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
+        { label: "New Screening", href: "/screening/new", icon: PlusCircle, show: canScreen },
+        { label: "Screening History", href: "/history", icon: History, show: true },
+      ],
+    },
+    {
+      heading: "Assurance",
+      items: [
+        { label: "Integrity Hash Check", href: "/verify", icon: FileCheck2, show: true },
+        { label: "AI Forensics", href: "/forensics", icon: Microscope, show: true },
+        { label: "Fraud Risk & Analytics", href: "/analytics", icon: BarChart3, show: true },
+        { label: "Integrity Ledger", href: "/ledger", icon: Blocks, show: true },
+      ],
+    },
+    {
+      heading: "System",
+      items: [
+        { label: "Audit Logs", href: "/audit", icon: ScrollText, show: isAdmin },
+        { label: "Security & Settings", href: "/settings", icon: Settings, show: true },
+      ],
+    },
   ];
 
-  const content = (
-    <aside className="w-64 h-full bg-[#111C2E] border-r border-[#24354F] flex flex-col justify-between shrink-0 select-none overflow-y-auto">
-      <div>
-        <div className="px-5 py-4 border-b border-[#24354F] flex items-center justify-between">
-          <Link href="/dashboard" onClick={onCloseMobile} className="flex items-center space-x-3 group">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/sentinel-logo.png"
-              alt="SENTINEL ID Logo"
-              className="w-9 h-9 rounded-lg border border-[#24354F] bg-[#0B1220] object-contain p-0.5 shrink-0 transition-colors group-hover:border-[#3B82F6]/60"
-            />
-            <div>
-              <span className="font-bold text-[#F8FAFC] tracking-[0.12em] text-sm block leading-tight">
-                SENTINEL ID
-              </span>
-              <div className="text-[10px] text-[#06B6D4] font-mono tracking-wider uppercase mt-0.5">
-                Enterprise • Campus
-              </div>
-            </div>
-          </Link>
-          {onCloseMobile && (
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              aria-label="Close navigation menu"
-              className="lg:hidden p-1.5 rounded-md text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#172438] transition-colors"
+  const roleLabel =
+    user?.role === "CUSTOMER"
+      ? "Standard Account"
+      : user?.role === "VERIFICATION_OFFICER"
+        ? "Verification Officer"
+        : user?.role === "INVESTIGATOR"
+          ? "Investigator"
+          : user?.role === "ADMINISTRATOR"
+            ? "Administrator"
+            : user?.role || "";
+
+  const renderAside = (isMobileDrawer: boolean) => {
+    const isRail = collapsed && !isMobileDrawer;
+    return (
+      <aside
+        className={`${
+          isRail ? "w-[72px]" : "w-64"
+        } h-full bg-surface border-r border-border-subtle flex flex-col justify-between shrink-0 select-none overflow-y-auto transition-[width] duration-200`}
+      >
+        <div>
+          <div
+            className={`px-4 py-4 border-b border-border-subtle flex items-center ${
+              isRail ? "justify-center" : "justify-between"
+            }`}
+          >
+            <Link
+              href="/dashboard"
+              onClick={isMobileDrawer ? onCloseMobile : undefined}
+              className="flex items-center space-x-3 group min-w-0"
+              title="SENTINEL ID Dashboard"
             >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/sentinel-logo.png"
+                alt="SENTINEL ID Logo"
+                className="w-9 h-9 rounded-lg border border-border-subtle bg-inset object-contain p-0.5 shrink-0 transition-colors group-hover:border-[#3B82F6]/60"
+              />
+              {!isRail && (
+                <div className="min-w-0">
+                  <span className="font-bold text-text-primary tracking-[0.12em] text-sm block leading-tight truncate">
+                    SENTINEL ID
+                  </span>
+                  <div className="text-[11px] text-accent font-medium mt-0.5 truncate">
+                    Enterprise • Campus
+                  </div>
+                </div>
+              )}
+            </Link>
 
-        <nav className="p-3 space-y-1" aria-label="Primary navigation">
-          {navItems
-            .filter((item) => item.show)
-            .map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            {isMobileDrawer && onCloseMobile && (
+              <button
+                ref={closeBtnRef}
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="Close navigation menu"
+                className="lg:hidden p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-card transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
 
+          <nav className="p-3 space-y-5" aria-label="Primary navigation">
+            {navGroups.map((group) => {
+              const visibleItems = group.items.filter((item) => item.show);
+              if (visibleItems.length === 0) return null;
               return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  onClick={onCloseMobile}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors border ${
-                    isActive
-                      ? "bg-[#3B82F6]/15 text-[#F8FAFC] border-[#3B82F6]/40"
-                      : "border-transparent text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#172438]"
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive ? "text-[#3B82F6]" : "text-[#94A3B8]"
-                    }`}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </Link>
+                <div key={group.heading} className="space-y-1">
+                  {!isRail && (
+                    <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                      {group.heading}
+                    </div>
+                  )}
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive =
+                      pathname === item.href ||
+                      (item.href !== "/dashboard" && pathname.startsWith(item.href));
+
+                    return (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        onClick={isMobileDrawer ? onCloseMobile : undefined}
+                        aria-current={isActive ? "page" : undefined}
+                        title={isRail ? item.label : undefined}
+                        className={`flex items-center ${
+                          isRail ? "justify-center px-2" : "space-x-3 px-3"
+                        } py-2.5 rounded-lg text-[13px] font-medium transition-colors border ${
+                          isActive
+                            ? "bg-[#2563EB]/20 text-text-primary border-[#3B82F6]/45"
+                            : "border-transparent text-text-muted hover:text-text-primary hover:bg-card"
+                        }`}
+                      >
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive ? "text-[#60A5FA]" : "text-text-muted"
+                          }`}
+                        />
+                        {!isRail && <span className="truncate">{item.label}</span>}
+                      </Link>
+                    );
+                  })}
+                </div>
               );
             })}
-        </nav>
-      </div>
-
-      {user && (
-        <div className="p-4 border-t border-[#24354F] bg-[#0F1A2C] space-y-3">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-full bg-[#3B82F6]/15 border border-[#3B82F6]/40 flex items-center justify-center text-xs font-bold text-[#F8FAFC] shrink-0">
-              {user.name.charAt(0).toUpperCase()}
-            </div>
-            <div className="overflow-hidden min-w-0">
-              <p className="text-xs font-semibold text-[#F8FAFC] truncate">{user.name}</p>
-              <p className="text-[10px] text-[#94A3B8] font-mono truncate">
-                {user.role === "CUSTOMER" ? "STANDARD ACCOUNT" : user.role}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-[10px] font-mono text-[#94A3B8]">
-            <span className="flex items-center space-x-1.5">
-              <ShieldCheck
-                className={`w-3.5 h-3.5 ${
-                  user.mfa_enabled ? "text-[#10B981]" : "text-[#F59E0B]"
-                }`}
-              />
-              <span>MFA: {user.mfa_enabled ? "ENABLED" : "NOT SET"}</span>
-            </span>
-          </div>
-
-          <button
-            onClick={logout}
-            className="w-full flex items-center justify-center space-x-2 px-3 py-2 rounded-lg bg-[#172438] hover:bg-[#1E2F4A] border border-[#24354F] hover:border-[#334B6E] text-[#F8FAFC] text-xs font-medium transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5 text-[#94A3B8]" />
-            <span>Sign Out</span>
-          </button>
+          </nav>
         </div>
-      )}
-    </aside>
-  );
+
+        <div className="p-3 border-t border-border-subtle bg-inset space-y-3">
+          {!isMobileDrawer && (
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className={`hidden lg:flex w-full items-center ${
+                isRail ? "justify-center" : "justify-between px-2.5"
+              } py-1.5 rounded-lg text-xs text-text-muted hover:text-text-primary hover:bg-card transition-colors`}
+            >
+              {!isRail && <span>Collapse sidebar</span>}
+              {collapsed ? (
+                <PanelLeftOpen className="w-4 h-4 shrink-0" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4 shrink-0" />
+              )}
+            </button>
+          )}
+
+          {user && (
+            <>
+              <div className={`flex items-center ${isRail ? "justify-center" : "space-x-3 px-1"}`}>
+                <div
+                  className="w-8 h-8 rounded-full bg-[#2563EB]/25 border border-[#3B82F6]/45 flex items-center justify-center text-xs font-bold text-text-primary shrink-0"
+                  title={isRail ? `${user.name} (${roleLabel})` : undefined}
+                >
+                  {user.name.charAt(0).toUpperCase()}
+                </div>
+                {!isRail && (
+                  <div className="overflow-hidden min-w-0">
+                    <p className="text-xs font-semibold text-text-primary truncate">{user.name}</p>
+                    <p className="text-[11px] text-text-muted truncate">{roleLabel}</p>
+                  </div>
+                )}
+              </div>
+
+              {!isRail && (
+                <div className="flex items-center justify-between px-1 text-[11px] text-text-muted">
+                  <span className="flex items-center space-x-1.5">
+                    <ShieldCheck
+                      className={`w-3.5 h-3.5 ${
+                        user.mfa_enabled ? "text-status-success" : "text-status-warning"
+                      }`}
+                    />
+                    <span>MFA: {user.mfa_enabled ? "Enabled" : "Not set"}</span>
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={logout}
+                title={isRail ? "Sign Out" : undefined}
+                className={`w-full flex items-center justify-center ${
+                  isRail ? "px-2" : "space-x-2 px-3"
+                } py-2 rounded-lg bg-card hover:bg-surface-hover border border-border-subtle hover:border-border-strong text-text-primary text-xs font-medium transition-colors`}
+              >
+                <LogOut className="w-3.5 h-3.5 text-text-muted shrink-0" />
+                {!isRail && <span>Sign Out</span>}
+              </button>
+            </>
+          )}
+        </div>
+      </aside>
+    );
+  };
 
   return (
     <>
-      <div className="hidden lg:flex h-full shrink-0">{content}</div>
+      <div className="hidden lg:flex h-full shrink-0">{renderAside(false)}</div>
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div
-            className="fixed inset-0 bg-[#0B1220]/80 backdrop-blur-sm"
+            className="fixed inset-0 bg-background/80 backdrop-blur-sm"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative z-10 h-full">{content}</div>
+          <div className="relative z-10 h-full">{renderAside(true)}</div>
         </div>
       )}
     </>

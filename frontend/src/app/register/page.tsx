@@ -93,7 +93,7 @@ export default function RegisterPage() {
       <div className="absolute inset-0 cyber-grid opacity-30 pointer-events-none" aria-hidden="true" />
       <div className="relative z-10 w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="p-1.5 rounded-2xl bg-[#000000] border border-[#304970]/80 shadow-lg mb-3">
+          <div className="p-1.5 rounded-2xl bg-inset border border-border-strong shadow-lg mb-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sentinel-logo.png"
@@ -156,7 +156,7 @@ export default function RegisterPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Enter your full name"
                   disabled={submitting}
-                  className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-[#64748B] outline-none transition disabled:opacity-60"
+                  className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none transition disabled:opacity-60"
                 />
               </div>
             </div>
@@ -179,7 +179,7 @@ export default function RegisterPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   disabled={submitting}
-                  className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
+                  className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
                 />
               </div>
             </div>
@@ -202,7 +202,7 @@ export default function RegisterPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="12–72 bytes, 3+ types or 16+ chars"
                   disabled={submitting}
-                  className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
+                  className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
                 />
                 <button
                   type="button"
@@ -213,21 +213,21 @@ export default function RegisterPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <ul className="mt-2 space-y-1 text-[10px] font-mono text-[#94A3B8]">
+              <ul className="mt-2 space-y-1 text-xs text-text-muted">
                 <li className="flex items-center gap-1.5">
                   <CheckCircle2
-                    className={`w-3 h-3 shrink-0 ${
+                    className={`w-3.5 h-3.5 shrink-0 ${
                       strength.checks.length12 && strength.checks.within72Bytes
-                        ? "text-[#10B981]"
-                        : "text-[#64748B]"
+                        ? "text-status-success"
+                        : "text-text-muted"
                     }`}
                   />
                   <span>12–72 bytes (UTF-8)</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <CheckCircle2
-                    className={`w-3 h-3 shrink-0 ${
-                      strength.checks.threeClassesOr16 ? "text-[#10B981]" : "text-[#64748B]"
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      strength.checks.threeClassesOr16 ? "text-status-success" : "text-text-muted"
                     }`}
                   />
                   <span>At least 3 of: uppercase, lowercase, digit, symbol — OR 16+ characters</span>
@@ -270,7 +270,7 @@ export default function RegisterPage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter your password"
                   disabled={submitting}
-                  className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
+                  className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
                 />
                 <button
                   type="button"
@@ -286,7 +286,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full mt-2 py-3 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider uppercase transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-sm"
+              className="w-full mt-2 py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm tracking-wide transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-sm"
             >
               {submitting ? (
                 <>
@@ -310,7 +310,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <p className="text-center text-[10px] font-mono text-[#64748B] leading-relaxed">
+        <p className="text-center text-xs text-text-muted leading-relaxed">
           Passwords are stored exclusively as bcrypt hashes. A six-digit email OTP is required on every login before any session begins.
         </p>
       </div>

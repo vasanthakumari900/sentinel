@@ -6,6 +6,7 @@ import { apiRequest, downloadProtectedFile, getErrorMessage } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/clientHelpers";
 import { useAuth } from "@/lib/auth-context";
 import { AuditLogItem, ChainVerifyResult } from "@/lib/types";
+import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ShieldAlert, ShieldCheck, AlertCircle, Search, Download } from "lucide-react";
 
 export default function AuditLogsPage() {
@@ -132,7 +133,7 @@ export default function AuditLogsPage() {
             </button>
             <button
               onClick={verifyAuditChain}
-              className="px-4 py-2 rounded-lg bg-[#3B82F6] text-white font-mono font-bold text-xs uppercase flex items-center space-x-2 hover:bg-[#2563EB] transition"
+              className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-xs sm:text-[13px] flex items-center space-x-2 transition-colors"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>VERIFY HMAC CHAIN</span>
@@ -231,7 +232,7 @@ export default function AuditLogsPage() {
               placeholder="Filter by action, resource, operator, or details..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="bg-transparent text-white outline-none w-full placeholder-[#64748B]"
+              className="bg-transparent text-text-primary outline-none w-full placeholder:text-text-muted"
             />
           </div>
           <select
@@ -248,9 +249,9 @@ export default function AuditLogsPage() {
           </select>
         </div>
 
-        <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F]">
+        <div className="p-6 rounded-xl bg-card border border-border-subtle">
           {loading ? (
-            <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">RETRIEVING SECURITY LOGS...</div>
+            <TableSkeleton rows={6} cols={6} />
           ) : loadError ? (
             <div className="py-12 text-center text-xs font-mono text-[#94A3B8]">
               Audit records unavailable due to API error above.

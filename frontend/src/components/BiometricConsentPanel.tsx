@@ -336,7 +336,7 @@ export default function BiometricConsentPanel({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 {getDisposalSummaryRows(outcome.disposal_summary).map((row) => (
                   <div key={row.label} className="p-2 rounded bg-[#0B1220]/50 border border-[#24354F]">
-                    <div className="text-[9px] opacity-70 uppercase">{row.label}</div>
+                    <div className="text-[11px] opacity-70 uppercase">{row.label}</div>
                     <div
                       className={`text-sm font-bold ${
                         row.tone === "failed" && row.value > 0
@@ -460,7 +460,7 @@ export default function BiometricConsentPanel({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start space-x-2">
-                <AlertTriangle className="w-5 h-5 text-[#EF4444] mt-0.5 shrink-0" />
+                <AlertTriangle className="w-5 h-5 text-[#F87171] mt-0.5 shrink-0" />
                 <h3 id="withdraw-consent-title" className="text-sm font-bold text-white">
                   {canRetryErasure ? "RETRY ERASURE DISPOSAL?" : "WITHDRAW BIOMETRIC CONSENT?"}
                 </h3>
