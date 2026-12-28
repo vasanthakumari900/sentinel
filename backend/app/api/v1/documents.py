@@ -41,7 +41,9 @@ async def upload_document(
     doc_type: str = Form("UNKNOWN"),
     retention_days: Optional[int] = Form(None),
     file: UploadFile = File(...),
-    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    current_user: User = Depends(
+        require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value, UserRole.CUSTOMER.value])
+    ),
     db: AsyncSession = Depends(get_db),
 ):
     if retention_days is not None and (retention_days < 1 or retention_days > 3650):
@@ -238,6 +240,7 @@ async def check_cross_case_duplicates(
         }
 
     is_admin = current_user.role == UserRole.ADMINISTRATOR.value
+    is_customer = current_user.role == UserRole.CUSTOMER.value
     matches_rows = (
         await db.execute(
             select(
@@ -262,7 +265,7 @@ async def check_cross_case_duplicates(
     authorized_matches: List[Dict[str, Optional[str]]] = []
     restricted_match_count = 0
     for m_doc_id, m_case_id, m_doc_type, m_ts, m_owner, m_assignee in matches_rows:
-        if is_admin or m_owner == current_user.id or m_assignee == current_user.id:
+        if is_admin or m_owner == current_user.id or (not is_customer and m_assignee == current_user.id):
             authorized_matches.append(
                 {
                     "document_id": m_doc_id,

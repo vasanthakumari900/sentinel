@@ -90,13 +90,16 @@ async def _finish_case_erasure(
 async def create_case(
     case_in: CaseCreate,
     request: Request,
-    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    current_user: User = Depends(
+        require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value, UserRole.CUSTOMER.value])
+    ),
     db: AsyncSession = Depends(get_db),
 ):
+    assigned_to = None if current_user.role == UserRole.CUSTOMER.value else case_in.assigned_to
     case = ScreeningCase(
         title=case_in.title or "Screening Investigation",
         created_by=current_user.id,
-        assigned_to=case_in.assigned_to,
+        assigned_to=assigned_to,
         status="PENDING",
         summary_notes=case_in.notes,
         biometric_consent_granted=bool(case_in.biometric_consent_granted),
@@ -158,7 +161,9 @@ async def list_cases(
     if risk_level:
         stmt = stmt.where(ScreeningCase.final_risk_level == risk_level)
 
-    if current_user.role != UserRole.ADMINISTRATOR.value:
+    if current_user.role == UserRole.CUSTOMER.value:
+        stmt = stmt.where(ScreeningCase.created_by == current_user.id)
+    elif current_user.role != UserRole.ADMINISTRATOR.value:
         stmt = stmt.where(
             or_(
                 ScreeningCase.created_by == current_user.id,
@@ -304,7 +309,9 @@ async def update_case(
     case_id: str,
     case_in: CaseUpdate,
     request: Request,
-    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    current_user: User = Depends(
+        require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value, UserRole.CUSTOMER.value])
+    ),
     db: AsyncSession = Depends(get_db),
 ):
     """Update mutable case metadata (title / summary_notes) with RBAC and audit logging."""
@@ -423,7 +430,9 @@ async def assign_case(
 async def close_case(
     case_id: str,
     request: Request,
-    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    current_user: User = Depends(
+        require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value, UserRole.CUSTOMER.value])
+    ),
     db: AsyncSession = Depends(get_db),
 ):
     """Close a screening case without deleting evidence, reports, or audit history."""
@@ -553,7 +562,9 @@ async def get_case_analysis_runs(
 async def delete_case(
     case_id: str,
     request: Request,
-    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    current_user: User = Depends(
+        require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value, UserRole.CUSTOMER.value])
+    ),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(

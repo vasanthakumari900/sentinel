@@ -55,14 +55,14 @@ export async function signInWithEmailOtp(
   await page.goto("/login");
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
-  await page.getByRole("button", { name: /Sign In to Console|SIGN IN|AUTHENTICATE/i }).click();
+  await page.getByRole("button", { name: /^Login$|Sign In to Console|SIGN IN|AUTHENTICATE/i }).click();
 
-  await expect(page).toHaveURL(/\/login\/verify/, { timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "6 digit code" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login(?:\?.*)?$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Verify Your Email" })).toBeVisible({ timeout: 20_000 });
 
   const otp = await waitForNewEmailOtp(email, beforeCount);
   await fillSixDigitBoxes(page, otp);
-  await page.getByRole("button", { name: /^Verify Code$/i }).click();
+  await page.getByRole("button", { name: /^Verify OTP$/i }).click();
 
   if (opts?.expectMfaOnly || opts?.totpCode) {
     await expect(page.getByRole("heading", { name: "Authenticator code" })).toBeVisible({ timeout: 15_000 });

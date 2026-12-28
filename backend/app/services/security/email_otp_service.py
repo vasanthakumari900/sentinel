@@ -16,6 +16,7 @@ from app.core.security import verify_totp_code
 from app.models.login_challenge import LoginChallenge, LoginChallengeStatus
 from app.models.user import User
 from app.services.security.audit_service import audit_service
+from app.services.security.customer_account_service import customer_account_service
 from app.services.security.email_service import EmailDeliveryError, email_service, mask_email
 
 
@@ -102,13 +103,58 @@ async def _invalidate_active_challenges(
     return count
 
 
+async def _resolve_authoritative_recipient(
+    db: AsyncSession,
+    *,
+    user: User,
+    client_ip: Optional[str],
+) -> str:
+    """Resolves the registered email strictly from the database; fails closed on customer/user mismatch."""
+    user_email = str(user.email or "").strip().lower()
+    acct = await customer_account_service.get_by_user_id(db, user.id)
+    if acct is not None:
+        acct_email = str(acct.email or "").strip().lower()
+        if not acct_email or acct_email != user_email:
+            await audit_service.log_event(
+                db,
+                action="LOGIN_RECIPIENT_MISMATCH",
+                user_id=user.id,
+                user_name=user.name,
+                user_role=user.role,
+                status="DENIED",
+                ip_address=client_ip,
+                details=f"Blocked OTP dispatch due to email mismatch between users and customer_accounts for user_id={user.id}.",
+                commit=True,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Unable to initiate verification for this account.",
+            )
+        return acct_email
+    return user_email
+
+
+def _delivery_error_response(exc: EmailDeliveryError) -> HTTPException:
+    cat = getattr(exc, "failure_category", "DELIVERY_ERROR")
+    detail = "We could not send your verification code. Please try again later."
+    if cat == "RECIPIENT_REJECTED":
+        return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=detail)
+    if cat == "TIMEOUT":
+        return HTTPException(status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail=detail)
+    if cat == "PROVIDER_REJECTED":
+        return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=detail)
+    return HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=detail)
+
+
 async def create_and_send_login_challenge(
     db: AsyncSession,
     *,
     user: User,
     client_ip: Optional[str],
+    message: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Creates a fresh OTP challenge, invalidates prior challenges, and sends via SMTP."""
+    """Creates a fresh OTP challenge, invalidates prior challenges, and submits via SMTP."""
+    recipient_email = await _resolve_authoritative_recipient(db, user=user, client_ip=client_ip)
     allowed, _rem, reset, _backend, unavailable = await distributed_rate_limiter.check_async(
         f"otp:acct:gen:{user.id}",
         settings.EMAIL_OTP_ACCOUNT_MAX_CHALLENGES,
@@ -169,14 +215,15 @@ async def create_and_send_login_challenge(
     )
     await db.commit()
 
-    # Deliver strictly to the registered user email address; never accept caller-provided recipient.
+    # Deliver strictly to the authoritative database email; never accept caller-provided recipient.
     try:
-        await email_service.send_login_otp_email(
-            to_email=user.email,
+        delivery = await email_service.send_login_otp_email(
+            to_email=recipient_email,
             otp_code=otp_code,
             expires_minutes=max(1, round(expires_sec / 60)),
+            recipient_name=user.name,
         )
-    except EmailDeliveryError:
+    except EmailDeliveryError as exc:
         await db.execute(
             update(LoginChallenge)
             .where(LoginChallenge.id == challenge_id)
@@ -191,7 +238,11 @@ async def create_and_send_login_challenge(
             resource=challenge_id,
             status="FAILURE",
             ip_address=client_ip,
-            details=f"SMTP delivery failed for login challenge {challenge_id}; challenge invalidated.",
+            details=(
+                f"SMTP submission failed for challenge {challenge_id} "
+                f"({mask_email(recipient_email)}, category={exc.failure_category}, "
+                f"smtp_code={exc.smtp_code}, message_id={exc.message_id}, retryable={exc.retryable})."
+            ),
             commit=False,
         )
         await audit_service.log_event(
@@ -207,10 +258,7 @@ async def create_and_send_login_challenge(
             commit=False,
         )
         await db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Unable to send verification email. Please try again later.",
-        )
+        raise _delivery_error_response(exc) from None
 
     await audit_service.log_event(
         db,
@@ -221,7 +269,11 @@ async def create_and_send_login_challenge(
         resource=challenge_id,
         status="SUCCESS",
         ip_address=client_ip,
-        details=f"Verification email accepted by SMTP transport for challenge {challenge_id} ({mask_email(user.email)}).",
+        details=(
+            f"SMTP accepted verification email for challenge {challenge_id} "
+            f"({delivery.masked_recipient}, smtp_code={delivery.smtp_code}, "
+            f"message_id={delivery.message_id}); inbox delivery not synchronously confirmed."
+        ),
         commit=True,
     )
 
@@ -229,11 +281,11 @@ async def create_and_send_login_challenge(
         "status": "OTP_REQUIRED",
         "challenge_id": challenge_id,
         "challenge_token": challenge_token,
-        "masked_email": mask_email(user.email),
+        "masked_email": delivery.masked_recipient,
         "expires_in_seconds": expires_sec,
         "resend_cooldown_seconds": cooldown_sec,
         "mfa_required": False,
-        "message": "Verification code sent successfully.",
+        "message": message or "Verification code submitted to your registered email address. Check your inbox and spam folder.",
     }
 
 
@@ -263,7 +315,7 @@ async def _load_challenge_and_user(
 
 
 async def _check_user_still_eligible(db: AsyncSession, user: Optional[User], now: datetime) -> bool:
-    if not user or not user.is_active:
+    if not user or await customer_account_service.is_suspended(db, user):
         return False
     locked_until = _as_utc(user.locked_until)
     if locked_until and locked_until > now:
@@ -352,7 +404,7 @@ async def verify_email_otp_challenge(
         await db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="This verification code has expired. Request a new code.",
+            detail="Your verification code has expired. Request a new code.",
         )
 
     if challenge.attempt_count >= challenge.max_attempts or not challenge.otp_verifier:
@@ -441,7 +493,7 @@ async def verify_email_otp_challenge(
             )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect verification code. Please try again.",
+            detail="Incorrect verification code.",
         )
 
     # Atomic single-use transition: guarantees concurrent requests presenting the exact same OTP
@@ -536,6 +588,7 @@ async def verify_email_otp_challenge(
     user.failed_login_attempts = 0
     user.locked_until = None
     user.last_login = now
+    await customer_account_service.mark_verified_and_logged_in(db, user_id=user.id, now=now, commit=False)
     await audit_service.log_event(
         db,
         action="EMAIL_OTP_VERIFICATION_SUCCESS",
@@ -669,6 +722,7 @@ async def verify_mfa_challenge(
     user.failed_login_attempts = 0
     user.locked_until = None
     user.last_login = now
+    await customer_account_service.mark_verified_and_logged_in(db, user_id=user.id, now=now, commit=False)
     await db.commit()
     return user
 
@@ -832,13 +886,15 @@ async def resend_email_otp_challenge(
     )
     await db.commit()
 
+    recipient_email = await _resolve_authoritative_recipient(db, user=user, client_ip=client_ip)
     try:
-        await email_service.send_login_otp_email(
-            to_email=user.email,
+        delivery = await email_service.send_login_otp_email(
+            to_email=recipient_email,
             otp_code=new_otp,
             expires_minutes=max(1, round(expires_sec / 60)),
+            recipient_name=user.name,
         )
-    except EmailDeliveryError:
+    except EmailDeliveryError as exc:
         await db.execute(
             update(LoginChallenge)
             .where(LoginChallenge.id == challenge.id)
@@ -853,7 +909,11 @@ async def resend_email_otp_challenge(
             resource=challenge.id,
             status="FAILURE",
             ip_address=client_ip,
-            details=f"SMTP delivery failed on resend for challenge {challenge.id}; challenge invalidated.",
+            details=(
+                f"SMTP submission failed on resend for challenge {challenge.id} "
+                f"({mask_email(recipient_email)}, category={exc.failure_category}, "
+                f"smtp_code={exc.smtp_code}, message_id={exc.message_id}, retryable={exc.retryable})."
+            ),
             commit=False,
         )
         await audit_service.log_event(
@@ -869,10 +929,7 @@ async def resend_email_otp_challenge(
             commit=False,
         )
         await db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Unable to send verification email. Please try again later.",
-        )
+        raise _delivery_error_response(exc) from None
 
     await audit_service.log_event(
         db,
@@ -883,7 +940,11 @@ async def resend_email_otp_challenge(
         resource=challenge.id,
         status="SUCCESS",
         ip_address=client_ip,
-        details=f"Resent verification email accepted by SMTP transport for challenge {challenge.id} ({mask_email(user.email)}).",
+        details=(
+            f"SMTP accepted resent verification email for challenge {challenge.id} "
+            f"({delivery.masked_recipient}, smtp_code={delivery.smtp_code}, "
+            f"message_id={delivery.message_id}); inbox delivery not synchronously confirmed."
+        ),
         commit=True,
     )
 
@@ -891,11 +952,11 @@ async def resend_email_otp_challenge(
         "status": "OTP_REQUIRED",
         "challenge_id": challenge.id,
         "challenge_token": challenge_token,
-        "masked_email": mask_email(user.email),
+        "masked_email": delivery.masked_recipient,
         "expires_in_seconds": expires_sec,
         "resend_cooldown_seconds": cooldown_sec,
         "mfa_required": False,
-        "message": "Verification code sent successfully.",
+        "message": "New verification code submitted to your registered email address. Check your inbox and spam folder.",
     }
 
 

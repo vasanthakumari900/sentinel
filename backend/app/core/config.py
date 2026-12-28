@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     EMAIL_OTP_ACCOUNT_MAX_CHALLENGES: int = 10
     EMAIL_OTP_ACCOUNT_VERIFY_WINDOW_SECONDS: int = 900
     EMAIL_OTP_ACCOUNT_MAX_FAILED_VERIFIES: int = 10
+    FRONTEND_BASE_URL: str = "http://localhost:3000"
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 15
 
     # Base directory (always resolves to backend/)
     BASE_DIR: str = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

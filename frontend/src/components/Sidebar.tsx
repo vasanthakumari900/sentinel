@@ -28,9 +28,10 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
   const pathname = usePathname();
   const { user, logout, isAdmin, isInvestigator } = useAuth();
 
+  const canScreen = isInvestigator || user?.role === "CUSTOMER";
   const navItems = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
-    { label: "New Screening", href: "/screening/new", icon: PlusCircle, show: isInvestigator },
+    { label: "New Screening", href: "/screening/new", icon: PlusCircle, show: canScreen },
     { label: "Screening History", href: "/history", icon: History, show: true },
     { label: "Integrity Hash Check", href: "/verify", icon: FileCheck2, show: true },
     { label: "AI Forensics", href: "/forensics", icon: Microscope, show: true },
@@ -112,7 +113,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
             </div>
             <div className="overflow-hidden min-w-0">
               <p className="text-xs font-semibold text-[#F8FAFC] truncate">{user.name}</p>
-              <p className="text-[10px] text-[#94A3B8] font-mono truncate">{user.role}</p>
+              <p className="text-[10px] text-[#94A3B8] font-mono truncate">
+                {user.role === "CUSTOMER" ? "STANDARD ACCOUNT" : user.role}
+              </p>
             </div>
           </div>
 

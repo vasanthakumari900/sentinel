@@ -113,7 +113,7 @@ async def test_4_to_9_invalid_unknown_inactive_suspended_malformed_missing(clien
     # 4. Unknown email -> generic 401
     r_unknown = await client.post("/api/v1/auth/login", json={"email": "missing@org.edu", "password": pw})
     assert r_unknown.status_code == 401
-    assert r_unknown.json()["detail"] == "Incorrect email or password."
+    assert r_unknown.json()["detail"] == "Invalid email or password."
 
     # 5. Wrong password -> identical generic 401 (no enumeration!)
     r_wrong = await client.post("/api/v1/auth/login", json={"email": active_email, "password": "WrongPassword#1"})
@@ -122,8 +122,8 @@ async def test_4_to_9_invalid_unknown_inactive_suspended_malformed_missing(clien
 
     # 6 & 7. Inactive / suspended account -> identical generic 401
     r_inactive = await client.post("/api/v1/auth/login", json={"email": inactive_email, "password": pw})
-    assert r_inactive.status_code == 401
-    assert r_inactive.json()["detail"] == "Incorrect email or password."
+    assert r_inactive.status_code == 403
+    assert "suspended or inactive" in r_inactive.json()["detail"].lower()
 
     # 8. Malformed email -> 422
     r_malformed = await client.post("/api/v1/auth/login", json={"email": "not-an-email", "password": pw})
@@ -154,7 +154,7 @@ async def test_10_to_11_otp_generated_hashed_and_delivered_to_registered_email(c
     otp = msg["otp"]
     assert otp and len(otp) == 6 and otp.isdigit()
     assert otp in msg["html_body"]
-    assert "Expires in" in msg["plain_body"]
+    assert "expires in" in msg["plain_body"].lower()
     assert "SENTINEL ID Security Team" in msg["html_body"]
 
     # Never stored in plaintext in login_challenges

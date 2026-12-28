@@ -25,7 +25,10 @@ async def list_ledger_records(
     db: AsyncSession = Depends(get_db),
 ):
     stmt = select(BlockchainRecord).order_by(desc(BlockchainRecord.timestamp))
-    if current_user.role != UserRole.ADMINISTRATOR.value:
+    if current_user.role == UserRole.CUSTOMER.value:
+        allowed_cases = select(ScreeningCase.case_id).where(ScreeningCase.created_by == current_user.id)
+        stmt = stmt.where(BlockchainRecord.case_reference.in_(allowed_cases))
+    elif current_user.role != UserRole.ADMINISTRATOR.value:
         allowed_cases = select(ScreeningCase.case_id).where(
             or_(
                 ScreeningCase.created_by == current_user.id,
@@ -58,7 +61,10 @@ async def _authorize_ledger_record(
             )
         )
     ).first()
-    if case_row and (case_row[0] == current_user.id or case_row[1] == current_user.id):
+    if case_row and (
+        case_row[0] == current_user.id
+        or (current_user.role != UserRole.CUSTOMER.value and case_row[1] == current_user.id)
+    ):
         return record, True
     return None, False
 

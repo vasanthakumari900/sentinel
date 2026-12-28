@@ -835,7 +835,9 @@ async def process_screening_case(
     case_id: str,
     request: Request,
     require_selfie: bool = False,
-    current_user: User = Depends(require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value])),
+    current_user: User = Depends(
+        require_role([UserRole.ADMINISTRATOR.value, UserRole.INVESTIGATOR.value, UserRole.CUSTOMER.value])
+    ),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = (

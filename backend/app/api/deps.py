@@ -136,6 +136,12 @@ async def get_current_user(
         )
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is deactivated.")
 
+    if user.role == UserRole.CUSTOMER.value:
+        from app.services.security.customer_account_service import customer_account_service
+
+        if await customer_account_service.is_suspended(db, user):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is suspended.")
+
     if token_ver != user.token_version:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -228,6 +234,25 @@ async def verify_case_access(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Verification officers cannot modify cases or view unassigned cases.",
             )
+        if case.is_deleted and not allow_deleted:
+            raise HTTPException(status_code=status.HTTP_410_GONE, detail="This screening case has been deleted.")
+        return
+
+    if current_user.role == UserRole.CUSTOMER.value:
+        if case.created_by != current_user.id:
+            await audit_service.log_event(
+                db,
+                action="ACCESS_DENIED",
+                user_id=current_user.id,
+                user_name=current_user.name,
+                user_role=current_user.role,
+                resource=case.case_id,
+                status="DENIED",
+                ip_address=get_client_ip(request) if request else None,
+                details="Customer attempted unauthorized access to another user's case.",
+                commit=True,
+            )
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this screening case.")
         if case.is_deleted and not allow_deleted:
             raise HTTPException(status_code=status.HTTP_410_GONE, detail="This screening case has been deleted.")
         return

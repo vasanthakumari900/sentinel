@@ -19,6 +19,7 @@ export interface PendingLoginChallenge {
   resendAvailableAtMs: number;
   stage: "OTP_PENDING" | "MFA_PENDING";
   callbackUrl: string;
+  statusMessage?: string;
 }
 
 export const PENDING_CHALLENGE_STORAGE_KEY = "sentinel_login_challenge";
@@ -69,6 +70,7 @@ export function loadPendingChallenge(nowMs = Date.now()): PendingLoginChallenge 
       resendAvailableAtMs: parsed.resendAvailableAtMs,
       stage: parsed.stage,
       callbackUrl: typeof parsed.callbackUrl === "string" ? parsed.callbackUrl : "/dashboard",
+      statusMessage: typeof parsed.statusMessage === "string" ? parsed.statusMessage : undefined,
     };
   } catch {
     clearPendingChallenge();

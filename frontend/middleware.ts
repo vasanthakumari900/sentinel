@@ -16,7 +16,7 @@ const PROTECTED_PREFIXES = [
 ];
 
 // Public routes that an authenticated user should be redirected away from.
-const AUTH_ROUTES = ["/login"];
+const AUTH_ROUTES = ["/login", "/register", "/forgot-password", "/reset-password"];
 
 // Cookie name set by the backend on successful login.
 const ACCESS_TOKEN_COOKIE = "sentinel_access_token";
@@ -114,6 +114,10 @@ export const config = {
     "/audit",
     "/ledger",
     "/login",
+    "/login/verify",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
     "/",
   ],
 };

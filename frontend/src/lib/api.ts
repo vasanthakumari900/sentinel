@@ -93,6 +93,9 @@ export async function apiRequest<T>(
     response.status === 401 &&
     !_retried &&
     !endpoint.includes("/auth/login") &&
+    !endpoint.includes("/auth/signup") &&
+    !endpoint.includes("/auth/forgot-password") &&
+    !endpoint.includes("/auth/reset-password") &&
     !endpoint.includes("/auth/verify-email-otp") &&
     !endpoint.includes("/auth/resend-email-otp") &&
     !endpoint.includes("/auth/verify-mfa") &&

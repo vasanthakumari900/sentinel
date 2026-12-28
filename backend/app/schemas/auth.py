@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator, model_validator
 from app.core.security import validate_password_strength
 from app.models.user import UserRole
 
@@ -36,6 +36,96 @@ class UserCreate(UserBase):
         if not ok:
             raise ValueError(err)
         return v
+
+
+class CustomerSignupRequest(BaseModel):
+    """Public customer self-registration schema (forbids role/privilege fields)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str
+    email: EmailStr
+    password: str
+    confirm_password: str
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, v: str) -> str:
+        cleaned = " ".join(str(v or "").strip().split())
+        if len(cleaned) < 2 or len(cleaned) > 100:
+            raise ValueError("Full name must be between 2 and 100 characters.")
+        return cleaned
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, v: str) -> str:
+        ok, err = validate_password_strength(v)
+        if not ok:
+            raise ValueError(err)
+        return v
+
+    @model_validator(mode="after")
+    def passwords_match(self) -> "CustomerSignupRequest":
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match.")
+        return self
+
+
+class CustomerSignupResponse(BaseModel):
+    """Non-authenticated registration confirmation (no OTP sent, no session issued)."""
+
+    status: str = "REGISTERED"
+    email_verified: bool = False
+    account_status: str = "ACTIVE"
+    message: str = (
+        "Registration successful. Please log in using your registered email address and password."
+    )
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+    confirm_password: str
+
+    @field_validator("token")
+    @classmethod
+    def validate_token(cls, v: str) -> str:
+        cleaned = str(v or "").strip()
+        if len(cleaned) < 20:
+            raise ValueError("Invalid password reset token.")
+        return cleaned
+
+    @field_validator("new_password")
+    @classmethod
+    def check_password(cls, v: str) -> str:
+        ok, err = validate_password_strength(v)
+        if not ok:
+            raise ValueError(err)
+        return v
+
+    @model_validator(mode="after")
+    def passwords_match(self) -> "ResetPasswordRequest":
+        if self.new_password != self.confirm_password:
+            raise ValueError("Passwords do not match.")
+        return self
 
 
 class UserLogin(BaseModel):
@@ -116,6 +206,8 @@ class UserResponse(UserBase):
     is_active: bool = True
     mfa_enabled: bool = False
     must_change_password: bool = False
+    email_verified: Optional[bool] = None
+    account_status: Optional[str] = None
     created_at: datetime
     last_login: Optional[datetime] = None
 

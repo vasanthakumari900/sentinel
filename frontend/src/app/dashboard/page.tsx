@@ -32,6 +32,7 @@ export default function DashboardPage() {
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [casesError, setCasesError] = useState<string | null>(null);
   const { user, isInvestigator } = useAuth();
+  const canScreen = isInvestigator || user?.role === "CUSTOMER";
 
   useEffect(() => {
     if (!user) {
@@ -312,7 +313,7 @@ export default function DashboardPage() {
             </h1>
           </div>
 
-          {isInvestigator && (
+          {canScreen && (
             <Link
               href="/screening/new"
               className="inline-flex items-center space-x-2 px-4 py-2.5 rounded bg-[#3B82F6] hover:bg-[#2563EB] text-white font-mono font-bold text-xs tracking-wider transition shrink-0 shadow"
@@ -682,7 +683,7 @@ export default function DashboardPage() {
                   <p className="text-xs text-[#94A3B8] max-w-sm mt-1 mb-4">
                     Create a new screening case and upload identity documents to execute the multi-layer AI forensic pipeline.
                   </p>
-                  {isInvestigator && (
+                  {canScreen && (
                     <Link
                       href="/screening/new"
                       className="px-4 py-2 rounded bg-[#3B82F6] text-white text-xs font-mono font-bold tracking-wider hover:bg-[#2563EB] transition"

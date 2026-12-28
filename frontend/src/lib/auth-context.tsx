@@ -10,9 +10,11 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: "ADMINISTRATOR" | "INVESTIGATOR" | "VERIFICATION_OFFICER";
+  role: "ADMINISTRATOR" | "INVESTIGATOR" | "VERIFICATION_OFFICER" | "CUSTOMER";
   mfa_enabled?: boolean;
   must_change_password?: boolean;
+  email_verified?: boolean | null;
+  account_status?: string | null;
 }
 
 interface AuthContextType {
@@ -57,6 +59,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       typeof window !== "undefined" &&
       (window.location.pathname === "/login" ||
         window.location.pathname === "/login/verify" ||
+        window.location.pathname === "/register" ||
+        window.location.pathname === "/forgot-password" ||
+        window.location.pathname === "/reset-password" ||
         window.location.pathname === "/");
     if (onPublicEntry && !hasCsrfCookie) {
       Promise.resolve().then(() => {

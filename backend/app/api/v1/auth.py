@@ -24,11 +24,15 @@ from app.database.session import get_db
 from app.models.token import RevokedToken
 from app.models.user import User, UserRole
 from app.schemas.auth import (
+    CustomerSignupRequest,
+    CustomerSignupResponse,
+    ForgotPasswordRequest,
     LoginChallengeResponse,
     MFACodeVerify,
     MFADisableRequest,
     PasswordChangeRequest,
     ResendEmailOtpRequest,
+    ResetPasswordRequest,
     Token,
     UserCreate,
     UserLogin,
@@ -37,12 +41,17 @@ from app.schemas.auth import (
     VerifyMfaChallengeRequest,
 )
 from app.services.security.audit_service import audit_service
+from app.services.security.customer_account_service import customer_account_service
 from app.services.security.email_otp_service import (
     cancel_login_challenge,
     create_and_send_login_challenge,
     resend_email_otp_challenge,
     verify_email_otp_challenge,
     verify_mfa_challenge,
+)
+from app.services.security.password_reset_service import (
+    confirm_password_reset,
+    request_password_reset,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -101,6 +110,57 @@ async def _register_guard(
             detail="Public registration is disabled. Contact an administrator to provision an account.",
         )
     return None
+
+
+@router.post("/signup", response_model=CustomerSignupResponse)
+async def customer_signup(
+    payload: CustomerSignupRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Public self-service customer registration (non-privileged CUSTOMER role).
+
+    Creates an ACTIVE account with email_verified=False. Never sends an OTP and
+    never issues JWTs or session cookies; OTP verification occurs on /login.
+    Rejects any caller-supplied role field via CustomerSignupRequest(extra='forbid').
+    """
+    client_ip = get_client_ip(request)
+    await customer_account_service.register_customer(
+        db,
+        full_name=payload.full_name,
+        email=payload.email,
+        password=payload.password,
+        client_ip=client_ip,
+    )
+    return CustomerSignupResponse()
+
+
+@router.post("/forgot-password")
+async def forgot_password(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Initiates a single-use password reset link without disclosing account existence."""
+    return await request_password_reset(db, email=payload.email, client_ip=get_client_ip(request))
+
+
+@router.post("/reset-password")
+async def reset_password(
+    payload: ResetPasswordRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    """Completes password reset using a valid single-use token and invalidates all active sessions."""
+    await confirm_password_reset(
+        db,
+        raw_token=payload.token,
+        new_password=payload.new_password,
+        client_ip=get_client_ip(request),
+    )
+    _clear_auth_cookies(response)
+    return {"message": "Password reset successfully. Please sign in with your new password."}
 
 
 @router.post("/register", response_model=UserResponse)
@@ -205,6 +265,9 @@ async def login(
     normalized_email = user_in.email.strip().lower()
     res = await db.execute(select(User).where(func.lower(User.email) == normalized_email))
     user = res.scalars().first()
+    customer_acct = await customer_account_service.get_by_email(db, normalized_email)
+    if customer_acct is None and user is not None:
+        customer_acct = await customer_account_service.get_by_user_id(db, user.id)
     now = datetime.now(timezone.utc)
 
     if user and user.locked_until:
@@ -226,7 +289,14 @@ async def login(
                 detail="Account temporarily locked due to repeated failed login attempts. Try again later.",
             )
 
-    if not user or not verify_password(user_in.password, user.password_hash):
+    # Validate customer accounts directly against customer_accounts.password_hash;
+    # fall back to users.password_hash strictly for internal staff accounts without a customer row.
+    account_mismatch = bool(user is not None and customer_acct is not None and customer_acct.user_id != user.id)
+    expected_password_hash = None
+    if user is not None and not account_mismatch:
+        expected_password_hash = customer_acct.password_hash if customer_acct is not None else user.password_hash
+
+    if not user or account_mismatch or not expected_password_hash or not verify_password(user_in.password, expected_password_hash):
         if user:
             user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
             if user.failed_login_attempts >= settings.LOGIN_MAX_ATTEMPTS:
@@ -246,9 +316,9 @@ async def login(
             ),
             commit=True,
         )
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password.")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
 
-    if not user.is_active:
+    if await customer_account_service.is_suspended(db, user):
         await audit_service.log_event(
             db,
             action="LOGIN_DISABLED_ACCOUNT",
@@ -257,11 +327,14 @@ async def login(
             user_role=user.role,
             status="DENIED",
             ip_address=client_ip,
-            details=f"Deactivated user attempted login: user_id={user.id}",
+            details=f"Deactivated or suspended user attempted login: user_id={user.id}",
             commit=True,
         )
-        # Generic failure message prevents account-status enumeration.
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password.")
+        # Returned only after bcrypt password verification passes (prevents unauthenticated enumeration).
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This account is suspended or inactive. Please contact an administrator.",
+        )
 
     await audit_service.log_event(
         db,
@@ -275,7 +348,17 @@ async def login(
         commit=True,
     )
 
-    return await create_and_send_login_challenge(db, user=user, client_ip=client_ip)
+    challenge_message = None
+    if customer_acct is not None and not customer_acct.email_verified:
+        challenge_message = (
+            "Please verify your email address. A 6-digit verification code has been submitted to your registered email."
+        )
+    return await create_and_send_login_challenge(
+        db,
+        user=user,
+        client_ip=client_ip,
+        message=challenge_message,
+    )
 
 
 @router.post("/verify-email-otp")
@@ -503,8 +586,16 @@ async def logout_all_sessions(
 
 
 @router.get("/me", response_model=UserResponse)
-async def get_me(current_user: User = Depends(get_current_user)):
-    return current_user
+async def get_me(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    acct = await customer_account_service.get_by_user_id(db, current_user.id)
+    data = UserResponse.model_validate(current_user)
+    if acct is not None:
+        data.email_verified = acct.email_verified
+        data.account_status = acct.account_status
+    return data
 
 
 @router.post("/change-password")
@@ -518,9 +609,13 @@ async def change_password(
     if not verify_password(payload.current_password, current_user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Current password is incorrect.")
 
-    current_user.password_hash = get_password_hash(payload.new_password)
+    now = datetime.now(timezone.utc)
+    pw_hash = get_password_hash(payload.new_password)
+    current_user.password_hash = pw_hash
     current_user.must_change_password = False
     current_user.token_version = (current_user.token_version or 1) + 1
+    current_user.updated_at = now
+    await customer_account_service.sync_password_hash(db, user_id=current_user.id, password_hash=pw_hash, now=now)
     await db.commit()
 
     new_access = create_access_token(subject=current_user.id, role=current_user.role, token_version=current_user.token_version)

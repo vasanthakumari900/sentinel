@@ -7,13 +7,18 @@ Security properties:
 - Test sender override is strictly forbidden outside `ENVIRONMENT=test`.
 """
 import asyncio
+from dataclasses import dataclass
+from datetime import datetime, timezone
 import html
+import io
 import logging
 import smtplib
+import socket
 import ssl
 from email.message import EmailMessage
-from email.utils import formataddr
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from email.utils import formataddr, formatdate, make_msgid
+from pathlib import Path
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from app.core.config import settings
 from app.core.logging_utils import PIIRedactionFilter
@@ -22,13 +27,134 @@ logger = logging.getLogger("sentinel.email")
 if not any(isinstance(f, PIIRedactionFilter) for f in logger.filters):
     logger.addFilter(PIIRedactionFilter())
 
-OTP_EMAIL_SUBJECT = "Your SENTINEL ID Login Verification Code"
+OTP_EMAIL_SUBJECT = "SENTINEL ID \u2013 Your Login Verification Code"
+PASSWORD_RESET_EMAIL_SUBJECT = "SENTINEL ID \u2013 Password Reset Request"
+LOGO_CONTENT_ID = "sentinel-logo@sentinel-id"
+_OFFICIAL_LOGO_PATH = Path(__file__).resolve().parents[4] / "frontend" / "public" / "sentinel-logo.png"
+_LOGO_BYTES_CACHE: Optional[bytes] = None
+_LOGO_CACHE_LOADED = False
+
+
+def get_official_logo_path() -> Path:
+    return _OFFICIAL_LOGO_PATH
+
+
+def load_official_logo_email_bytes(size: int = 160) -> Optional[bytes]:
+    """Loads an email-sized copy of the official SENTINEL ID logo preserving proportions & colors."""
+    global _LOGO_BYTES_CACHE, _LOGO_CACHE_LOADED
+    if _LOGO_CACHE_LOADED and size == 160:
+        return _LOGO_BYTES_CACHE
+    if not _OFFICIAL_LOGO_PATH.is_file():
+        logger.warning("Official SENTINEL ID logo file not found for inline email embedding.")
+        if size == 160:
+            _LOGO_CACHE_LOADED = True
+            _LOGO_BYTES_CACHE = None
+        return None
+    try:
+        from PIL import Image
+
+        with Image.open(_OFFICIAL_LOGO_PATH) as img:
+            rgba = img.convert("RGBA")
+            rgba.thumbnail((size, size), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            rgba.save(buf, format="PNG", optimize=True)
+            data = buf.getvalue()
+    except Exception as exc:
+        logger.warning("Failed to prepare official logo bytes (%s).", type(exc).__name__)
+        return None
+    if size == 160:
+        _LOGO_CACHE_LOADED = True
+        _LOGO_BYTES_CACHE = data
+    return data
 
 EmailSenderFn = Callable[[str, str, str, str], Awaitable[None]]
 
 
+@dataclass(frozen=True)
+class EmailDeliveryResult:
+    """Structured non-sensitive SMTP transport outcome (never implies inbox placement)."""
+
+    smtp_accepted: bool
+    smtp_code: Optional[int]
+    message_id: str
+    masked_recipient: str
+    attempt_timestamp: str
+    failure_category: Optional[str] = None
+    retryable: bool = False
+
+
 class EmailDeliveryError(RuntimeError):
-    """Raised when an OTP verification email cannot be delivered securely."""
+    """Raised when an OTP verification email cannot be submitted to SMTP safely."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        failure_category: str = "DELIVERY_ERROR",
+        smtp_code: Optional[int] = None,
+        message_id: Optional[str] = None,
+        retryable: bool = False,
+    ) -> None:
+        super().__init__(message)
+        self.failure_category = failure_category
+        self.smtp_code = smtp_code
+        self.message_id = message_id
+        self.retryable = retryable
+
+
+def _normalize_and_validate_recipient(to_email: str) -> str:
+    raw = str(to_email or "").strip().lower()
+    if (
+        not raw
+        or _has_crlf(raw)
+        or any(ch.isspace() for ch in raw)
+        or any(sep in raw for sep in (",", ";", "<", ">"))
+        or raw.count("@") != 1
+    ):
+        raise EmailDeliveryError(
+            "Invalid recipient email address.",
+            failure_category="INVALID_RECIPIENT",
+            retryable=False,
+        )
+    local, domain = raw.split("@", 1)
+    if not local or not domain or "." not in domain or domain.startswith(".") or domain.endswith("."):
+        raise EmailDeliveryError(
+            "Invalid recipient email address.",
+            failure_category="INVALID_RECIPIENT",
+            retryable=False,
+        )
+    return raw
+
+
+def _classify_smtp_exception(exc: Exception) -> Tuple[str, Optional[int], bool]:
+    """Classifies SMTP errors into safe categories without leaking raw server text."""
+    if isinstance(exc, smtplib.SMTPAuthenticationError):
+        return "AUTHENTICATION_FAILED", int(exc.smtp_code) if exc.smtp_code else 535, False
+    if isinstance(exc, smtplib.SMTPRecipientsRefused):
+        first_code = None
+        if exc.recipients:
+            first_val = next(iter(exc.recipients.values()))
+            if isinstance(first_val, tuple) and first_val and isinstance(first_val[0], int):
+                first_code = first_val[0]
+        retryable = bool(first_code is not None and 400 <= first_code < 500)
+        return "RECIPIENT_REJECTED", first_code, retryable
+    if isinstance(exc, smtplib.SMTPSenderRefused):
+        code = int(exc.smtp_code) if exc.smtp_code else None
+        return "SENDER_REJECTED", code, False
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return "TIMEOUT", None, True
+    if isinstance(exc, (smtplib.SMTPConnectError, smtplib.SMTPServerDisconnected)):
+        code = int(exc.smtp_code) if getattr(exc, "smtp_code", None) else None
+        return "CONNECTION_FAILED", code, True
+    if isinstance(exc, (smtplib.SMTPDataError, smtplib.SMTPResponseException)):
+        code = int(exc.smtp_code) if getattr(exc, "smtp_code", None) else None
+        if code in (530, 534, 535):
+            return "AUTHENTICATION_FAILED", code, False
+        retryable = bool(code is not None and 400 <= code < 500)
+        return "PROVIDER_REJECTED", code, retryable
+    if isinstance(exc, (ssl.SSLError, OSError)):
+        return "CONNECTION_FAILED", None, True
+    return "DELIVERY_ERROR", None, False
 
 
 def mask_email(email: str) -> str:
@@ -41,18 +167,29 @@ def mask_email(email: str) -> str:
     return f"{prefix}****@{domain}"
 
 
-def render_login_otp_plain_text(otp_code: str, expires_minutes: int = 5) -> str:
+def _safe_greeting_name(recipient_name: Optional[str]) -> str:
+    cleaned = " ".join(str(recipient_name or "").replace("\r", " ").replace("\n", " ").split()).strip()
+    return cleaned[:100] if cleaned else "User"
+
+
+def render_login_otp_plain_text(
+    otp_code: str,
+    expires_minutes: int = 5,
+    recipient_name: Optional[str] = None,
+) -> str:
+    name = _safe_greeting_name(recipient_name)
     return (
-        "Hello,\n\n"
-        "A sign-in attempt was made using your registered SENTINEL ID account.\n\n"
+        f"Hello {name},\n\n"
+        "A login verification request was initiated for your registered SENTINEL ID account.\n\n"
         "Your six-digit verification code is:\n\n"
         f"{otp_code}\n\n"
-        "This code:\n"
-        f"- Expires in {expires_minutes} minutes.\n"
-        "- Can be used only once.\n"
-        "- Must not be shared with anyone.\n\n"
-        "If you did not attempt to sign in, please ignore this email and contact your "
-        "system administrator if you suspect unauthorized access.\n\n"
+        "Security Information:\n"
+        f"- This OTP expires in {expires_minutes} minutes.\n"
+        "- This OTP can only be used once.\n"
+        "- Never share this OTP with anyone.\n"
+        "- SENTINEL ID will never ask you to disclose your OTP.\n\n"
+        "If you did not initiate this login request, you can safely ignore this email "
+        "and consider updating your password if you suspect unauthorized access.\n\n"
         "Regards,\n"
         "SENTINEL ID Security Team\n"
         "Enterprise & Campus Identity Screening\n\n"
@@ -60,23 +197,28 @@ def render_login_otp_plain_text(otp_code: str, expires_minutes: int = 5) -> str:
     )
 
 
-def render_login_otp_html(otp_code: str, expires_minutes: int = 5) -> str:
-    safe_otp = html.escape(otp_code)
-    safe_digits_html = "".join(
-        f'<td style="padding:0 5px;">'
-        f'<div style="width:42px;height:52px;line-height:52px;text-align:center;'
-        f'background:#0B1220;border:1px solid #3B82F6;border-radius:10px;'
-        f'font-family:JetBrains Mono,Consolas,Courier New,monospace;font-size:26px;'
-        f'font-weight:700;color:#F8FAFC;letter-spacing:1px;">{html.escape(d)}</div>'
-        f"</td>"
-        for d in otp_code
-    )
+def _render_email_shell(
+    *,
+    subject: str,
+    body_html: str,
+    has_inline_logo: bool = True,
+) -> str:
+    if has_inline_logo:
+        logo_cell = (
+            f'<td style="width:52px;vertical-align:middle;">'
+            f'<img src="cid:{LOGO_CONTENT_ID}" alt="SENTINEL ID Logo" width="48" height="48" '
+            f'style="display:block;width:48px;height:48px;border-radius:10px;'
+            f'border:1px solid #2D4468;background-color:#000000;" />'
+            f"</td>"
+        )
+    else:
+        logo_cell = ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{html.escape(OTP_EMAIL_SUBJECT)}</title>
+  <title>{html.escape(subject)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#070D19;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;color:#F8FAFC;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#070D19;padding:32px 16px;">
@@ -84,13 +226,13 @@ def render_login_otp_html(otp_code: str, expires_minutes: int = 5) -> str:
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#111C2E;border:1px solid #24354F;border-radius:16px;overflow:hidden;">
           <tr>
-            <td style="background:linear-gradient(135deg,#0F1A2C 0%,#172947 100%);padding:24px 32px;border-bottom:1px solid #24354F;">
+            <td style="background:linear-gradient(135deg,#0B1220 0%,#172947 100%);padding:24px 32px;border-bottom:1px solid #24354F;">
               <table role="presentation" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td style="width:36px;height:36px;background-color:#1D4ED8;border-radius:10px;text-align:center;vertical-align:middle;font-size:18px;font-weight:800;color:#FFFFFF;">S</td>
-                  <td style="padding-left:12px;">
-                    <div style="font-size:16px;font-weight:800;letter-spacing:2.5px;color:#F8FAFC;">SENTINEL ID</div>
-                    <div style="font-size:10px;font-family:Consolas,monospace;letter-spacing:1.8px;text-transform:uppercase;color:#38BDF8;">Enterprise &amp; Campus Identity Screening</div>
+                  {logo_cell}
+                  <td style="padding-left:{'14px' if has_inline_logo else '0'};vertical-align:middle;">
+                    <div style="font-size:18px;font-weight:800;letter-spacing:2.4px;color:#F8FAFC;">SENTINEL ID</div>
+                    <div style="font-size:10px;font-family:Consolas,monospace;letter-spacing:1.8px;text-transform:uppercase;color:#38BDF8;margin-top:2px;">Enterprise &amp; Campus Identity Screening</div>
                   </td>
                 </tr>
               </table>
@@ -98,33 +240,8 @@ def render_login_otp_html(otp_code: str, expires_minutes: int = 5) -> str:
           </tr>
           <tr>
             <td style="padding:32px;">
-              <h1 style="margin:0 0 12px 0;font-size:20px;font-weight:700;color:#F8FAFC;">Login Verification Code</h1>
-              <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#CBD5E1;">Hello,</p>
-              <p style="margin:0 0 24px 0;font-size:14px;line-height:1.6;color:#CBD5E1;">
-                A sign-in attempt was made using your registered SENTINEL ID account.
-                Enter the six-digit verification code below to complete authentication:
-              </p>
-              <table role="presentation" cellspacing="0" cellpadding="0" align="center" style="margin:0 auto 20px auto;background-color:#172438;border:1px solid #2D4468;border-radius:14px;padding:18px 20px;">
-                <tr>{safe_digits_html}</tr>
-              </table>
-              <p style="margin:0 0 24px 0;text-align:center;font-family:Consolas,monospace;font-size:12px;color:#94A3B8;letter-spacing:3px;">{safe_otp}</p>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0F1A2C;border-left:3px solid #3B82F6;border-radius:6px;margin-bottom:24px;">
-                <tr>
-                  <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#CBD5E1;">
-                    <div style="font-weight:700;color:#F8FAFC;margin-bottom:6px;">Security Information</div>
-                    <ul style="margin:0;padding-left:18px;color:#CBD5E1;">
-                      <li>Expires in <strong>{expires_minutes} minutes</strong>.</li>
-                      <li>Can be used <strong>only once</strong>.</li>
-                      <li>Must <strong>not be shared</strong> with anyone.</li>
-                    </ul>
-                  </td>
-                </tr>
-              </table>
-              <p style="margin:0 0 20px 0;font-size:13px;line-height:1.6;color:#94A3B8;">
-                If you did not attempt to sign in, please ignore this email and contact your system administrator
-                if you suspect unauthorized access.
-              </p>
-              <p style="margin:0;font-size:13px;line-height:1.6;color:#E2E8F0;">
+              {body_html}
+              <p style="margin:24px 0 0 0;font-size:13px;line-height:1.6;color:#E2E8F0;">
                 Regards,<br />
                 <strong>SENTINEL ID Security Team</strong><br />
                 <span style="color:#94A3B8;">Enterprise &amp; Campus Identity Screening</span>
@@ -133,7 +250,7 @@ def render_login_otp_html(otp_code: str, expires_minutes: int = 5) -> str:
           </tr>
           <tr>
             <td style="padding:16px 32px;background-color:#0B1220;border-top:1px solid #24354F;font-size:11px;line-height:1.5;color:#64748B;text-align:center;">
-              This is an automated security notification. Please do not reply to this email.
+              SENTINEL ID Security Team &bull; This is an automated security notification. Please do not reply to this email.
             </td>
           </tr>
         </table>
@@ -142,6 +259,116 @@ def render_login_otp_html(otp_code: str, expires_minutes: int = 5) -> str:
   </table>
 </body>
 </html>"""
+
+
+def render_login_otp_html(
+    otp_code: str,
+    expires_minutes: int = 5,
+    recipient_name: Optional[str] = None,
+    has_inline_logo: bool = True,
+) -> str:
+    safe_name = html.escape(_safe_greeting_name(recipient_name))
+    safe_otp = html.escape(otp_code)
+    body = f"""<h1 style="margin:0 0 12px 0;font-size:21px;font-weight:700;color:#F8FAFC;letter-spacing:-0.2px;">Login Verification Code</h1>
+<p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#CBD5E1;">Hello {safe_name},</p>
+<p style="margin:0 0 24px 0;font-size:14px;line-height:1.6;color:#CBD5E1;">
+  A login verification request was initiated for your registered SENTINEL ID account.
+  Enter the six-digit code below on the login screen to finish signing in:
+</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 auto 24px auto;">
+  <tr>
+    <td align="center" style="background-color:#0B1220;border:2px solid #3B82F6;border-radius:14px;padding:22px 24px;">
+      <div style="font-size:10px;font-family:Consolas,Courier New,monospace;letter-spacing:2px;text-transform:uppercase;color:#38BDF8;margin-bottom:8px;">One-Time Verification Code</div>
+      <div style="font-family:'JetBrains Mono',Consolas,'Courier New',monospace;font-size:34px;font-weight:800;line-height:1.2;color:#F8FAFC;letter-spacing:10px;padding-left:10px;">{safe_otp}</div>
+    </td>
+  </tr>
+</table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0F1A2C;border-left:3px solid #3B82F6;border-radius:6px;margin-bottom:20px;">
+  <tr>
+    <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#CBD5E1;">
+      <div style="font-weight:700;color:#F8FAFC;margin-bottom:6px;">Security Information</div>
+      <ul style="margin:0;padding-left:18px;color:#CBD5E1;">
+        <li>This OTP expires in <strong>{expires_minutes} minutes</strong>.</li>
+        <li>This OTP can only be used <strong>once</strong>.</li>
+        <li><strong>Never share this OTP with anyone.</strong></li>
+        <li>SENTINEL ID will <strong>never ask you to disclose your OTP</strong>.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#94A3B8;">
+  If you did not initiate this login request, please ignore this email and consider updating your password
+  if you suspect unauthorized access.
+</p>"""
+    return _render_email_shell(subject=OTP_EMAIL_SUBJECT, body_html=body, has_inline_logo=has_inline_logo)
+
+
+def render_password_reset_plain_text(
+    reset_url: str,
+    expires_minutes: int = 15,
+    recipient_name: Optional[str] = None,
+) -> str:
+    name = _safe_greeting_name(recipient_name)
+    return (
+        f"Hello {name},\n\n"
+        "A password reset request was received for your SENTINEL ID account.\n\n"
+        "Use the single-use link below to choose a new password:\n\n"
+        f"{reset_url}\n\n"
+        "Security Information:\n"
+        f"- This link expires in {expires_minutes} minutes.\n"
+        "- This link can only be used once.\n"
+        "- Never share this link with anyone.\n"
+        "- Resetting your password invalidates all existing active sessions.\n\n"
+        "If you did not request a password reset, you can safely ignore this email.\n\n"
+        "Regards,\n"
+        "SENTINEL ID Security Team\n"
+        "Enterprise & Campus Identity Screening\n\n"
+        "This is an automated security notification. Please do not reply to this email.\n"
+    )
+
+
+def render_password_reset_html(
+    reset_url: str,
+    expires_minutes: int = 15,
+    recipient_name: Optional[str] = None,
+    has_inline_logo: bool = True,
+) -> str:
+    safe_name = html.escape(_safe_greeting_name(recipient_name))
+    safe_url = html.escape(reset_url, quote=True)
+    body = f"""<h1 style="margin:0 0 12px 0;font-size:20px;font-weight:700;color:#F8FAFC;">Reset Your Password</h1>
+<p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#CBD5E1;">Hello {safe_name},</p>
+<p style="margin:0 0 24px 0;font-size:14px;line-height:1.6;color:#CBD5E1;">
+  A password reset request was received for your SENTINEL ID account.
+  Select the button below to create a new password:
+</p>
+<table role="presentation" cellspacing="0" cellpadding="0" align="center" style="margin:0 auto 20px auto;">
+  <tr>
+    <td style="background-color:#2563EB;border-radius:10px;">
+      <a href="{safe_url}" style="display:inline-block;padding:13px 28px;font-family:Inter,Segoe UI,Arial,sans-serif;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;letter-spacing:0.3px;">Reset Password</a>
+    </td>
+  </tr>
+</table>
+<p style="margin:0 0 20px 0;font-size:12px;line-height:1.5;color:#94A3B8;word-break:break-all;">
+  If the button does not open, copy and paste this link into your browser:<br />
+  <span style="color:#60A5FA;font-family:Consolas,monospace;">{safe_url}</span>
+</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0F1A2C;border-left:3px solid #3B82F6;border-radius:6px;margin-bottom:20px;">
+  <tr>
+    <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#CBD5E1;">
+      <div style="font-weight:700;color:#F8FAFC;margin-bottom:6px;">Security Information</div>
+      <ul style="margin:0;padding-left:18px;color:#CBD5E1;">
+        <li>This link expires in <strong>{expires_minutes} minutes</strong>.</li>
+        <li>This link can only be used <strong>once</strong>.</li>
+        <li><strong>Never share this link with anyone.</strong></li>
+        <li>Resetting your password immediately signs out all active sessions.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#94A3B8;">
+  If you did not request a password reset, please ignore this email; your current password remains unchanged.
+</p>"""
+    return _render_email_shell(subject=PASSWORD_RESET_EMAIL_SUBJECT, body_html=body, has_inline_logo=has_inline_logo)
 
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -352,12 +579,15 @@ class EmailService:
             "message": "Unable to establish a verified TLS connection to the configured SMTP server.",
         }
 
-    def _send_smtp_sync(self, msg: EmailMessage) -> None:
+    def _send_smtp_sync(self, msg: EmailMessage, *, envelope_sender: str, recipient: str) -> Optional[int]:
         server = self._open_smtp_session()
         try:
             if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
                 server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+            refused = server.send_message(msg, from_addr=envelope_sender, to_addrs=[recipient])
+            if refused:
+                raise smtplib.SMTPRecipientsRefused(refused)
+            return 250
         finally:
             try:
                 server.quit()
@@ -367,35 +597,202 @@ class EmailService:
                 except Exception:
                     pass
 
-    async def send_login_otp_email(self, *, to_email: str, otp_code: str, expires_minutes: int = 5) -> None:
-        if not to_email or "@" not in to_email:
-            raise EmailDeliveryError("Invalid recipient address.")
-        plain_body = render_login_otp_plain_text(otp_code, expires_minutes=expires_minutes)
-        html_body = render_login_otp_html(otp_code, expires_minutes=expires_minutes)
+    def build_email_message(
+        self,
+        *,
+        to_email: str,
+        subject: str,
+        plain_body: str,
+        html_body: str,
+        logo_bytes: Optional[bytes] = None,
+        message_id: Optional[str] = None,
+    ) -> EmailMessage:
+        """Builds an RFC 5322 multipart/alternative + multipart/related email with inline CID logo."""
+        clean_to = _normalize_and_validate_recipient(to_email)
+        from_email = str(settings.SMTP_FROM_EMAIL or "").strip()
+        sender_domain = from_email.rsplit("@", 1)[1] if "@" in from_email else "sentinel-id.local"
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = formataddr((settings.SMTP_FROM_NAME or "SENTINEL ID Security Team", from_email))
+        msg["To"] = clean_to
+        msg["Date"] = formatdate(localtime=False)
+        msg["Message-ID"] = message_id or make_msgid(domain=sender_domain)
+        msg["Auto-Submitted"] = "auto-generated"
+        msg["X-Auto-Response-Suppress"] = "OOF, AutoReply"
+        msg.set_content(plain_body)
+        msg.add_alternative(html_body, subtype="html")
+        if logo_bytes:
+            payload = msg.get_payload()
+            if isinstance(payload, list) and len(payload) >= 2:
+                payload[1].add_related(
+                    logo_bytes,
+                    maintype="image",
+                    subtype="png",
+                    cid=f"<{LOGO_CONTENT_ID}>",
+                    filename="sentinel-logo.png",
+                    disposition="inline",
+                )
+        return msg
+
+    async def _dispatch_email(
+        self,
+        *,
+        to_email: str,
+        subject: str,
+        plain_body: str,
+        html_body: str,
+        logo_bytes: Optional[bytes],
+    ) -> EmailDeliveryResult:
+        attempt_ts = datetime.now(timezone.utc).isoformat()
+        clean_to = _normalize_and_validate_recipient(to_email)
+        masked_to = mask_email(clean_to)
+        from_email = str(settings.SMTP_FROM_EMAIL or "").strip()
+        sender_domain = from_email.rsplit("@", 1)[1] if "@" in from_email else "sentinel-id.local"
+        msg_id = make_msgid(domain=sender_domain)
 
         if self._test_sender is not None:
             if (settings.ENVIRONMENT or "").lower() != "test":
-                raise EmailDeliveryError("Email delivery configuration error.")
-            await self._test_sender(to_email, OTP_EMAIL_SUBJECT, plain_body, html_body)
-            return
+                raise EmailDeliveryError(
+                    "Email delivery configuration error.",
+                    failure_category="CONFIGURATION_ERROR",
+                    message_id=msg_id,
+                    retryable=False,
+                )
+            await self._test_sender(clean_to, subject, plain_body, html_body)
+            return EmailDeliveryResult(
+                smtp_accepted=True,
+                smtp_code=250,
+                message_id=msg_id,
+                masked_recipient=masked_to,
+                attempt_timestamp=attempt_ts,
+                failure_category=None,
+                retryable=False,
+            )
 
         if not self.is_smtp_configured():
-            logger.error("SMTP delivery skipped: required SMTP environment settings are not configured.")
-            raise EmailDeliveryError("Unable to send verification email. Please try again later.")
+            logger.error(
+                "SMTP delivery skipped timestamp=%s recipient=%s message_id=%s failure_category=CONFIGURATION_MISSING retryable=False",
+                attempt_ts,
+                masked_to,
+                msg_id,
+            )
+            raise EmailDeliveryError(
+                "Email delivery service is not configured. Please contact support.",
+                failure_category="CONFIGURATION_MISSING",
+                message_id=msg_id,
+                retryable=False,
+            )
 
-        msg = EmailMessage()
-        msg["Subject"] = OTP_EMAIL_SUBJECT
-        msg["From"] = formataddr((settings.SMTP_FROM_NAME or "SENTINEL ID Security Team", str(settings.SMTP_FROM_EMAIL)))
-        msg["To"] = to_email
-        msg.set_content(plain_body)
-        msg.add_alternative(html_body, subtype="html")
+        msg = self.build_email_message(
+            to_email=clean_to,
+            subject=subject,
+            plain_body=plain_body,
+            html_body=html_body,
+            logo_bytes=logo_bytes,
+            message_id=msg_id,
+        )
 
         try:
-            await asyncio.to_thread(self._send_smtp_sync, msg)
+            smtp_code = await asyncio.to_thread(
+                self._send_smtp_sync,
+                msg,
+                envelope_sender=from_email,
+                recipient=clean_to,
+            )
         except Exception as exc:
-            # Never log raw SMTP exception text (could contain addresses, responses, or auth context).
-            logger.error("SMTP OTP delivery failed (%s).", type(exc).__name__)
-            raise EmailDeliveryError("Unable to send verification email. Please try again later.") from None
+            category, code, retryable = _classify_smtp_exception(exc)
+            # Log strictly safe diagnostic fields; never log credentials, OTPs, raw addresses, or raw SMTP responses.
+            logger.error(
+                "SMTP delivery failed timestamp=%s recipient=%s message_id=%s smtp_code=%s failure_category=%s retryable=%s",
+                attempt_ts,
+                masked_to,
+                msg_id,
+                code,
+                category,
+                retryable,
+            )
+            raise EmailDeliveryError(
+                "Unable to submit verification email to the mail server.",
+                failure_category=category,
+                smtp_code=code,
+                message_id=msg_id,
+                retryable=retryable,
+            ) from None
+
+        logger.info(
+            "SMTP accepted message timestamp=%s recipient=%s message_id=%s smtp_code=%s retryable=False inbox_confirmed=False",
+            attempt_ts,
+            masked_to,
+            msg_id,
+            smtp_code,
+        )
+        return EmailDeliveryResult(
+            smtp_accepted=True,
+            smtp_code=smtp_code,
+            message_id=msg_id,
+            masked_recipient=masked_to,
+            attempt_timestamp=attempt_ts,
+            failure_category=None,
+            retryable=False,
+        )
+
+    async def send_login_otp_email(
+        self,
+        *,
+        to_email: str,
+        otp_code: str,
+        expires_minutes: int = 5,
+        recipient_name: Optional[str] = None,
+    ) -> EmailDeliveryResult:
+        logo_bytes = load_official_logo_email_bytes()
+        has_logo = logo_bytes is not None
+        plain_body = render_login_otp_plain_text(
+            otp_code,
+            expires_minutes=expires_minutes,
+            recipient_name=recipient_name,
+        )
+        html_body = render_login_otp_html(
+            otp_code,
+            expires_minutes=expires_minutes,
+            recipient_name=recipient_name,
+            has_inline_logo=has_logo,
+        )
+        return await self._dispatch_email(
+            to_email=to_email,
+            subject=OTP_EMAIL_SUBJECT,
+            plain_body=plain_body,
+            html_body=html_body,
+            logo_bytes=logo_bytes,
+        )
+
+    async def send_password_reset_email(
+        self,
+        *,
+        to_email: str,
+        reset_url: str,
+        expires_minutes: int = 15,
+        recipient_name: Optional[str] = None,
+    ) -> EmailDeliveryResult:
+        logo_bytes = load_official_logo_email_bytes()
+        has_logo = logo_bytes is not None
+        plain_body = render_password_reset_plain_text(
+            reset_url,
+            expires_minutes=expires_minutes,
+            recipient_name=recipient_name,
+        )
+        html_body = render_password_reset_html(
+            reset_url,
+            expires_minutes=expires_minutes,
+            recipient_name=recipient_name,
+            has_inline_logo=has_logo,
+        )
+        return await self._dispatch_email(
+            to_email=to_email,
+            subject=PASSWORD_RESET_EMAIL_SUBJECT,
+            plain_body=plain_body,
+            html_body=html_body,
+            logo_bytes=logo_bytes,
+        )
 
 
 email_service = EmailService()

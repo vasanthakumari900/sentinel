@@ -54,40 +54,38 @@ test.describe("Enterprise Two-Factor Email OTP Login (Live SMTP Sink)", () => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
 
-    // 2. No prefilled credentials + restricted access notice visible
+    // 2. No prefilled credentials + public registration and recovery links visible
     await expect(page.locator("#login-email")).toHaveValue("");
     await expect(page.locator("#login-password")).toHaveValue("");
-    await expect(
-      page.getByText(/Access is restricted to administrator-provisioned personnel/i)
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /Create Account/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Forgot password\?/i })).toBeVisible();
     if (SCREENSHOT_DIR) {
       fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "enterprise_login.png"), fullPage: true });
     }
 
     // 3. Empty form validation
-    await page.getByRole("button", { name: /Sign In to Console/i }).click();
-    await expect(page.getByRole("alert").first()).toContainText(/valid registered work/i);
+    await page.getByRole("button", { name: /^Login$/i }).click();
+    await expect(page.getByRole("alert").first()).toContainText(/valid registered email/i);
 
     // 4. Unknown email rejected generically
     await page.locator("#login-email").fill("nobody-unknown@sentinel-demo.org");
     await page.locator("#login-password").fill("WrongPassword#2026!");
-    await page.getByRole("button", { name: /Sign In to Console/i }).click();
-    await expect(page.getByRole("alert").first()).toContainText(/Incorrect email or password/i);
+    await page.getByRole("button", { name: /^Login$/i }).click();
+    await expect(page.getByRole("alert").first()).toContainText(/Invalid email or password/i);
 
     // 5. Incorrect password rejected with identical generic message
     await page.locator("#login-email").fill(EMAIL);
     await page.locator("#login-password").fill("WrongPassword#2026!");
-    await page.getByRole("button", { name: /Sign In to Console/i }).click();
-    await expect(page.getByRole("alert").first()).toContainText(/Incorrect email or password/i);
+    await page.getByRole("button", { name: /^Login$/i }).click();
+    await expect(page.getByRole("alert").first()).toContainText(/Invalid email or password/i);
 
-    // 6. Valid account proceeds to /login/verify (OTP screen) via real SMTP wire transport
+    // 6. Valid account transforms /login inline into OTP verification screen (no redirect away from /login)
     await page.locator("#login-email").fill(EMAIL);
     await page.locator("#login-password").fill(PASSWORD);
-    await page.getByRole("button", { name: /Sign In to Console/i }).click();
-    await expect(page).toHaveURL(/\/login\/verify/, { timeout: 20_000 });
-
-    await expect(page.getByRole("heading", { name: "6 digit code" })).toBeVisible();
+    await page.getByRole("button", { name: /^Login$/i }).click();
+    await expect(page.getByRole("heading", { name: "Verify Your Email" })).toBeVisible({ timeout: 20_000 });
+    await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
     const maskedEl = page.getByTestId("masked-email-display");
     await expect(maskedEl).toBeVisible();
     const maskedTxt = (await maskedEl.textContent()) || "";
@@ -96,7 +94,7 @@ test.describe("Enterprise Two-Factor Email OTP Login (Live SMTP Sink)", () => {
 
     // Countdown and 60s resend cooldown active
     await expect(page.getByText(/Expires in 0[45]:\d\d/)).toBeVisible();
-    await expect(page.getByRole("button", { name: /Resend Code \(\d+s\)/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /Resend OTP \(\d+s\)/ })).toBeDisabled();
 
     // Capture OTP screen screenshot for visual inspection
     if (SCREENSHOT_DIR) {
@@ -105,15 +103,14 @@ test.describe("Enterprise Two-Factor Email OTP Login (Live SMTP Sink)", () => {
 
     // Confirm SMTP email captured & contains branded HTML template
     const mail = readLatestOtpFor(EMAIL, 0);
-    expect(mail.subject).toBe("Your SENTINEL ID Login Verification Code");
+    expect(mail.subject).toBe("SENTINEL ID \u2013 Your Login Verification Code");
     expect(mail.html).toContain("SENTINEL ID Security Team");
     expect(mail.html).toContain(mail.otp);
 
     // 7. No access to protected dashboard yet (even with active pre-auth sessionStorage challenge)
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
-    await page.goto("/login/verify");
-    await expect(page.getByRole("heading", { name: "6 digit code" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Verify Your Email" })).toBeVisible();
 
     // 8. Individual digit auto-advance + backspace + reject non-numeric
     const box0 = page.getByLabel("Digit 1 of 6");
@@ -132,7 +129,7 @@ test.describe("Enterprise Two-Factor Email OTP Login (Live SMTP Sink)", () => {
     for (let i = 0; i < 6; i += 1) {
       await page.getByLabel(`Digit ${i + 1} of 6`).fill(wrongOtp[i]);
     }
-    await page.getByRole("button", { name: /^Verify Code$/i }).click();
+    await page.getByRole("button", { name: /^Verify OTP$/i }).click();
     await expect(page.getByRole("alert").first()).toContainText(/Incorrect verification code/i);
 
     // 10. Paste full 6-digit OTP into box 1 -> completes login and opens dashboard
@@ -143,7 +140,7 @@ test.describe("Enterprise Two-Factor Email OTP Login (Live SMTP Sink)", () => {
       el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
     }, mail.otp);
     await expect(page.getByLabel("Digit 6 of 6")).toHaveValue(mail.otp[5]);
-    await page.getByRole("button", { name: /^Verify Code$/i }).click();
+    await page.getByRole("button", { name: /^Verify OTP$/i }).click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
     await expect(page.getByText(/PHASE B: PASS/i)).toBeVisible();
 

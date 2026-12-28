@@ -1,18 +1,21 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import OtpVerificationCard from "@/components/OtpVerificationCard";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import {
   AuthFlowState,
+  PendingLoginChallenge,
   clearPendingChallenge,
+  loadPendingChallenge,
   savePendingChallenge,
 } from "@/lib/auth-challenge";
 import { sanitizeCallbackUrl } from "@/lib/clientHelpers";
 import {
   AlertCircle,
   Building2,
+  CheckCircle2,
   Eye,
   EyeOff,
   FileCheck2,
@@ -39,9 +42,27 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [pendingChallenge, setPendingChallenge] = useState<PendingLoginChallenge | null>(null);
   const [flowState, setFlowState] = useState<AuthFlowState>("LOGIN_IDLE");
   const submittingRef = useRef(false);
-  const router = useRouter();
+
+  useEffect(() => {
+    const existing = loadPendingChallenge();
+    const params =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const isJustRegistered = params?.get("registered") === "1";
+    Promise.resolve().then(() => {
+      if (existing) {
+        setPendingChallenge(existing);
+        setFlowState(existing.stage);
+      } else if (isJustRegistered) {
+        setNotice(
+          "Registration successful. Please log in using your registered email address and password."
+        );
+      }
+    });
+  }, []);
 
   const isLoading = flowState === "LOGIN_LOADING" || flowState === "OTP_EMAIL_SENDING";
 
@@ -52,17 +73,20 @@ export default function LoginPage() {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setFlowState("AUTHENTICATION_FAILED");
-      setError("Please enter a valid registered work or institutional email address.");
+      setNotice("");
+      setError("Please enter a valid registered email address.");
       return;
     }
     if (!password) {
       setFlowState("AUTHENTICATION_FAILED");
+      setNotice("");
       setError("Please enter your password.");
       return;
     }
 
     submittingRef.current = true;
     setError("");
+    setNotice("");
     setFlowState("LOGIN_LOADING");
     clearPendingChallenge();
 
@@ -83,7 +107,7 @@ export default function LoginPage() {
       // Clear password from component state immediately after submission succeeds.
       setPassword("");
 
-      savePendingChallenge({
+      const challenge: PendingLoginChallenge = {
         challengeId: data.challenge_id,
         challengeToken: data.challenge_token,
         maskedEmail: data.masked_email,
@@ -91,16 +115,31 @@ export default function LoginPage() {
         resendAvailableAtMs: Date.now() + data.resend_cooldown_seconds * 1000,
         stage: data.status === "MFA_REQUIRED" ? "MFA_PENDING" : "OTP_PENDING",
         callbackUrl,
-      });
-      setFlowState(data.status === "MFA_REQUIRED" ? "MFA_PENDING" : "OTP_PENDING");
-      router.push("/login/verify");
+        statusMessage: data.message,
+      };
+      savePendingChallenge(challenge);
+      setFlowState(challenge.stage);
+      setPendingChallenge(challenge);
     } catch (err: unknown) {
       setFlowState("AUTHENTICATION_FAILED");
-      setError(getErrorMessage(err, "Incorrect email or password."));
+      setError(getErrorMessage(err, "Invalid email or password."));
     } finally {
       submittingRef.current = false;
     }
   };
+
+  if (pendingChallenge) {
+    return (
+      <OtpVerificationCard
+        initialChallenge={pendingChallenge}
+        onCancel={() => {
+          setPendingChallenge(null);
+          setFlowState("LOGIN_IDLE");
+          setError("");
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] flex flex-col lg:flex-row">
@@ -204,6 +243,16 @@ export default function LoginPage() {
               </p>
             </div>
 
+            {notice && !error && (
+              <div
+                role="status"
+                className="p-3 rounded-lg bg-[#10B981]/12 border border-[#10B981]/35 text-[#A7F3D0] text-xs flex items-start space-x-2"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981] mt-0.5" />
+                <span>{notice}</span>
+              </div>
+            )}
+
             {error && (
               <div
                 role="alert"
@@ -220,7 +269,7 @@ export default function LoginPage() {
                   htmlFor="login-email"
                   className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider mb-1.5"
                 >
-                  Work / Institutional Email
+                  Email Address
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
@@ -231,7 +280,7 @@ export default function LoginPage() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@organization.org"
+                    placeholder="you@example.com"
                     disabled={isLoading}
                     className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-xs text-white placeholder-[#64748B] outline-none font-mono transition disabled:opacity-60"
                   />
@@ -239,12 +288,20 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider mb-1.5"
-                >
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="login-password"
+                    className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider"
+                  >
+                    Password
+                  </label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-[11px] font-mono text-[#60A5FA] hover:text-[#93C5FD] transition"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
                   <input
@@ -284,16 +341,22 @@ export default function LoginPage() {
                 ) : (
                   <>
                     <KeyRound className="w-4 h-4" />
-                    <span>Sign In to Console</span>
+                    <span>Login</span>
                   </>
                 )}
               </button>
             </form>
 
             <div className="pt-4 border-t border-[#24354F]/80 space-y-2.5 text-[11px] text-[#94A3B8]">
-              <p className="leading-relaxed">
-                Access is restricted to administrator-provisioned personnel. Contact your system administrator for account access.
-              </p>
+              <div className="flex items-center justify-between">
+                <span>New to SENTINEL ID?</span>
+                <Link
+                  href="/register"
+                  className="font-mono font-semibold text-[#60A5FA] hover:text-[#93C5FD] transition"
+                >
+                  Create Account
+                </Link>
+              </div>
               <div className="flex justify-end">
                 <Link href="/" className="font-mono text-[#CBD5E1] hover:text-[#F8FAFC] transition">
                   Overview
@@ -303,7 +366,7 @@ export default function LoginPage() {
           </div>
 
           <p className="text-center text-[10px] font-mono text-[#94A3B8] leading-relaxed">
-            Authorized personnel only. Login attempts, access denials, and verification events are recorded in the tamper-evident HMAC audit trail.
+            Every sign-in requires email OTP verification. Login attempts, access denials, and verification events are recorded in the tamper-evident HMAC audit trail.
           </p>
         </div>
       </div>

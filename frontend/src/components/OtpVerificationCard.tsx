@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Lock,
   MailCheck,
   RefreshCw,
   ShieldCheck,
@@ -43,123 +44,55 @@ interface ChallengeContinuationResponse {
 
 interface OtpVerificationCardProps {
   initialChallenge: PendingLoginChallenge;
+  onCancel?: () => void;
 }
 
-function SecurityLockIllustration({ isMfa }: { isMfa: boolean }) {
+function OfficialLogoAndLockHeader({ isMfa }: { isMfa: boolean }) {
   return (
-    <div className="relative flex items-center justify-center w-28 h-28 mx-auto mb-5 select-none">
-      {/* Subtle radial depth halo */}
-      <div
-        className="absolute inset-1 rounded-full bg-gradient-to-br from-[#3B82F6]/30 via-[#06B6D4]/20 to-transparent blur-xl"
-        aria-hidden="true"
-      />
-      <svg
-        viewBox="0 0 140 140"
-        className="relative w-28 h-28 drop-shadow-[0_14px_26px_rgba(0,0,0,0.55)]"
-        role="img"
-        aria-label="SENTINEL ID 3D Security Lock"
-      >
-        <defs>
-          <linearGradient id="shackleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#E2E8F0" />
-            <stop offset="45%" stopColor="#94A3B8" />
-            <stop offset="100%" stopColor="#334155" />
-          </linearGradient>
-          <linearGradient id="lockBodyOuter" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#2B4B82" />
-            <stop offset="50%" stopColor="#172A4D" />
-            <stop offset="100%" stopColor="#0C172B" />
-          </linearGradient>
-          <linearGradient id="lockBodyInner" x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.35" />
-            <stop offset="60%" stopColor="#0F1F3A" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.22" />
-          </linearGradient>
-          <linearGradient id="shieldAccent" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={isMfa ? "#22D3EE" : "#60A5FA"} />
-            <stop offset="100%" stopColor={isMfa ? "#0284C7" : "#2563EB"} />
-          </linearGradient>
-        </defs>
-
-        {/* Ground reflection */}
-        <ellipse cx="70" cy="126" rx="34" ry="6" fill="#020617" opacity="0.7" />
-
-        {/* 3D Bevelled Shackle */}
-        <path
-          d="M46 62 V43 C46 27 56.5 16 70 16 C83.5 16 94 27 94 43 V62"
-          fill="none"
-          stroke="url(#shackleGrad)"
-          strokeWidth="12"
-          strokeLinecap="round"
+    <div className="flex flex-col items-center mb-5 select-none">
+      {/* Prominent official SENTINEL ID logo preserving exact 1:1 proportions and colors */}
+      <div className="relative flex items-center justify-center p-2 rounded-2xl bg-[#000000] border border-[#304970]/80 shadow-[0_14px_32px_rgba(0,0,0,0.6)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/sentinel-logo.png"
+          alt="SENTINEL ID Logo"
+          width={96}
+          height={96}
+          className="w-20 h-20 sm:w-24 sm:h-24 aspect-square object-contain block"
         />
-        <path
-          d="M49 60 V43 C49 30 58 20 70 20 C82 20 91 30 91 43 V60"
-          fill="none"
-          stroke="#F8FAFC"
-          strokeOpacity="0.28"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        />
-
-        {/* Back depth slab */}
-        <rect x="30" y="57" width="84" height="62" rx="18" fill="#060D1A" opacity="0.85" />
-        {/* Main padlock body */}
-        <rect
-          x="26"
-          y="53"
-          width="88"
-          height="64"
-          rx="18"
-          fill="url(#lockBodyOuter)"
-          stroke="#4E75B8"
-          strokeOpacity="0.65"
-          strokeWidth="1.5"
-        />
-        {/* Glass inner face */}
-        <rect
-          x="33"
-          y="60"
-          width="74"
-          height="50"
-          rx="13"
-          fill="url(#lockBodyInner)"
-          stroke="#93C5FD"
-          strokeOpacity="0.18"
-          strokeWidth="1"
-        />
-        {/* Specular top edge */}
-        <path d="M44 63 H96" stroke="#FFFFFF" strokeOpacity="0.32" strokeWidth="1.6" strokeLinecap="round" />
-
-        {/* Integrated SENTINEL ID shield mark */}
-        <path
-          d="M70 67 L86 73.5 V85.5 C86 94.5 79.5 101 70 105 C60.5 101 54 94.5 54 85.5 V73.5 Z"
-          fill="url(#shieldAccent)"
-          stroke="#E0F2FE"
-          strokeOpacity="0.6"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M64.5 85.5 L68.5 89.5 L76.5 80.5"
-          fill="none"
-          stroke="#F8FAFC"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+        <span
+          className={`absolute -bottom-2 -right-2 inline-flex items-center justify-center w-8 h-8 rounded-full border shadow-md ${
+            isMfa
+              ? "bg-[#083344] border-[#06B6D4]/70 text-[#22D3EE]"
+              : "bg-[#172A4D] border-[#3B82F6]/70 text-[#93C5FD]"
+          }`}
+          aria-hidden="true"
+        >
+          {isMfa ? <Smartphone className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+        </span>
+      </div>
+      <div className="mt-4 text-center">
+        <div className="text-sm font-extrabold tracking-[0.22em] text-white leading-none">
+          SENTINEL ID
+        </div>
+        <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#06B6D4] mt-1">
+          Enterprise &amp; Campus Identity Screening
+        </div>
+      </div>
     </div>
   );
 }
 
-export default function OtpVerificationCard({ initialChallenge }: OtpVerificationCardProps) {
+export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpVerificationCardProps) {
   const [challenge, setChallenge] = useState<PendingLoginChallenge>(initialChallenge);
   const [flowState, setFlowState] = useState<AuthFlowState>(initialChallenge.stage);
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [errorMsg, setErrorMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState(
-    initialChallenge.stage === "MFA_PENDING"
-      ? "Email verified. Enter your 6-digit authenticator app code."
-      : "Verification code sent successfully."
+    initialChallenge.statusMessage ||
+      (initialChallenge.stage === "MFA_PENDING"
+        ? "Email verified. Enter your 6-digit authenticator app code."
+        : "Verification code submitted to your registered email address. Check your inbox and spam folder.")
   );
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [resending, setResending] = useState(false);
@@ -297,7 +230,7 @@ export default function OtpVerificationCard({ initialChallenge }: OtpVerificatio
     } catch (err: unknown) {
       setFlowState(isMfaStage ? "MFA_PENDING" : "OTP_PENDING");
       setDigits(["", "", "", "", "", ""]);
-      const msg = getErrorMessage(err, "Incorrect verification code. Please try again.");
+      const msg = getErrorMessage(err, "Incorrect verification code.");
       setErrorMsg(msg);
       if (
         err instanceof ApiError &&
@@ -338,11 +271,11 @@ export default function OtpVerificationCard({ initialChallenge }: OtpVerificatio
       savePendingChallenge(updated);
       setChallenge(updated);
       setDigits(["", "", "", "", "", ""]);
-      setStatusMsg(res.message || "Verification code sent successfully.");
+      setStatusMsg(res.message || "New verification code submitted to your registered email address. Check your inbox and spam folder.");
       setNowMs(Date.now());
       window.requestAnimationFrame(() => inputRefs.current[0]?.focus());
     } catch (err: unknown) {
-      setErrorMsg(getErrorMessage(err, "Unable to send verification email. Please try again later."));
+      setErrorMsg(getErrorMessage(err, "We could not send your verification code. Please try again later."));
     } finally {
       setResending(false);
     }
@@ -360,7 +293,11 @@ export default function OtpVerificationCard({ initialChallenge }: OtpVerificatio
     } catch {}
     clearPendingChallenge();
     setDigits(["", "", "", "", "", ""]);
-    router.replace("/login");
+    if (onCancel) {
+      onCancel();
+    } else {
+      router.replace("/login");
+    }
   };
 
   return (
@@ -372,31 +309,13 @@ export default function OtpVerificationCard({ initialChallenge }: OtpVerificatio
       />
 
       <div className="relative z-10 w-full max-w-[440px]">
-        {/* Top brand micro-header */}
-        <div className="flex items-center justify-center gap-2.5 mb-6">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/sentinel-logo.png"
-            alt="SENTINEL ID Logo"
-            className="w-8 h-8 rounded-lg border border-[#24354F] bg-[#0F1A2C] object-contain p-0.5"
-          />
-          <div className="text-left">
-            <div className="text-sm font-extrabold tracking-[0.2em] text-white leading-none">
-              SENTINEL ID
-            </div>
-            <div className="text-[9px] font-mono uppercase tracking-[0.18em] text-[#06B6D4] mt-0.5">
-              Enterprise &amp; Campus Identity Screening
-            </div>
-          </div>
-        </div>
-
         {/* Premium glassmorphic verification card */}
-        <div className="rounded-3xl border border-[#304970]/70 bg-[#111C2E]/75 backdrop-blur-xl shadow-[0_24px_64px_rgba(0,0,0,0.55)] p-7 sm:p-9">
-          <SecurityLockIllustration isMfa={isMfaStage} />
+        <div className="rounded-3xl border border-[#304970]/70 bg-[#111C2E]/80 backdrop-blur-xl shadow-[0_24px_64px_rgba(0,0,0,0.55)] p-7 sm:p-9">
+          <OfficialLogoAndLockHeader isMfa={isMfaStage} />
 
           <div className="text-center space-y-2">
             <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-white">
-              {isMfaStage ? "Authenticator code" : "6 digit code"}
+              {isMfaStage ? "Authenticator code" : "Verify Your Email"}
             </h1>
             <p className="text-xs sm:text-[13px] text-[#94A3B8] leading-relaxed">
               {isMfaStage
@@ -499,8 +418,8 @@ export default function OtpVerificationCard({ initialChallenge }: OtpVerificatio
                     {resending
                       ? "Sending..."
                       : resendCooldown > 0
-                        ? `Resend Code (${resendCooldown}s)`
-                        : "Resend Code"}
+                        ? `Resend OTP (${resendCooldown}s)`
+                        : "Resend OTP"}
                   </span>
                 </button>
               )}
@@ -519,7 +438,7 @@ export default function OtpVerificationCard({ initialChallenge }: OtpVerificatio
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{isMfaStage ? "Verify Authenticator Code" : "Verify Code"}</span>
+                  <span>{isMfaStage ? "Verify Authenticator Code" : "Verify OTP"}</span>
                 </>
               )}
             </button>
@@ -532,7 +451,7 @@ export default function OtpVerificationCard({ initialChallenge }: OtpVerificatio
               className="inline-flex items-center gap-1.5 hover:text-[#F8FAFC] transition font-mono"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Sign In</span>
+              <span>Back to Login</span>
             </button>
             <span className="font-mono text-[10px] text-[#64748B]">Single-use • TLS</span>
           </div>

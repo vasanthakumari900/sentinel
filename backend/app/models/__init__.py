@@ -22,6 +22,8 @@ from app.models.audit_chain_head import AuditChainHead
 from app.models.audit_legacy_anchor import AuditLegacyAnchor
 from app.models.token import RevokedToken
 from app.models.login_challenge import LoginChallenge, LoginChallengeStatus
+from app.models.customer_account import CustomerAccount, CustomerAccountStatus
+from app.models.password_reset_token import PasswordResetToken, PasswordResetStatus
 from app.models.system_setting import SystemSetting
 from app.models.report import ReportArtifact
 from app.models.retention_job import SchedulerLock
@@ -55,6 +57,10 @@ __all__ = [
     "RevokedToken",
     "LoginChallenge",
     "LoginChallengeStatus",
+    "CustomerAccount",
+    "CustomerAccountStatus",
+    "PasswordResetToken",
+    "PasswordResetStatus",
     "SystemSetting",
     "ReportArtifact",
     "SchedulerLock",

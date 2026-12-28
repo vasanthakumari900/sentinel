@@ -17,7 +17,7 @@ test.describe("Authentication, Session Lifecycle & RBAC", () => {
     await page.goto("/login");
     await page.locator("#login-email").fill("invalid@sentinel.example.com");
     await page.locator("#login-password").fill("WrongPassword!123");
-    await page.getByRole("button", { name: /Sign In to Console|SIGN IN|AUTHENTICATE/i }).click();
+    await page.getByRole("button", { name: /^Login$/i }).click();
     await expect(page.getByText(/incorrect|invalid|failed/i)).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
