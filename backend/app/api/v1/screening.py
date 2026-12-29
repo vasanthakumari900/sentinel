@@ -287,6 +287,7 @@ def _run_document_pipeline(
                     case_id,
                     ela_threshold=ela_threshold,
                     noise_threshold=noise_threshold,
+                    source_bytes=file_bytes,
                 )
                 selfie_images.append(img_bgr)
                 processed_doc_forensics.append(
@@ -358,6 +359,7 @@ def _run_document_pipeline(
                 case_id,
                 ela_threshold=ela_threshold,
                 noise_threshold=noise_threshold,
+                source_bytes=file_bytes,
             )
             id_doc_images.append((img_bgr, item))
             did_geom_transform = bool(
@@ -1546,6 +1548,7 @@ async def process_screening_case(
                 "document_id": item["document_id"],
                 "doc_type": item["doc_type"],
                 "quality_meta": item["quality_meta"],
+                "preprocessing_meta": (item.get("ocr_out") or {}).get("preprocessing_meta") or {},
             }
             for item in pipeline_out["per_doc_results"]
             if item["document_id"] not in preserved_held_selfies

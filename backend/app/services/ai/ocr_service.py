@@ -507,7 +507,15 @@ class OCRService:
             "issue_date": None,
             "raw_matches": [],
         }
-        if not text:
+        if not text or not text.strip():
+            fields["normalized_fields"] = {"name": None, "dob": None, "document_number": None}
+            fields["field_confidence"] = {"name": 0.0, "dob": 0.0, "document_number": 0.0}
+            fields["field_status"] = {
+                "name": "OCR_FAILED",
+                "dob": "OCR_FAILED",
+                "document_number": "OCR_FAILED",
+            }
+            fields["field_confidence_scope"] = "HEURISTIC_PATTERN_PRESENCE_NOT_AUTHENTICITY_PROOF"
             return fields
 
         lines = [line.strip() for line in text.split("\n") if line.strip()]
@@ -520,7 +528,9 @@ class OCRService:
             "REGISTER NUMBER", "ROLL NUMBER", "ROLL NO", "SEMESTER",
             "CGPA", "SGPA", "MAXIMUM MARKS", "MARKS OBTAINED", "TOTAL MARKS",
             "SUBJECT CODE", "EXAMINATION", "UNIVERSITY", "COLLEGE",
-            "BOARD OF SECONDARY",
+            "BOARD OF SECONDARY", "BOARD OF HIGHER SECONDARY", "HIGHER SECONDARY",
+            "SENIOR SECONDARY", "SECONDARY SCHOOL", "SCHOOL CERTIFICATE",
+            "CBSE", "ICSE", "SSLC", "HSC", "STATE BOARD",
         )
         _OTHER_NON_ID_MARKERS = (
             "TAX INVOICE", "CURRICULUM VITAE", "BILL TO", "SUBTOTAL", "RESUME",
@@ -618,8 +628,29 @@ class OCRService:
             if reg_match:
                 academic["register_number"] = reg_match.group(1)
 
+            exam_no_match = re.search(
+                r"(?:EXAM(?:INATION)?\s*(?:NO|NUMBER))[:.\-\s]*([A-Z0-9/-]{4,20})",
+                text_upper,
+            )
+            if exam_no_match:
+                academic["examination_number"] = exam_no_match.group(1)
+
             for ln in lines:
                 lu = ln.upper()
+                if "board_name" not in academic and any(
+                    k in lu
+                    for k in (
+                        "BOARD OF HIGHER SECONDARY",
+                        "BOARD OF SECONDARY",
+                        "CENTRAL BOARD",
+                        "STATE BOARD",
+                        "CBSE",
+                        "ICSE",
+                        "COUNCIL FOR THE INDIAN SCHOOL",
+                        "DIRECTORATE OF GOVERNMENT EXAMINATIONS",
+                    )
+                ):
+                    academic["board_name"] = ln.strip()
                 if "university_name" not in academic and any(
                     k in lu for k in ("UNIVERSITY", "BOARD OF SECONDARY", "BOARD OF HIGHER SECONDARY")
                 ):
@@ -628,6 +659,27 @@ class OCRService:
                     k in lu for k in ("COLLEGE", "INSTITUTE OF TECHNOLOGY", "INSTITUTE OF ENGINEERING")
                 ):
                     academic["college_name"] = ln.strip()
+                if "school_name" not in academic and any(
+                    k in lu
+                    for k in (
+                        "HIGHER SECONDARY SCHOOL",
+                        "SENIOR SECONDARY SCHOOL",
+                        "SECONDARY SCHOOL",
+                        "HIGH SCHOOL",
+                        "VIDYALAYA",
+                        "MATRICULATION",
+                        "PUBLIC SCHOOL",
+                        "SCHOOL",
+                    )
+                ) and "SCHOOL CERTIFICATE" not in lu and "STATEMENT OF MARKS" not in lu:
+                    academic["school_name"] = ln.strip()
+
+            issue_match = re.search(
+                r"(?:DATE\s+OF\s+ISSUE|ISSUED\s+ON|ISSUE\s+DATE)[:.\-\s]*([0-3]?[0-9][/-][0-1]?[0-9][/-][1-2][0-9]{3}|[0-3]?[0-9]\s+[A-Z]{3,9}\s+(?:19|20)\d{2})",
+                text_upper,
+            )
+            if issue_match:
+                academic["date_of_issue"] = issue_match.group(1).strip()
 
             deg_match = re.search(
                 r"(?:DEGREE|COURSE|PROGRAMME|BRANCH)[:.\-\s]*([A-Za-z][A-Za-z0-9.&()\s/-]{2,60})",
@@ -657,6 +709,16 @@ class OCRService:
             )
             if exam_match:
                 academic["exam_month_year"] = exam_match.group(1).strip()
+                yr = re.search(r"((?:19|20)\d{2})", academic["exam_month_year"])
+                if yr:
+                    academic["exam_year"] = yr.group(1)
+            else:
+                yr_match = re.search(
+                    r"(?:YEAR\s+OF\s+EXAM(?:INATION)?|EXAM\s+YEAR)[:.\-\s]*((?:19|20)\d{2})\b",
+                    text_upper,
+                )
+                if yr_match:
+                    academic["exam_year"] = yr_match.group(1)
 
             # Subject row extraction: conservative pattern requiring subject code + numeric marks
             subjects: List[Dict[str, Any]] = []
@@ -781,6 +843,10 @@ class OCRService:
                 "UNREADABLE", "ILLEGIBLE", "BLURRED", "UNKNOWN", "ERROR",
                 "SAMPLE", "TEST", "TEXT", "MARKSHEET", "STATEMENT", "MARKS",
                 "UNIVERSITY", "SEMESTER", "EXAMINATION", "TRANSPORT",
+                "BOARD", "HIGHER", "SECONDARY", "SCHOOL", "COLLEGE",
+                "CERTIFICATE", "RESULT", "PASS", "FAIL", "GRADE", "SHEET",
+                "CARD", "TOTAL", "MAXIMUM", "OBTAINED", "DISTINCTION",
+                "WITHHELD", "SUBJECT", "REGISTER", "NUMBER", "DATE", "ISSUE",
             }
             for line in lines:
                 cleaned = re.sub(r"[^A-Za-z\s]", "", line).strip()
@@ -788,6 +854,57 @@ class OCRService:
                 if 2 <= len(words) <= 4 and not any(w.upper() in skip_words for w in words):
                     fields["name"] = cleaned
                     break
+
+        # Normalized comparison values, heuristic field confidence, and missing vs OCR-failed flags
+        # (never mutates original extracted_text or raw field strings).
+        def _norm_str(val: Any) -> Optional[str]:
+            if val is None or not str(val).strip():
+                return None
+            return re.sub(r"\s+", " ", str(val)).strip().upper()
+
+        ocr_empty = len(text.strip()) == 0
+        normalized_fields: Dict[str, Optional[str]] = {
+            "name": _norm_str(fields.get("name")),
+            "dob": _norm_str(fields.get("dob")),
+            "document_number": _norm_str(fields.get("document_number")),
+        }
+        field_confidence: Dict[str, float] = {}
+        field_status: Dict[str, str] = {}
+        for fk in ("name", "dob", "document_number"):
+            present = bool(fields.get(fk))
+            field_status[fk] = "EXTRACTED" if present else ("OCR_FAILED" if ocr_empty else "MISSING_NOT_FOUND")
+            field_confidence[fk] = 0.75 if (present and fk == "document_number") else (0.65 if present else 0.0)
+
+        acad_meta = fields.get("academic_metadata") if isinstance(fields.get("academic_metadata"), dict) else None
+        if acad_meta is not None:
+            for ak in (
+                "register_number",
+                "examination_number",
+                "school_name",
+                "board_name",
+                "exam_year",
+                "date_of_issue",
+                "result_status",
+            ):
+                aval = acad_meta.get(ak)
+                normalized_fields[ak] = _norm_str(aval)
+                field_status[ak] = (
+                    "EXTRACTED"
+                    if (aval is not None and str(aval).strip())
+                    else ("OCR_FAILED" if ocr_empty else "MISSING_NOT_FOUND")
+                )
+                field_confidence[ak] = 0.70 if (aval is not None and str(aval).strip()) else 0.0
+            has_subjects = bool(acad_meta.get("subjects"))
+            field_status["subjects"] = "EXTRACTED" if has_subjects else ("OCR_FAILED" if ocr_empty else "MISSING_NOT_FOUND")
+            field_confidence["subjects"] = 0.70 if has_subjects else 0.0
+            has_total = "total_marks_obtained" in acad_meta
+            field_status["total_marks"] = "EXTRACTED" if has_total else ("OCR_FAILED" if ocr_empty else "MISSING_NOT_FOUND")
+            field_confidence["total_marks"] = 0.75 if has_total else 0.0
+
+        fields["normalized_fields"] = normalized_fields
+        fields["field_confidence"] = field_confidence
+        fields["field_status"] = field_status
+        fields["field_confidence_scope"] = "HEURISTIC_PATTERN_PRESENCE_NOT_AUTHENTICITY_PROOF"
 
         return fields
 

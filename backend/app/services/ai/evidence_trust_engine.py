@@ -328,7 +328,7 @@ class EvidenceTrustEngine:
                     reliability_classification="CRYPTOGRAPHIC_AUTHORITATIVE",
                     applicable_document_type=primary_doc_type,
                     evidence_reference=f"DOCS:{len(non_selfie_docs)}",
-                    reason="Original uploaded evidence bytes matched recorded SHA-256 fingerprints with no alteration.",
+                    reason="Original uploaded evidence bytes matched recorded SHA-256 fingerprints (stored byte preservation only; does NOT establish official issuer authenticity).",
                     limitations=["Confirms internal evidence preservation since upload; does not prove document issuer authenticity."],
                     policy_version=policy_version,
                 )
@@ -578,6 +578,84 @@ class EvidenceTrustEngine:
                     evidence_reference="CASE_SINGLE_DOC",
                     reason="Fewer than two text-bearing documents present; cross-document check not applicable.",
                     limitations=["Single-document screenings cannot perform multi-document corroboration."],
+                    policy_version=policy_version,
+                )
+            )
+
+        # Educational marksheet internal consistency (NEVER claims trusted student identity verification without a reference!)
+        marksheet_consistency_summary: Optional[Dict[str, Any]] = None
+        for idx, o_item in enumerate(safe_ocrs):
+            doc_id = str(o_item.get("document_id") or f"DOC_{idx + 1}")
+            s_fields = o_item.get("structured_fields") if isinstance(o_item.get("structured_fields"), dict) else {}
+            acad = s_fields.get("academic_metadata") if isinstance(s_fields.get("academic_metadata"), dict) else None
+            if acad is None:
+                continue
+            eval_fields = {
+                "student_name": bool(str(s_fields.get("name") or "").strip()),
+                "register_number": bool(str(acad.get("register_number") or "").strip()),
+                "examination_number": bool(str(acad.get("examination_number") or "").strip()),
+                "school_name": bool(str(acad.get("school_name") or acad.get("college_name") or "").strip()),
+                "board_or_university": bool(str(acad.get("board_name") or acad.get("university_name") or "").strip()),
+                "exam_year": bool(str(acad.get("exam_year") or acad.get("exam_month_year") or "").strip()),
+            }
+            present_count = sum(1 for v in eval_fields.values() if v)
+            arith_check = str(acad.get("total_arithmetic_check") or "NOT_AVAILABLE").upper()
+            dup_codes = acad.get("duplicate_subject_codes") or []
+            if dup_codes or arith_check == "MISMATCH":
+                ms_outcome = "MISMATCH"
+                ms_reason = (
+                    f"Internal marksheet discrepancy detected "
+                    f"(arithmetic={arith_check}, duplicate_subject_codes={len(dup_codes)}); "
+                    "no trusted external reference record available for identity verification."
+                )
+                ev_st = ST_INCONCLUSIVE
+            elif present_count >= 3 and arith_check == "MATCH":
+                ms_outcome = "MATCH"
+                ms_reason = (
+                    f"Internal marksheet fields ({present_count}/6 core fields present) and subject-marks "
+                    "arithmetic are consistent; external reference comparison remains NOT APPLICABLE."
+                )
+                ev_st = ST_INCONCLUSIVE
+            elif present_count >= 2:
+                ms_outcome = "INSUFFICIENT_EVIDENCE"
+                ms_reason = (
+                    f"Only {present_count}/6 core educational fields extracted and no trusted external reference "
+                    "record was available to verify student identity."
+                )
+                ev_st = ST_INCONCLUSIVE
+            else:
+                ms_outcome = "NOT_APPLICABLE"
+                ms_reason = "Insufficient educational fields extracted and no trusted reference source exists."
+                ev_st = ST_NOT_APPLICABLE
+
+            marksheet_consistency_summary = {
+                "outcome": ms_outcome,
+                "core_fields_present": eval_fields,
+                "core_fields_present_count": present_count,
+                "core_fields_total": len(eval_fields),
+                "total_arithmetic_check": arith_check,
+                "duplicate_subject_codes_count": len(dup_codes),
+                "trusted_reference_available": False,
+                "trusted_comparison_status": "NOT_APPLICABLE",
+                "explanation": ms_reason,
+            }
+            raw_items.append(
+                _make_item(
+                    evidence_id=next_id("CON"),
+                    category=CAT_CONSISTENCY,
+                    evidence_source="ocr_service",
+                    verification_method="EDUCATIONAL_MARKSHEET_FIELD_CONSISTENCY",
+                    verification_status=ev_st,
+                    timestamp=ts,
+                    independent_verification=False,
+                    cryptographic_verification=False,
+                    reliability_classification="HEURISTIC_UNCALIBRATED",
+                    applicable_document_type="EDUCATIONAL_MARKSHEET",
+                    evidence_reference=doc_id,
+                    reason=ms_reason,
+                    limitations=[
+                        "Internal consistency checks extracted text against itself only; never proves student identity without a trusted reference record."
+                    ],
                     policy_version=policy_version,
                 )
             )
@@ -972,8 +1050,8 @@ class EvidenceTrustEngine:
                     reliability_classification="UNAVAILABLE",
                     applicable_document_type=primary_doc_type,
                     evidence_reference=None,
-                    reason="No external authoritative issuer verification integration is configured.",
-                    limitations=["SENTINEL does not simulate government database checks."],
+                    reason="Official issuer verification could not be performed because an authorized verification source was unavailable.",
+                    limitations=["SENTINEL does not simulate government or education-board API checks; unavailable verification is NOT fraud."],
                     policy_version=policy_version,
                 )
             )
@@ -1138,6 +1216,145 @@ class EvidenceTrustEngine:
         if require_selfie or (safe_face.get("selfie_uploaded") and not consent_withdrawn):
             limitations.append("Hardware/ISO liveness and presentation-attack detection (PAD) are not implemented.")
 
+        # Stage 4/5/6/7: Separated read-only diagnostic breakdowns (zero impact on existing category scores!)
+        detected_doc_category = "UNKNOWN"
+        for d in non_selfie_docs:
+            ci = d.get("classification") if isinstance(d.get("classification"), dict) else {}
+            if ci.get("detected_category"):
+                detected_doc_category = str(ci["detected_category"]).upper()
+                break
+            detected_doc_category = _doc_class_state(d)
+
+        first_forensic = safe_forensics[0] if safe_forensics else {}
+        first_preproc = first_forensic.get("preprocessing_meta") or (first_forensic.get("compression_artifacts") or {}).get("preprocessing") or {}
+        first_qual = first_forensic.get("quality_meta") or first_preproc.get("quality_original") or {}
+        first_boundary = first_preproc.get("boundary") or {}
+        first_meta = first_forensic.get("metadata_analysis") or (first_forensic.get("compression_artifacts") or {}).get("metadata_analysis") or {}
+        first_resamp = first_forensic.get("resampling_analysis") or (first_forensic.get("compression_artifacts") or {}).get("resampling_analysis") or {}
+        first_geo = first_forensic.get("copy_move_geometry") or (first_forensic.get("compression_artifacts") or {}).get("copy_move_geometry") or {}
+        first_ela = str(first_forensic.get("ela_anomaly_detected") or "NOT_AVAILABLE").upper()
+        forensic_executed = first_forensic.get("analysis_executed") is not False and bool(safe_forensics)
+
+        has_potential_manipulation = (
+            first_ela in ("ANOMALOUS_TAMPERING_INDICATOR", "ANOMALOUS")
+            or str(first_meta.get("classification") or "").upper() == "SUSPICIOUS"
+            or (marksheet_consistency_summary is not None and marksheet_consistency_summary["outcome"] == "MISMATCH")
+        )
+        if not forensic_executed:
+            forensic_headline = "Insufficient evidence for a conclusion."
+        elif has_potential_manipulation:
+            forensic_headline = "Potential manipulation indicators detected."
+        elif first_ela in ("SUSPICIOUS_RECOMPRESSION",):
+            forensic_headline = "Insufficient evidence for a conclusion."
+        else:
+            forensic_headline = "No significant indicators detected."
+
+        integrity_breakdown = [
+            {
+                "check": "Original Evidence SHA-256",
+                "status": "CHECKS PASSED" if int_ok is True else ("FAILED" if tampered else "NOT AVAILABLE"),
+                "detail": "Matches recorded upload hash (internal byte preservation only, not official authenticity)." if int_ok is True else "Integrity mismatch or attestation unavailable.",
+            },
+            {
+                "check": "Document Boundary Detection",
+                "status": "CHECKS PASSED" if first_boundary.get("boundary_detected") else "INSUFFICIENT EVIDENCE",
+                "detail": str(first_boundary.get("notes") or "Boundary detection status unavailable."),
+            },
+            {
+                "check": "Perspective & Geometric Consistency",
+                "status": "CHECKS PASSED" if first_preproc else "NOT AVAILABLE",
+                "detail": f"Perspective: {first_preproc.get('perspective_correction_status', 'N/A')}, Deskew applied: {bool(first_preproc.get('deskew_applied'))}.",
+            },
+            {
+                "check": "Image Quality",
+                "status": (
+                    "CHECKS PASSED"
+                    if str(first_qual.get("quality_status") or "").upper() == "GOOD"
+                    else ("REVIEW REQUIRED" if first_qual.get("quality_status") else "NOT AVAILABLE")
+                ),
+                "detail": f"Quality status: {first_qual.get('quality_status', 'NOT_AVAILABLE')}, blur variance: {first_qual.get('laplacian_blur_score', 'N/A')}.",
+            },
+            {
+                "check": "Structural Consistency",
+                "status": (
+                    "CHECKS PASSED"
+                    if category_scores[CAT_STRUCTURE]["verified_count"] > 0
+                    else "REVIEW REQUIRED"
+                ),
+                "detail": category_scores[CAT_STRUCTURE]["explanation"],
+            },
+            {
+                "check": "Internal Visual & Manipulation Indicators",
+                "status": (
+                    "POTENTIAL INDICATORS"
+                    if has_potential_manipulation
+                    else ("CHECKS PASSED" if forensic_executed else "NOT AVAILABLE")
+                ),
+                "detail": forensic_headline,
+            },
+        ]
+        category_scores[CAT_INTEGRITY]["integrity_breakdown"] = integrity_breakdown
+        category_scores[CAT_INTEGRITY]["display_note"] = (
+            "CHECKS PASSED confirms internal evidence preservation and executed local checks — NOT official authenticity."
+        )
+        if marksheet_consistency_summary is not None:
+            category_scores[CAT_CONSISTENCY]["marksheet_consistency"] = marksheet_consistency_summary
+        category_scores[CAT_FORENSICS]["forensic_interpretation"] = forensic_headline
+        category_scores[CAT_FORENSICS]["method_summaries"] = {
+            "ela": {"status": first_ela, "limitation": "Re-saved JPEGs can trigger false variance; never standalone proof."},
+            "metadata": {
+                "status": str(first_meta.get("status") or "NOT_AVAILABLE"),
+                "limitation": "Missing EXIF metadata alone is NEVER evidence of fraud.",
+            },
+            "resampling_fft": {
+                "status": str(first_resamp.get("status") or "NOT_AVAILABLE"),
+                "limitation": "Diagnostic only (weight 0.0); fonts/scans create natural periodicity.",
+            },
+            "copy_move_orb": {
+                "status": str(first_geo.get("geometric_consistency_status") or "NOT_AVAILABLE"),
+                "raw_matches": first_forensic.get("copy_move_clones_found"),
+                "limitation": "Diagnostic only (weight 0.0); repeated text lines cause false positives.",
+            },
+        }
+        if category_scores[CAT_EXTERNAL]["status"] == ST_NOT_AVAILABLE:
+            category_scores[CAT_EXTERNAL]["display_status"] = "UNVERIFIED"
+            category_scores[CAT_EXTERNAL]["explanation"] = (
+                "Official issuer verification could not be performed because an authorized verification source was unavailable."
+            )
+
+        # Stage 8: Clear evidence-based final assessment outcome (distinct from fraud verdicts!)
+        if has_authoritative_failure or has_potential_manipulation:
+            final_outcome = "POTENTIAL_MANIPULATION_DETECTED"
+            recommended_action = "Escalate for manual forensic investigation before relying on this document."
+        elif n_app == 0 or not non_selfie_docs or detected_doc_category in ("UNKNOWN", "AMBIGUOUS") or n_inc > 0 and category_scores[CAT_STRUCTURE]["verified_count"] == 0:
+            final_outcome = "REVIEW_REQUIRED"
+            recommended_action = "Manual reviewer inspection required due to incomplete, ambiguous, or inconclusive evidence."
+        elif not authenticity_verified:
+            final_outcome = "OFFICIAL_VERIFICATION_PENDING"
+            recommended_action = (
+                "Internal screening completed; obtain authorized issuer/board verification or human review "
+                "before treating the document as officially verified."
+            )
+        else:
+            final_outcome = "NO_SIGNIFICANT_ANOMALIES_DETECTED"
+            recommended_action = "No significant anomalies detected in applicable checks; retain standard audit trail."
+
+        final_assessment_summary = {
+            "outcome": final_outcome,
+            "detected_document_type": detected_doc_category,
+            "completed_checks": n_ver + n_fail + n_inc,
+            "passed_checks": n_ver,
+            "failed_checks": n_fail,
+            "unavailable_checks": n_na,
+            "inconclusive_checks": n_inc,
+            "not_applicable_checks": n_napp,
+            "forensic_findings": forensic_headline,
+            "external_verification_status": "VERIFIED" if external_verified else "UNVERIFIED",
+            "trust_score": trust_score,
+            "recommended_next_action": recommended_action,
+            "internal_checks_prove_authenticity": False,
+        }
+
         coverage_summary = {
             "applicable_categories": [c for c in ALL_CATEGORIES if category_scores[c]["applicable_count"] > 0],
             "missing_categories": missing_categories,
@@ -1152,6 +1369,7 @@ class EvidenceTrustEngine:
             "evidence_completeness": evidence_completeness,
             "document_classifications": doc_states,
             "authoritative_failure_detected": has_authoritative_failure,
+            "final_assessment_summary": final_assessment_summary,
         }
 
         return {

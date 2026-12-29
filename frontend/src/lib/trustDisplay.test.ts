@@ -5,6 +5,7 @@ import {
   clampBarWidth,
   formatCategoryName,
   formatConfidenceBadge,
+  formatFinalOutcomeMeta,
   formatPercentage,
   formatScoreDelta,
   formatTrustScoreValue,
@@ -29,13 +30,28 @@ test("getTrustBandMeta renders moderate, limited, and insufficient bands honestl
   assert.match(ins.description, /NOT treated as proof of fraud/i);
 });
 
-test("getTrustEvidenceStatusBadge supports all 5 evidence states without conflating them", () => {
-  assert.equal(getTrustEvidenceStatusBadge("VERIFIED").label, "VERIFIED");
+test("getTrustEvidenceStatusBadge supports all evidence and display states without UNKNOWN fallback", () => {
+  assert.equal(getTrustEvidenceStatusBadge("VERIFIED").label, "CHECKS PASSED");
+  assert.equal(getTrustEvidenceStatusBadge("CHECKS PASSED").label, "CHECKS PASSED");
+  assert.equal(getTrustEvidenceStatusBadge("NOT_AVAILABLE", "UNVERIFIED").label, "UNVERIFIED");
+  assert.equal(getTrustEvidenceStatusBadge("UNVERIFIED").label, "UNVERIFIED");
+  assert.equal(getTrustEvidenceStatusBadge("MATCH").label, "MATCH");
+  assert.equal(getTrustEvidenceStatusBadge("MISMATCH").label, "MISMATCH");
   assert.equal(getTrustEvidenceStatusBadge("FAILED").label, "FAILED");
   assert.equal(getTrustEvidenceStatusBadge("INCONCLUSIVE").label, "INCONCLUSIVE");
+  assert.equal(getTrustEvidenceStatusBadge("INSUFFICIENT EVIDENCE").label, "INSUFFICIENT EVIDENCE");
+  assert.equal(getTrustEvidenceStatusBadge("INSUFFICIENT_EVIDENCE").label, "INSUFFICIENT EVIDENCE");
+  assert.equal(getTrustEvidenceStatusBadge("NOT AVAILABLE").label, "NOT AVAILABLE");
   assert.equal(getTrustEvidenceStatusBadge("NOT_AVAILABLE").label, "NOT AVAILABLE");
+  assert.equal(getTrustEvidenceStatusBadge("NOT APPLICABLE").label, "NOT APPLICABLE");
   assert.equal(getTrustEvidenceStatusBadge("NOT_APPLICABLE").label, "NOT APPLICABLE");
+  assert.equal(getTrustEvidenceStatusBadge("REVIEW REQUIRED").label, "REVIEW REQUIRED");
+  assert.equal(getTrustEvidenceStatusBadge("POTENTIAL INDICATORS").label, "POTENTIAL INDICATORS");
   assert.equal(getTrustEvidenceStatusBadge("UNKNOWN_X").label, "UNKNOWN");
+  assert.equal(formatFinalOutcomeMeta("OFFICIAL_VERIFICATION_PENDING").label, "OFFICIAL VERIFICATION PENDING");
+  assert.equal(formatFinalOutcomeMeta("POTENTIAL_MANIPULATION_DETECTED").label, "POTENTIAL MANIPULATION DETECTED");
+  assert.equal(formatFinalOutcomeMeta("NO_SIGNIFICANT_ANOMALIES_DETECTED").label, "NO SIGNIFICANT ANOMALIES DETECTED");
+  assert.equal(formatFinalOutcomeMeta("REVIEW_REQUIRED").label, "REVIEW REQUIRED");
 });
 
 test("score, percentage, bar width, and history delta formatting handle bounds and nulls", () => {

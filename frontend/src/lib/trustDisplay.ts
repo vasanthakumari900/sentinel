@@ -63,15 +63,37 @@ export function getTrustBandMeta(
   };
 }
 
-export function getTrustEvidenceStatusBadge(status: TrustEvidenceStatus | string | null | undefined): {
+export function getTrustEvidenceStatusBadge(
+  status: TrustEvidenceStatus | string | null | undefined,
+  displayStatusOverride?: string | null
+): {
   label: string;
   className: string;
 } {
-  switch (String(status || "").toUpperCase()) {
+  const override = String(displayStatusOverride || "").toUpperCase();
+  if (override === "UNVERIFIED") {
+    return {
+      label: "UNVERIFIED",
+      className: "bg-[#64748B]/15 text-[#CBD5E1] border-[#64748B]/40",
+    };
+  }
+  const normalized = String(status || "").trim().toUpperCase().replace(/\s+/g, "_");
+  switch (normalized) {
     case "VERIFIED":
+    case "CHECKS_PASSED":
       return {
-        label: "VERIFIED",
+        label: "CHECKS PASSED",
         className: "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40",
+      };
+    case "MATCH":
+      return {
+        label: "MATCH",
+        className: "bg-[#55D6C2]/15 text-[#55D6C2] border-[#55D6C2]/40",
+      };
+    case "MISMATCH":
+      return {
+        label: "MISMATCH",
+        className: "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40",
       };
     case "FAILED":
       return {
@@ -81,6 +103,11 @@ export function getTrustEvidenceStatusBadge(status: TrustEvidenceStatus | string
     case "INCONCLUSIVE":
       return {
         label: "INCONCLUSIVE",
+        className: "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40",
+      };
+    case "INSUFFICIENT_EVIDENCE":
+      return {
+        label: "INSUFFICIENT EVIDENCE",
         className: "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40",
       };
     case "NOT_AVAILABLE":
@@ -93,10 +120,54 @@ export function getTrustEvidenceStatusBadge(status: TrustEvidenceStatus | string
         label: "NOT APPLICABLE",
         className: "bg-[#1E293B] text-[#9AA9BA] border-[#334155]",
       };
+    case "UNVERIFIED":
+      return {
+        label: "UNVERIFIED",
+        className: "bg-[#64748B]/15 text-[#CBD5E1] border-[#64748B]/40",
+      };
+    case "POTENTIAL_INDICATORS":
+      return {
+        label: "POTENTIAL INDICATORS",
+        className: "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40",
+      };
+    case "REVIEW_REQUIRED":
+      return {
+        label: "REVIEW REQUIRED",
+        className: "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40",
+      };
     default:
       return {
         label: "UNKNOWN",
         className: "bg-[#1E293B] text-[#9AA9BA] border-[#334155]",
+      };
+  }
+}
+
+export function formatFinalOutcomeMeta(outcome: string | null | undefined): {
+  label: string;
+  className: string;
+} {
+  switch (String(outcome || "").toUpperCase()) {
+    case "NO_SIGNIFICANT_ANOMALIES_DETECTED":
+      return {
+        label: "NO SIGNIFICANT ANOMALIES DETECTED",
+        className: "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40",
+      };
+    case "POTENTIAL_MANIPULATION_DETECTED":
+      return {
+        label: "POTENTIAL MANIPULATION DETECTED",
+        className: "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40",
+      };
+    case "OFFICIAL_VERIFICATION_PENDING":
+      return {
+        label: "OFFICIAL VERIFICATION PENDING",
+        className: "bg-[#55D6C2]/15 text-[#55D6C2] border-[#55D6C2]/40",
+      };
+    case "REVIEW_REQUIRED":
+    default:
+      return {
+        label: "REVIEW REQUIRED",
+        className: "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40",
       };
   }
 }

@@ -36,7 +36,7 @@ _PAN_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])")
 _LABELED_ID_RE = re.compile(
     r"(?i)\b((?:passport|driving\s+licen[cs]e|dl|identity|voter\s*id|epic|national\s*id)"
     r"(?:\s*(?:no|number|#))?)"
-    r"(\s*[:=#-]?\s*)(?!CAS-|REDACTED)([A-Z0-9][A-Z0-9/-]{4,20})\b"
+    r"(\s*[:=#-]?\s*)(?!CAS-|REDACTED)(?=[A-Z0-9/-]*\d)([A-Z0-9][A-Z0-9/-]{4,20})\b"
 )
 # Standalone passport number (1 uppercase letter followed by 7 digits, not inside UUID/hex)
 _PASSPORT_RE = re.compile(r"(?<![A-Za-z0-9-])[A-Z][0-9]{7}(?![A-Za-z0-9-])")

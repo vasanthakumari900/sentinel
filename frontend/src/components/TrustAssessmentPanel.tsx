@@ -8,6 +8,7 @@ import {
   clampBarWidth,
   formatCategoryName,
   formatConfidenceBadge,
+  formatFinalOutcomeMeta,
   formatPercentage,
   formatScoreDelta,
   formatTrustScoreValue,
@@ -156,6 +157,20 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
     Boolean(cov.authoritative_failure_detected)
   );
   const missingCats = Array.isArray(cov.missing_categories) ? cov.missing_categories : [];
+  const finalSummary = (cov as Record<string, unknown>).final_assessment_summary as
+    | {
+        outcome?: string;
+        detected_document_type?: string;
+        completed_checks?: number;
+        passed_checks?: number;
+        failed_checks?: number;
+        unavailable_checks?: number;
+        forensic_findings?: string;
+        external_verification_status?: string;
+        recommended_next_action?: string;
+      }
+    | undefined;
+  const finalOutcomeMeta = finalSummary ? formatFinalOutcomeMeta(finalSummary.outcome) : null;
   const itemsByCategory = new Map<string, TrustEvidenceItem[]>();
   for (const ev of assessment.evidence_items || []) {
     const key = ev.category || "OTHER";
@@ -296,10 +311,65 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
         </div>
       </div>
 
+      {/* Final Assessment Summary (Internal Screening vs Official Verification) */}
+      {finalSummary && finalOutcomeMeta && (
+        <div
+          data-testid="final-assessment-summary"
+          className="rounded-lg bg-[#101C2C] border border-[#D6B36A]/35 p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F0D9A3]">
+              Final Assessment Summary
+            </h3>
+            <span className={`px-2 py-0.5 rounded border font-mono text-[10px] font-semibold ${finalOutcomeMeta.className}`}>
+              {finalOutcomeMeta.label}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 font-mono text-[11px]">
+            <div className="rounded bg-[#0A1422] border border-[#243449] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#9AA9BA]">DOCUMENT TYPE</div>
+              <div className="text-[#F5F7FA] truncate">{finalSummary.detected_document_type || "UNKNOWN"}</div>
+            </div>
+            <div className="rounded bg-[#0A1422] border border-[#243449] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#9AA9BA]">COMPLETED</div>
+              <div className="text-[#F5F7FA]">{finalSummary.completed_checks ?? 0}</div>
+            </div>
+            <div className="rounded bg-[#0A1422] border border-[#243449] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#9AA9BA]">CHECKS PASSED</div>
+              <div className="text-[#34D399]">{finalSummary.passed_checks ?? 0}</div>
+            </div>
+            <div className="rounded bg-[#0A1422] border border-[#243449] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#9AA9BA]">FAILED</div>
+              <div className="text-[#F87171]">{finalSummary.failed_checks ?? 0}</div>
+            </div>
+            <div className="rounded bg-[#0A1422] border border-[#243449] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#9AA9BA]">UNAVAILABLE</div>
+              <div className="text-[#CBD5E1]">{finalSummary.unavailable_checks ?? 0}</div>
+            </div>
+            <div className="rounded bg-[#0A1422] border border-[#243449] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#9AA9BA]">OFFICIAL ISSUER</div>
+              <div className={finalSummary.external_verification_status === "VERIFIED" ? "text-[#34D399]" : "text-[#FBBF24]"}>
+                {finalSummary.external_verification_status || "UNVERIFIED"}
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
+            <p className="text-[#CBD5E1]">
+              <span className="font-semibold text-[#F5F7FA]">Forensic findings:</span>{" "}
+              {finalSummary.forensic_findings || "Insufficient evidence for a conclusion."}
+            </p>
+            <p className="text-[#CBD5E1]">
+              <span className="font-semibold text-[#F5F7FA]">Recommended next action:</span>{" "}
+              {finalSummary.recommended_next_action}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Status Counts & Missing Categories */}
       <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
         <span className="px-2 py-1 rounded border bg-[#22C55E]/10 border-[#22C55E]/30 text-[#34D399]">
-          VERIFIED: {cov.verified_count ?? 0}
+          CHECKS PASSED: {cov.verified_count ?? 0}
         </span>
         <span className="px-2 py-1 rounded border bg-[#F87171]/10 border-[#F87171]/30 text-[#F87171]">
           FAILED: {cov.failed_count ?? 0}
@@ -333,7 +403,22 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
           {orderedCategories.map((cat) => {
-            const stBadge = getTrustEvidenceStatusBadge(cat.status);
+            const catExtra = cat as TrustCategoryScore & {
+              display_status?: string;
+              display_note?: string;
+              integrity_breakdown?: Array<{ check: string; status: string; detail: string }>;
+              marksheet_consistency?: {
+                outcome: string;
+                core_fields_present_count: number;
+                core_fields_total: number;
+                total_arithmetic_check: string;
+                trusted_comparison_status: string;
+                explanation: string;
+              };
+              forensic_interpretation?: string;
+              method_summaries?: Record<string, { status?: string; raw_matches?: number | null; limitation?: string }>;
+            };
+            const stBadge = getTrustEvidenceStatusBadge(cat.status, catExtra.display_status);
             const catItems = itemsByCategory.get(cat.category) || [];
             const isOpen = expandedCategory === cat.category;
             const pct = cat.max_points > 0 ? (cat.points_earned / cat.max_points) * 100 : 0;
@@ -397,6 +482,66 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                 {isOpen && (
                   <div className="border-t border-[#243449] bg-[#0A1422]/60 p-3 space-y-2">
                     <div className="text-[10px] text-[#9AA9BA]">{cat.weight_justification}</div>
+                    {catExtra.display_note && (
+                      <div className="rounded border border-[#22C55E]/30 bg-[#22C55E]/5 px-2.5 py-1.5 text-[11px] text-[#CBD5E1]">
+                        {catExtra.display_note}
+                      </div>
+                    )}
+                    {Array.isArray(catExtra.integrity_breakdown) && catExtra.integrity_breakdown.length > 0 && (
+                      <ul className="space-y-1.5">
+                        {catExtra.integrity_breakdown.map((chk) => {
+                          const cb = getTrustEvidenceStatusBadge(chk.status);
+                          return (
+                            <li
+                              key={chk.check}
+                              className="rounded border border-[#243449] bg-[#101C2C] p-2 text-[11px] space-y-0.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-medium text-[#F5F7FA]">{chk.check}</span>
+                                <span className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-semibold ${cb.className}`}>
+                                  {cb.label}
+                                </span>
+                              </div>
+                              <p className="text-[#9AA9BA]">{chk.detail}</p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {catExtra.marksheet_consistency && (() => {
+                      const msBadge = getTrustEvidenceStatusBadge(catExtra.marksheet_consistency.outcome);
+                      return (
+                      <div className="rounded border border-[#55D6C2]/30 bg-[#101C2C] p-2.5 text-[11px] space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[#F5F7FA]">Educational Marksheet Internal Consistency</span>
+                          <span className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-semibold ${msBadge.className}`}>
+                            {msBadge.label}
+                          </span>
+                        </div>
+                        <p className="text-[#CBD5E1]">{catExtra.marksheet_consistency.explanation}</p>
+                        <div className="font-mono text-[10px] text-[#9AA9BA]">
+                          Core fields: {catExtra.marksheet_consistency.core_fields_present_count}/{catExtra.marksheet_consistency.core_fields_total}
+                          {" · "}Arithmetic: {catExtra.marksheet_consistency.total_arithmetic_check}
+                          {" · "}Trusted ref check: {catExtra.marksheet_consistency.trusted_comparison_status}
+                        </div>
+                      </div>
+                      );
+                    })()}
+                    {catExtra.forensic_interpretation && (
+                      <div className="rounded border border-[#D6B36A]/30 bg-[#101C2C] p-2.5 text-[11px] space-y-1.5">
+                        <div className="font-semibold text-[#F0D9A3]">{catExtra.forensic_interpretation}</div>
+                        {catExtra.method_summaries && (
+                          <div className="grid grid-cols-1 gap-1.5">
+                            {Object.entries(catExtra.method_summaries).map(([mk, mv]) => (
+                              <div key={mk} className="text-[10px] text-[#CBD5E1]">
+                                <span className="font-mono uppercase text-[#F5F7FA]">{mk}</span>: {mv.status || "N/A"} —{" "}
+                                <span className="text-[#9AA9BA]">{mv.limitation}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     {catItems.length === 0 ? (
                       <div className="text-[11px] text-[#9AA9BA]">No individual evidence items recorded.</div>
                     ) : (

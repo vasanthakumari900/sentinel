@@ -19,15 +19,51 @@ _STRONG_NON_ID_MARKERS = (
     "CURRICULUM VITAE",
 )
 
-_SUPPORTING_NON_ID_MARKERS = (
+_EDUCATIONAL_MARKSHEET_MARKERS = (
+    "MARKSHEET",
+    "MARK SHEET",
+    "MARKS CARD",
+    "STATEMENT OF MARKS",
+    "GRADE SHEET",
+    "GRADE CARD",
+    "ACADEMIC TRANSCRIPT",
+    "TRANSCRIPT",
     "SECONDARY SCHOOL",
     "SENIOR SECONDARY",
+    "HIGHER SECONDARY",
     "HIGH SCHOOL",
     "BOARD OF SECONDARY",
+    "BOARD OF HIGHER SECONDARY",
     "CBSE",
     "ICSE",
     "SSLC",
     "HSC",
+    "MARKS OBTAINED",
+    "TOTAL MARKS",
+    "MAXIMUM MARKS",
+    "CGPA",
+    "SGPA",
+    "SUBJECT CODE",
+    "SEMESTER",
+    "UNIVERSITY",
+    "COLLEGE",
+    "REGISTER NUMBER",
+    "ROLL NUMBER",
+    "ROLL NO",
+)
+
+_SUPPORTING_NON_ID_MARKERS = (
+    "SECONDARY SCHOOL",
+    "SENIOR SECONDARY",
+    "HIGHER SECONDARY",
+    "HIGH SCHOOL",
+    "BOARD OF SECONDARY",
+    "BOARD OF HIGHER SECONDARY",
+    "CBSE",
+    "ICSE",
+    "SSLC",
+    "HSC",
+    "STATE BOARD",
     "REGISTER NUMBER",
     "ROLL NUMBER",
     "ROLL NO",
@@ -131,17 +167,32 @@ class DocumentClassifier:
         ):
             matched = [f"Non-ID marker: '{kw}'" for kw in non_id_hits[:8]]
             conf = min(95.0, 45.0 + 15.0 * len(strong_non_id_hits) + 10.0 * len(supporting_non_id_hits))
+            edu_hits = [kw for kw in _EDUCATIONAL_MARKSHEET_MARKERS if kw in text_upper]
+            is_educational = len(edu_hits) >= 1
+            detected_category = "EDUCATIONAL_MARKSHEET" if is_educational else "UNSUPPORTED_NON_ID"
             return {
                 "document_type": "UNKNOWN / REQUIRES REVIEW",
                 "classification_state": "NON_ID_UNSUPPORTED",
+                "detected_category": detected_category,
                 "confidence": round(conf, 1),
                 "signals_count": len(non_id_hits),
                 "requires_review": True,
                 "authenticity_verified": False,
                 "classification_scope": "HEURISTIC_OCR_TEXT_CLASSIFICATION_NOT_AUTHENTICITY_PROOF",
+                "alternative_classifications": (
+                    [
+                        {
+                            "document_type": "EDUCATIONAL_MARKSHEET",
+                            "confidence": round(conf, 1),
+                            "note": "Educational document subtype detected; not a government identity card.",
+                        }
+                    ]
+                    if is_educational
+                    else []
+                ),
                 "reason": (
-                    "Document exhibits non-identity indicators "
-                    f"({len(non_id_hits)} matched) and is not a supported identity document type."
+                    f"Document identified as {detected_category} via {len(non_id_hits)} heuristic markers; "
+                    "not a supported government identity card type and requires manual review."
                 ),
                 "features_matched": matched,
             }
@@ -262,6 +313,41 @@ class DocumentClassifier:
         best_score = scores[best_category]
         best_signals = signal_counts[best_category]
 
+        # Detect ambiguous multi-category competition before committing to a single type.
+        qualifying = sorted(
+            [
+                (cat, scores[cat], signal_counts[cat])
+                for cat in scores
+                if scores[cat] >= 40.0 and signal_counts[cat] >= 2
+            ],
+            key=lambda item: item[1],
+            reverse=True,
+        )
+        if len(qualifying) >= 2 and (qualifying[0][1] - qualifying[1][1]) <= 15.0:
+            return {
+                "document_type": "UNKNOWN / REQUIRES REVIEW",
+                "classification_state": "AMBIGUOUS",
+                "confidence": round(qualifying[0][1], 1),
+                "signals_count": qualifying[0][2],
+                "requires_review": True,
+                "authenticity_verified": False,
+                "classification_scope": "HEURISTIC_OCR_TEXT_CLASSIFICATION_NOT_AUTHENTICITY_PROOF",
+                "ambiguous_candidates": [
+                    {
+                        "document_type": cat,
+                        "classification_state": cls._state_for_doc_type(cat),
+                        "score": round(sc, 1),
+                        "signals_count": cnt,
+                    }
+                    for cat, sc, cnt in qualifying[:3]
+                ],
+                "reason": (
+                    f"Ambiguous classification between {qualifying[0][0]} ({round(qualifying[0][1], 1)}) "
+                    f"and {qualifying[1][0]} ({round(qualifying[1][1], 1)}); manual review required."
+                ),
+                "features_matched": [m for cat, _, _ in qualifying[:2] for m in matched_features[cat]],
+            }
+
         # Multi-signal requirement: score >= 40 AND >= 2 independent signals (prevents single-keyword false positives).
         if best_score >= 40.0 and best_signals >= 2:
             if best_category == "PASSPORT" and not has_passport_primary:
@@ -295,11 +381,21 @@ class DocumentClassifier:
         return {
             "document_type": "UNKNOWN / REQUIRES REVIEW",
             "classification_state": "UNKNOWN",
+            "detected_category": "UNKNOWN",
             "confidence": round(best_score, 1),
             "signals_count": best_signals,
             "requires_review": True,
             "authenticity_verified": False,
             "classification_scope": "HEURISTIC_OCR_TEXT_CLASSIFICATION_NOT_AUTHENTICITY_PROOF",
+            "alternative_classifications": [
+                {
+                    "document_type": cat,
+                    "confidence": round(sc, 1),
+                    "signals_count": signal_counts[cat],
+                }
+                for cat, sc in sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
+                if sc > 0
+            ][:3],
             "reason": "Insufficient distinctive multi-signal document markers detected; manual review required.",
             "features_matched": [m for sublist in matched_features.values() for m in sublist],
         }

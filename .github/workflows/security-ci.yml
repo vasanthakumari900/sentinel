@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, phase-5-evidence-based-trust-score]
   push:
-    branches: [main]
+    branches: [main, phase-5-evidence-based-trust-score]
 
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
       - name: Reject tracked sensitive files and asset directories
         run: |
-          if git ls-files | grep -E '(\.env($|\.)|\.dev_|\.onnx$|\.crl$|\.der$|\.ml$|\.pem$|\.key$|\.p12$|\.pfx$|\.jks$|\.keystore$|\.ldif$|\.db$|\.sqlite|^backend/models/|^backend/trust/|^secrets/|^backend/secrets/|^frontend/secrets/)' | grep -v -E '^\.env\.example$'; then
+          if git ls-files | grep -E '(\.env($|\.)|\.dev_|\.onnx$|\.crl$|\.der$|\.ml$|\.pem$|\.key$|\.p12$|\.pfx$|\.jks$|\.keystore$|\.ldif$|\.db$|\.sqlite|^backend/models/|^backend/trust/|^backend/storage/|^storage/(evidence|derived|reports)/|^secrets/|^backend/secrets/|^frontend/secrets/)' | grep -v -E '(^\.env\.example$|\.gitkeep$)'; then
             echo "ERROR: Forbidden sensitive file tracked by Git."
             exit 1
           fi
@@ -44,6 +44,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+      - run: pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - run: pip install --no-cache-dir -r requirements.txt pip-audit bandit
       - name: Dependency vulnerability check
         run: pip-audit -r requirements.txt
