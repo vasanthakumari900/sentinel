@@ -6,7 +6,10 @@ import AdminOperationsPanel from "@/components/AdminOperationsPanel";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { SystemSettingsData } from "@/lib/types";
-import { Sliders, Database, Save, Check, Shield, Lock, Smartphone, AlertCircle } from "lucide-react";
+import { Sliders, Database, Save, Shield, Lock, Smartphone, Eye, EyeOff, LogOut, Check, X } from "lucide-react";
+import { Alert } from "@/components/ui/Alert";
+import { Modal } from "@/components/ui/Modal";
+import { evaluatePasswordStrength } from "@/lib/passwordStrength";
 
 export default function SettingsPage() {
   const { user, isAdmin, refreshUser, logout } = useAuth();
@@ -22,6 +25,10 @@ export default function SettingsPage() {
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showRevokeModal, setShowRevokeModal] = useState(false);
+  const [revokingSessions, setRevokingSessions] = useState(false);
   const [mfaSetupData, setMfaSetupData] = useState<{ qr_data_url: string; manual_key: string } | null>(null);
   const [mfaCode, setMfaCode] = useState("");
   const [disablePassword, setDisablePassword] = useState("");
@@ -174,95 +181,166 @@ export default function SettingsPage() {
   const handleLogoutAll = async () => {
     setStatusMsg("");
     setErrorMsg("");
+    setRevokingSessions(true);
     try {
       await apiRequest("/api/v1/auth/logout-all", { method: "POST" });
+      setShowRevokeModal(false);
       await logout();
     } catch (err: unknown) {
+      setShowRevokeModal(false);
       setErrorMsg(getErrorMessage(err, "Failed to revoke active sessions."));
+    } finally {
+      setRevokingSessions(false);
     }
   };
+
+  const newPasswordStrength = evaluatePasswordStrength(newPassword);
 
   return (
     <AppShell>
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="border-b border-[#24354F] pb-4">
-          <div className="text-[11px] font-mono text-[#94A3B8] tracking-widest uppercase">
-            ACCOUNT SECURITY &amp; HEURISTIC THRESHOLDS
+        <div className="rounded-2xl aurelion-hero-bg border border-[#D6B36A]/25 px-5 py-4 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="text-[11px] font-mono text-[#D6B36A] tracking-widest uppercase">
+              ACCOUNT SECURITY &amp; HEURISTIC THRESHOLDS
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
+              Security &amp; Platform Settings
+            </h1>
+            <p className="text-xs sm:text-[13px] text-[#9AA9BA] mt-1">
+              Manage credentials, multi-factor authentication, retention policies, and runtime capability disclosures.
+            </p>
           </div>
-          <h1 className="text-2xl font-black text-white tracking-wide">Security & Platform Settings</h1>
+          <div className="hidden sm:flex w-11 h-11 rounded-xl bg-[#D6B36A]/15 border border-[#D6B36A]/30 items-center justify-center text-[#D6B36A] shrink-0">
+            <Shield className="w-5 h-5" aria-hidden="true" />
+          </div>
         </div>
 
         {statusMsg && (
-          <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#334B6E] text-white text-xs font-mono flex items-center space-x-2">
-            <Check className="w-4 h-4 text-white shrink-0" />
-            <span>{statusMsg}</span>
-          </div>
+          <Alert variant="success">{statusMsg}</Alert>
         )}
 
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#334B6E] text-white text-xs font-mono flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-white shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
+          <Alert variant="error">{errorMsg}</Alert>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-mono text-xs">
-          <form onSubmit={handlePasswordChange} className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
+          <form onSubmit={handlePasswordChange} className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
             <div className="flex items-center space-x-2 text-white font-bold uppercase">
-              <Lock className="w-4 h-4 text-[#CBD5E1]" />
+              <Lock className="w-4 h-4 text-[#D6B36A]" />
               <span>CHANGE SECURITY PASSWORD</span>
             </div>
             <div>
-              <label htmlFor="settings-current-password" className="block text-[#94A3B8] uppercase mb-1">
+              <label htmlFor="settings-current-password" className="block text-[#9AA9BA] uppercase mb-1">
                 CURRENT PASSWORD
               </label>
-              <input
-                id="settings-current-password"
-                type="password"
-                required
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="settings-current-password"
+                  type={showCurrentPassword ? "text" : "password"}
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] rounded-lg p-2.5 pr-10 text-white outline-none transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPassword((v) => !v)}
+                  aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9AA9BA] hover:text-[#F5F7FA] p-1 transition-colors"
+                >
+                  {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
             <div>
-              <label htmlFor="settings-new-password" className="block text-[#94A3B8] uppercase mb-1">
+              <label htmlFor="settings-new-password" className="block text-[#9AA9BA] uppercase mb-1">
                 NEW PASSWORD (MIN 12 CHARS)
               </label>
-              <input
-                id="settings-new-password"
-                type="password"
-                required
-                minLength={12}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="settings-new-password"
+                  type={showNewPassword ? "text" : "password"}
+                  required
+                  minLength={12}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] rounded-lg p-2.5 pr-10 text-white outline-none transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9AA9BA] hover:text-[#F5F7FA] p-1 transition-colors"
+                >
+                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {newPassword.length > 0 && (
+                <div className="mt-2.5 space-y-1.5 font-sans">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[#9AA9BA]">Strength</span>
+                    <span className="text-[#F5F7FA] font-medium">{newPasswordStrength.label}</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {[1, 2, 3, 4].map((seg) => (
+                      <div
+                        key={seg}
+                        className={`h-1 rounded-full transition-colors ${
+                          newPasswordStrength.score >= seg ? newPasswordStrength.barClass : "bg-[#101C2C]"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <ul className="space-y-0.5 text-[11px] pt-0.5">
+                    {[
+                      { ok: newPasswordStrength.checks.length12, label: "At least 12 characters" },
+                      { ok: newPasswordStrength.checks.threeClassesOr16, label: "3+ character types or 16+ chars" },
+                      { ok: newPasswordStrength.checks.within72Bytes, label: "Maximum 72 bytes" },
+                    ].map((item) => (
+                      <li
+                        key={item.label}
+                        className={`flex items-center gap-1.5 ${item.ok ? "text-[#34D399]" : "text-[#9AA9BA]"}`}
+                      >
+                        {item.ok ? <Check className="w-3 h-3 shrink-0" /> : <X className="w-3 h-3 shrink-0" />}
+                        <span>{item.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#243449]">
               <button
                 type="button"
-                onClick={handleLogoutAll}
-                className="text-[11px] text-[#94A3B8] hover:text-[#F8FAFC] underline"
+                onClick={() => setShowRevokeModal(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F87171]/15 hover:bg-[#F87171]/25 border border-[#F87171]/40 text-[#F87171] text-[11px] font-semibold transition-colors"
               >
-                Revoke All Active Sessions
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Revoke All Sessions</span>
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase transition"
+                className="px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase transition"
               >
                 UPDATE PASSWORD
               </button>
             </div>
           </form>
 
-          <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4">
-            <div className="flex items-center justify-between text-white font-bold uppercase">
+          <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+            <div className="flex items-center justify-between text-white font-bold uppercase gap-2">
               <span className="flex items-center space-x-2">
-                <Smartphone className="w-4 h-4 text-[#CBD5E1]" />
+                <Smartphone className="w-4 h-4 text-[#D6B36A]" />
                 <span>TOTP MFA (AAL2)</span>
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-[#0F1A2C] border border-[#334B6E]">
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded border font-bold ${
+                  user?.mfa_enabled
+                    ? "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40"
+                    : "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40"
+                }`}
+              >
                 {user?.mfa_enabled ? "ENABLED" : "NOT ENROLLED"}
               </span>
             </div>
@@ -276,7 +354,7 @@ export default function SettingsPage() {
                     alt="TOTP QR Code"
                     className="w-36 h-36 bg-white p-1.5 rounded mx-auto"
                   />
-                  <div className="text-[10px] text-[#94A3B8] break-all text-center">
+                  <div className="text-[10px] text-[#9AA9BA] break-all text-center">
                     Manual Key: <span className="text-[#E2E8F0]">{mfaSetupData.manual_key}</span>
                   </div>
                   <input
@@ -288,23 +366,23 @@ export default function SettingsPage() {
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value)}
                     placeholder="Enter 6-digit code"
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] rounded-lg p-2.5 text-white outline-none text-center tracking-widest"
+                    className="w-full bg-[#101C2C] border border-[#243449] rounded-lg p-2.5 text-white outline-none text-center tracking-widest"
                   />
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase"
+                    className="w-full py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase"
                   >
                     VERIFY & ACTIVATE MFA
                   </button>
                 </form>
               ) : (
                 <div className="space-y-3">
-                  <p className="text-[#94A3B8] leading-relaxed">
+                  <p className="text-[#9AA9BA] leading-relaxed">
                     Protect your operator account with RFC 6238 time-based one-time passwords (Google Authenticator, Authy, 1Password).
                   </p>
                   <button
                     onClick={startMfaSetup}
-                    className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold uppercase transition"
+                    className="px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase transition"
                   >
                     ENROLL AUTHENTICATOR APP
                   </button>
@@ -312,7 +390,7 @@ export default function SettingsPage() {
               )
             ) : (
               <form onSubmit={handleDisableMfa} className="space-y-3">
-                <p className="text-[#94A3B8]">MFA is active on this account. Confirm password and code to disable:</p>
+                <p className="text-[#9AA9BA]">MFA is active on this account. Confirm password and code to disable:</p>
                 <input
                   type="password"
                   required
@@ -320,7 +398,7 @@ export default function SettingsPage() {
                   value={disablePassword}
                   onChange={(e) => setDisablePassword(e.target.value)}
                   placeholder="Current password"
-                  className="w-full bg-[#0F1A2C] border border-[#24354F] rounded-lg p-2 text-white outline-none"
+                  className="w-full bg-[#101C2C] border border-[#243449] rounded-lg p-2 text-white outline-none"
                 />
                 <input
                   type="text"
@@ -331,11 +409,11 @@ export default function SettingsPage() {
                   value={disableCode}
                   onChange={(e) => setDisableCode(e.target.value)}
                   placeholder="6-digit TOTP code"
-                  className="w-full bg-[#0F1A2C] border border-[#24354F] rounded-lg p-2 text-white outline-none"
+                  className="w-full bg-[#101C2C] border border-[#243449] rounded-lg p-2 text-white outline-none"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#0F1A2C] border border-[#334B6E] text-white font-bold uppercase"
+                  className="px-4 py-2 rounded-lg bg-[#101C2C] border border-[#344A63] text-white font-bold uppercase"
                 >
                   DISABLE MFA
                 </button>
@@ -346,7 +424,7 @@ export default function SettingsPage() {
 
         {isAdmin ? (
           <form onSubmit={handleSaveThresholds} className="space-y-6">
-            <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4 font-mono text-xs">
+            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Sliders className="w-4 h-4 text-[#CBD5E1]" />
                 <span>HEURISTIC &amp; DIAGNOSTIC DETECTION THRESHOLDS (ADMINISTRATION)</span>
@@ -354,7 +432,7 @@ export default function SettingsPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="settings-face-threshold" className="block text-[#94A3B8] uppercase mb-1">
+                  <label htmlFor="settings-face-threshold" className="block text-[#9AA9BA] uppercase mb-1">
                     UNCALIBRATED HOG FACE SIMILARITY CUTOFF
                   </label>
                   <input
@@ -365,15 +443,15 @@ export default function SettingsPage() {
                     max="0.95"
                     value={faceThreshold}
                     onChange={(e) => setFaceThreshold(e.target.value)}
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
-                  <p className="text-[10px] text-[#94A3B8] mt-1">
+                  <p className="text-[10px] text-[#9AA9BA] mt-1">
                     Applies to uncalibrated HOG/grayscale cosine similarity heuristic only; not calibrated biometric verification.
                   </p>
                 </div>
 
                 <div>
-                  <label htmlFor="settings-ela-threshold" className="block text-[#94A3B8] uppercase mb-1">
+                  <label htmlFor="settings-ela-threshold" className="block text-[#9AA9BA] uppercase mb-1">
                     ELA ANOMALY CUTOFF
                   </label>
                   <input
@@ -384,15 +462,15 @@ export default function SettingsPage() {
                     max="60"
                     value={elaThreshold}
                     onChange={(e) => setElaThreshold(e.target.value)}
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
-                  <p className="text-[10px] text-[#94A3B8] mt-1">
+                  <p className="text-[10px] text-[#9AA9BA] mt-1">
                     Uncalibrated JPEG recompression variance heuristic cutoff.
                   </p>
                 </div>
 
                 <div>
-                  <label htmlFor="settings-noise-threshold" className="block text-[#94A3B8] uppercase mb-1">
+                  <label htmlFor="settings-noise-threshold" className="block text-[#9AA9BA] uppercase mb-1">
                     GRID NOISE DISPARITY CUTOFF (DIAGNOSTIC ONLY)
                   </label>
                   <input
@@ -403,22 +481,22 @@ export default function SettingsPage() {
                     max="60"
                     value={noiseThreshold}
                     onChange={(e) => setNoiseThreshold(e.target.value)}
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
-                  <p className="text-[10px] text-[#94A3B8] mt-1">
+                  <p className="text-[10px] text-[#9AA9BA] mt-1">
                     Diagnostic telemetry only — scoring weight 0.0 (excluded from Identity Trust Score).
                   </p>
                 </div>
 
                 <div>
-                  <label htmlFor="settings-ocr-engine" className="block text-[#94A3B8] uppercase mb-1">
+                  <label htmlFor="settings-ocr-engine" className="block text-[#9AA9BA] uppercase mb-1">
                     PREFERRED OCR ENGINE
                   </label>
                   <select
                     id="settings-ocr-engine"
                     value={ocrEngine}
                     onChange={(e) => setOcrEngine(e.target.value)}
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   >
                     <option value="AUTO_SELECT">Auto-Detect & Fallback</option>
                     <option value="EASYOCR_DEEP_NEURAL">EasyOCR Deep Neural Reader</option>
@@ -428,14 +506,14 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4 font-mono text-xs">
+            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Shield className="w-4 h-4 text-[#CBD5E1]" />
                 <span>DOCUMENT &amp; REPORT RETENTION POLICY</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                 <div>
-                  <label htmlFor="settings-evidence-retention" className="block text-[#94A3B8] uppercase mb-1">
+                  <label htmlFor="settings-evidence-retention" className="block text-[#9AA9BA] uppercase mb-1">
                     EVIDENCE RETENTION (DAYS)
                   </label>
                   <input
@@ -445,11 +523,11 @@ export default function SettingsPage() {
                     max="3650"
                     value={evidenceRetentionDays}
                     onChange={(e) => setEvidenceRetentionDays(e.target.value)}
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
                 </div>
                 <div>
-                  <label htmlFor="settings-report-retention" className="block text-[#94A3B8] uppercase mb-1">
+                  <label htmlFor="settings-report-retention" className="block text-[#9AA9BA] uppercase mb-1">
                     REPORT RETENTION (DAYS)
                   </label>
                   <input
@@ -459,7 +537,7 @@ export default function SettingsPage() {
                     max="3650"
                     value={reportRetentionDays}
                     onChange={(e) => setReportRetentionDays(e.target.value)}
-                    className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
                 </div>
                 <label className="inline-flex items-center space-x-2 pb-2.5 cursor-pointer">
@@ -467,14 +545,14 @@ export default function SettingsPage() {
                     type="checkbox"
                     checked={autoPurgeEnabled}
                     onChange={(e) => setAutoPurgeEnabled(e.target.checked)}
-                    className="rounded border-[#334B6E] bg-[#0F1A2C] text-white"
+                    className="rounded border-[#344A63] bg-[#101C2C] text-white"
                   />
                   <span className="text-[#CBD5E1]">Auto-purge expired records</span>
                 </label>
               </div>
             </div>
 
-            <div className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4 font-mono text-xs">
+            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Database className="w-4 h-4 text-[#CBD5E1]" />
                 <span>INTEGRITY LEDGER RPC ENDPOINT (OPTIONAL)</span>
@@ -485,9 +563,9 @@ export default function SettingsPage() {
                 value={blockchainRpc}
                 onChange={(e) => setBlockchainRpc(e.target.value)}
                 placeholder="Leave blank for internal sequential SHA-256 hash-chain ledger"
-                className="w-full bg-[#0F1A2C] border border-[#24354F] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
               />
-              <p className="text-[10px] text-[#94A3B8]">
+              <p className="text-[10px] text-[#9AA9BA]">
                 External blockchain anchoring is currently NOT IMPLEMENTED; entries are stored in the internal sequential SHA-256 / HMAC-SHA256 hash-chain ledger regardless of RPC URL configuration.
               </p>
             </div>
@@ -495,7 +573,7 @@ export default function SettingsPage() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-mono font-bold text-xs tracking-wider uppercase transition flex items-center space-x-2"
+                className="px-6 py-2.5 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-mono font-bold text-xs tracking-wider uppercase transition flex items-center space-x-2"
               >
                 <Save className="w-4 h-4" />
                 <span>SAVE SYSTEM THRESHOLDS</span>
@@ -503,8 +581,8 @@ export default function SettingsPage() {
             </div>
           </form>
         ) : (
-          <div className="p-5 rounded-xl bg-[#172438] border border-[#24354F] text-xs font-mono text-[#94A3B8] flex items-center space-x-2">
-            <Shield className="w-4 h-4 text-[#94A3B8]" />
+          <div className="p-5 rounded-xl bg-[#1B2A3C] border border-[#243449] text-xs font-mono text-[#9AA9BA] flex items-center space-x-2">
+            <Shield className="w-4 h-4 text-[#9AA9BA]" />
             <span>Global forensic thresholds and RPC settings are managed exclusively by Administrators.</span>
           </div>
         )}
@@ -513,43 +591,43 @@ export default function SettingsPage() {
         {/* Phase D.4 Read-Only Capability Readiness Disclosures */}
         <section
           aria-label="Verification Capability Readiness"
-          className="p-6 rounded-xl bg-[#172438] border border-[#24354F] space-y-4 font-mono text-xs"
+          className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 font-mono text-xs"
         >
-          <div className="flex items-center justify-between border-b border-[#24354F] pb-3">
+          <div className="flex items-center justify-between border-b border-[#243449] pb-3">
             <div className="flex items-center space-x-2 text-white font-bold uppercase">
-              <Shield className="w-4 h-4 text-[#06B6D4]" />
+              <Shield className="w-4 h-4 text-[#55D6C2]" />
               <span>VERIFICATION CAPABILITY READINESS (READ-ONLY)</span>
             </div>
-            <span className="text-[10px] text-[#94A3B8]">DETERMINED BY BACKEND</span>
+            <span className="text-[10px] text-[#9AA9BA]">DETERMINED BY BACKEND</span>
           </div>
 
           {capabilitiesError ? (
             <div className="text-[#F87171]">{capabilitiesError}</div>
           ) : capabilities.length === 0 ? (
-            <div className="text-[#94A3B8]">Loading capability statuses...</div>
+            <div className="text-[#9AA9BA]">Loading capability statuses...</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {capabilities.map((cap) => {
                 const badgeClass =
                   cap.status === "CONFIGURED"
-                    ? "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40"
+                    ? "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40"
                     : cap.status === "ERROR"
-                    ? "bg-[#EF4444]/15 text-[#F87171] border-[#EF4444]/40"
+                    ? "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40"
                     : cap.status === "NOT_SUPPORTED"
-                    ? "bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/40"
+                    ? "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40"
                     : "bg-[#64748B]/15 text-[#CBD5E1] border-[#64748B]/40";
                 return (
                   <div
                     key={cap.id}
-                    className="p-3.5 rounded-lg bg-[#111C2E] border border-[#24354F] space-y-1.5"
+                    className="p-3.5 rounded-lg bg-[#101C2C] border border-[#243449] space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[#F8FAFC] font-semibold">{cap.label}</span>
+                      <span className="text-[#F5F7FA] font-semibold">{cap.label}</span>
                       <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${badgeClass}`}>
                         {cap.status}
                       </span>
                     </div>
-                    <p className="text-[11px] font-sans text-[#94A3B8]">{cap.detail}</p>
+                    <p className="text-[11px] font-sans text-[#9AA9BA]">{cap.detail}</p>
                   </div>
                 );
               })}
@@ -557,10 +635,38 @@ export default function SettingsPage() {
           )}
 
           {capabilitiesDisclaimer && (
-            <p className="text-[10px] text-[#94A3B8] pt-1">{capabilitiesDisclaimer}</p>
+            <p className="text-[10px] text-[#9AA9BA] pt-1">{capabilitiesDisclaimer}</p>
           )}
         </section>
       </div>
+
+      <Modal
+        open={showRevokeModal}
+        onClose={() => {
+          if (!revokingSessions) setShowRevokeModal(false);
+        }}
+        title="Revoke all active sessions?"
+        description="Every signed-in browser and device — including this current session — will be signed out immediately. You will need to sign in again with your password and OTP."
+      >
+        <div className="flex flex-wrap justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            disabled={revokingSessions}
+            onClick={() => setShowRevokeModal(false)}
+            className="px-4 py-2 rounded-lg bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-[#F5F7FA] text-xs font-semibold transition-colors disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={revokingSessions}
+            onClick={() => void handleLogoutAll()}
+            className="px-4 py-2 rounded-lg bg-[#F87171]/20 hover:bg-[#F87171]/30 border border-[#F87171]/50 text-[#F87171] text-xs font-semibold transition-colors disabled:opacity-50"
+          >
+            {revokingSessions ? "Revoking..." : "Revoke All & Sign Out"}
+          </button>
+        </div>
+      </Modal>
     </AppShell>
   );
 }

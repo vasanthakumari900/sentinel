@@ -274,7 +274,7 @@ export default function DecisionPanel({
 
   if (loading) {
     return (
-      <div className="p-6 bg-[#172438] border border-[#24354F] rounded-xl font-mono text-xs text-[#94A3B8]">
+      <div className="p-6 bg-[#1B2A3C] border border-[#243449] rounded-xl font-mono text-xs text-[#9AA9BA]">
         Loading explainable decision evaluation...
       </div>
     );
@@ -282,7 +282,7 @@ export default function DecisionPanel({
 
   if (errorMsg) {
     return (
-      <div className="p-4 bg-[#EF4444]/15 border border-[#EF4444]/40 rounded-xl font-mono text-xs text-red-200 flex items-center space-x-2">
+      <div className="p-4 bg-[#F87171]/15 border border-[#F87171]/40 rounded-xl font-mono text-xs text-red-200 flex items-center space-x-2">
         <AlertCircle className="w-4 h-4 text-[#F87171] shrink-0" />
         <span>{errorMsg}</span>
       </div>
@@ -291,7 +291,7 @@ export default function DecisionPanel({
 
   if (!decision) {
     return (
-      <div className="p-5 bg-[#172438] border border-[#24354F] rounded-xl font-mono text-xs text-[#94A3B8] flex items-center space-x-2">
+      <div className="p-5 bg-[#1B2A3C] border border-[#243449] rounded-xl font-mono text-xs text-[#9AA9BA] flex items-center space-x-2">
         <Info className="w-4 h-4 shrink-0" />
         <span>No Phase B decision record exists for this historical case yet. Re-run screening to evaluate under the current decision policy.</span>
       </div>
@@ -318,22 +318,22 @@ export default function DecisionPanel({
   return (
     <section
       aria-label="Explainable Screening Decision"
-      className={`p-6 bg-[#172438] border ${meta.panelBorder} rounded-xl space-y-6`}
+      className={`p-6 bg-[#1B2A3C] border ${meta.panelBorder} rounded-xl space-y-6`}
     >
       {/* 1. Decision Summary */}
-      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 border-b border-[#24354F] pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 border-b border-[#243449] pb-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <Scale className="w-4 h-4 text-[#06B6D4]" />
+            <Scale className="w-4 h-4 text-[#55D6C2]" />
             <span className="text-white font-bold tracking-wider">EXPLAINABLE SCREENING DECISION</span>
             <span className={`px-2.5 py-0.5 rounded border text-[11px] font-bold ${meta.badgeStyle}`}>
               {meta.label}
             </span>
-            <span className="px-2 py-0.5 rounded border border-[#334B6E] bg-[#0F1A2C] text-[10px] text-[#CBD5E1]">
+            <span className="px-2 py-0.5 rounded border border-[#344A63] bg-[#101C2C] text-[10px] text-[#CBD5E1]">
               {getDecisionOriginLabel(decision)} • v{decision.version_number}
             </span>
             {isHumanOutcome && (
-              <span className="px-2 py-0.5 rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[10px] text-[#FCD34D] font-bold">
+              <span className="px-2 py-0.5 rounded border border-[#FBBF24]/40 bg-[#FBBF24]/10 text-[10px] text-[#FCD34D] font-bold">
                 HUMAN-GENERATED — NOT CRYPTOGRAPHIC VERIFICATION
               </span>
             )}
@@ -341,27 +341,27 @@ export default function DecisionPanel({
           <p className="text-xs font-mono text-[#E2E8F0] leading-relaxed max-w-4xl">
             {decision.decision_reason}
           </p>
-          <p className="text-[11px] font-mono text-[#94A3B8] flex items-center space-x-1.5">
-            <Info className="w-3.5 h-3.5 shrink-0 text-[#06B6D4]" />
+          <p className="text-[11px] font-mono text-[#9AA9BA] flex items-center space-x-1.5">
+            <Info className="w-3.5 h-3.5 shrink-0 text-[#55D6C2]" />
             <span>{meta.summaryHint}</span>
           </p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2 font-mono text-[11px] shrink-0">
-          <div className="p-2.5 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
-            <div className="text-[11px] text-[#94A3B8]">DECISION CODE</div>
+          <div className="p-2.5 rounded-lg bg-[#101C2C] border border-[#243449]">
+            <div className="text-[11px] text-[#9AA9BA]">DECISION CODE</div>
             <div className="text-white font-bold break-all">{decision.decision_code}</div>
           </div>
-          <div className="p-2.5 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
-            <div className="text-[11px] text-[#94A3B8]">EVIDENCE SUFFICIENCY</div>
+          <div className="p-2.5 rounded-lg bg-[#101C2C] border border-[#243449]">
+            <div className="text-[11px] text-[#9AA9BA]">EVIDENCE SUFFICIENCY</div>
             <div className="text-white font-bold">{decision.confidence_level}</div>
           </div>
-          <div className="p-2.5 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
-            <div className="text-[11px] text-[#94A3B8]">POLICY VERSION</div>
+          <div className="p-2.5 rounded-lg bg-[#101C2C] border border-[#243449]">
+            <div className="text-[11px] text-[#9AA9BA]">POLICY VERSION</div>
             <div className="text-[#CBD5E1]">{decision.policy_version}</div>
           </div>
-          <div className="p-2.5 rounded-lg bg-[#0F1A2C] border border-[#24354F]">
-            <div className="text-[11px] text-[#94A3B8]">DECISION TIMESTAMP</div>
+          <div className="p-2.5 rounded-lg bg-[#101C2C] border border-[#243449]">
+            <div className="text-[11px] text-[#9AA9BA]">DECISION TIMESTAMP</div>
             <div className="text-[#CBD5E1]">{formatLocalDateTime(decision.decision_timestamp)}</div>
           </div>
         </div>
@@ -369,7 +369,7 @@ export default function DecisionPanel({
 
       {/* Pending Dual-Control FAIL Adjudication Banner */}
       {pendingAdj && (
-        <div className="p-4 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/40 space-y-2.5 font-mono text-xs">
+        <div className="p-4 rounded-lg bg-[#FBBF24]/10 border border-[#FBBF24]/40 space-y-2.5 font-mono text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[#FCD34D] font-bold">
             <span className="flex items-center space-x-2">
               <UserCheck className="w-4 h-4" />
@@ -381,7 +381,7 @@ export default function DecisionPanel({
           <div className="text-[10px] text-[#CBD5E1]">
             Evidence refs: {(pendingAdj.evidence_refs || []).join(", ") || "NONE"}
           </div>
-          <div className="text-[10px] text-[#94A3B8]">
+          <div className="text-[10px] text-[#9AA9BA]">
             Active decision remains <strong>{decision.decision}</strong> until a second distinct administrator confirms or rejects this proposal.
           </div>
           {allowConfirmPending && (
@@ -395,14 +395,14 @@ export default function DecisionPanel({
                 value={confirmComment}
                 onChange={(e) => setConfirmComment(e.target.value)}
                 placeholder="Second reviewer note (minimum 5 characters)..."
-                className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white placeholder-[#94A3B8]"
+                className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white placeholder-[#9AA9BA]"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => handleConfirmPending(true)}
-                  className="px-3 py-1.5 rounded bg-[#EF4444] hover:bg-[#DC2626] text-white text-[11px] font-bold transition disabled:opacity-50"
+                  className="px-3 py-1.5 rounded bg-[#F87171] hover:bg-[#DC2626] text-white text-[11px] font-bold transition disabled:opacity-50"
                 >
                   CONFIRM FAIL ADJUDICATION
                 </button>
@@ -410,7 +410,7 @@ export default function DecisionPanel({
                   type="button"
                   disabled={submitting}
                   onClick={() => handleConfirmPending(false)}
-                  className="px-3 py-1.5 rounded bg-[#334B6E] hover:bg-[#475569] text-white text-[11px] font-bold transition disabled:opacity-50"
+                  className="px-3 py-1.5 rounded bg-[#344A63] hover:bg-[#475569] text-white text-[11px] font-bold transition disabled:opacity-50"
                 >
                   REJECT PROPOSAL
                 </button>
@@ -437,8 +437,8 @@ export default function DecisionPanel({
                   onClick={() => setActiveBucket(key)}
                   className={`px-2.5 py-1 rounded border transition ${
                     isSelected
-                      ? "bg-[#3B82F6]/20 border-[#3B82F6] text-white font-bold"
-                      : "bg-[#0F1A2C] border-[#24354F] text-[#94A3B8] hover:text-white"
+                      ? "bg-[#3B82F6]/20 border-[#D6B36A] text-white font-bold"
+                      : "bg-[#101C2C] border-[#243449] text-[#9AA9BA] hover:text-white"
                   }`}
                 >
                   {b.label} ({b.items.length})
@@ -449,7 +449,7 @@ export default function DecisionPanel({
         </div>
 
         {visibleBucketItems.length === 0 ? (
-          <div className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F] font-mono text-[11px] text-[#94A3B8]">
+          <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449] font-mono text-[11px] text-[#9AA9BA]">
             No evidence items in the {buckets[activeBucket].label} category.
           </div>
         ) : (
@@ -457,7 +457,7 @@ export default function DecisionPanel({
             {visibleBucketItems.map((item) => (
               <div
                 key={item.evidence_id}
-                className="p-3 rounded-lg bg-[#0F1A2C] border border-[#24354F] font-mono text-[11px] space-y-1"
+                className="p-3 rounded-lg bg-[#101C2C] border border-[#243449] font-mono text-[11px] space-y-1"
               >
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="text-white font-bold">{item.evidence_id} • {item.category}</span>
@@ -466,7 +466,7 @@ export default function DecisionPanel({
                   </span>
                 </div>
                 <div className="text-[#CBD5E1]">{item.verification_details}</div>
-                <div className="text-[10px] text-[#94A3B8] flex flex-wrap gap-x-3 gap-y-0.5">
+                <div className="text-[10px] text-[#9AA9BA] flex flex-wrap gap-x-3 gap-y-0.5">
                   <span>Method: {item.method}</span>
                   <span>Reliability: {item.reliability}</span>
                   <span>Service: {item.source_service}</span>
@@ -488,15 +488,15 @@ export default function DecisionPanel({
           <button
             type="button"
             onClick={() => setShowAllRules((prev) => !prev)}
-            className="text-[10px] font-mono px-2.5 py-1 rounded border border-[#24354F] bg-[#0F1A2C] text-[#94A3B8] hover:text-white transition"
+            className="text-[10px] font-mono px-2.5 py-1 rounded border border-[#243449] bg-[#101C2C] text-[#9AA9BA] hover:text-white transition"
           >
             {showAllRules ? "SHOW TRIGGERED ONLY" : `SHOW ALL RULES (${(decision.rule_results || []).length})`}
           </button>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-[#24354F]">
+        <div className="overflow-x-auto rounded-lg border border-[#243449]">
           <table className="w-full text-left font-mono text-[11px]">
-            <thead className="bg-[#0F1A2C] text-[#94A3B8] text-[10px] uppercase">
+            <thead className="bg-[#101C2C] text-[#9AA9BA] text-[10px] uppercase">
               <tr>
                 <th className="px-3 py-2">Rule</th>
                 <th className="px-3 py-2">Result</th>
@@ -504,23 +504,23 @@ export default function DecisionPanel({
                 <th className="px-3 py-2">Evidence Ref</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#24354F] bg-[#111C2E]">
+            <tbody className="divide-y divide-[#243449] bg-[#101C2C]">
               {displayedRules.map((rule) => (
                 <tr key={`${rule.rule_id}-${rule.priority}`}>
                   <td className="px-3 py-2 whitespace-nowrap">
                     <div className="text-white font-bold">{rule.rule_id}</div>
-                    <div className="text-[11px] text-[#94A3B8]">P{rule.priority} • {rule.effect}</div>
+                    <div className="text-[11px] text-[#9AA9BA]">P{rule.priority} • {rule.effect}</div>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
                     <span
                       className={`px-1.5 py-0.5 rounded border text-[11px] font-bold ${
                         rule.outcome === "TRIGGERED" && rule.effect === "FAIL"
-                          ? "bg-[#EF4444]/15 text-[#FCA5A5] border-[#EF4444]/40"
+                          ? "bg-[#F87171]/15 text-[#FCA5A5] border-[#F87171]/40"
                           : rule.outcome === "TRIGGERED" && rule.effect === "REVIEW"
-                          ? "bg-[#F59E0B]/15 text-[#FCD34D] border-[#F59E0B]/40"
+                          ? "bg-[#FBBF24]/15 text-[#FCD34D] border-[#FBBF24]/40"
                           : rule.outcome === "SATISFIED"
-                          ? "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40"
-                          : "bg-[#0F1A2C] text-[#94A3B8] border-[#334B6E]"
+                          ? "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40"
+                          : "bg-[#101C2C] text-[#9AA9BA] border-[#344A63]"
                       }`}
                     >
                       {rule.outcome}
@@ -528,7 +528,7 @@ export default function DecisionPanel({
                   </td>
                   <td className="px-3 py-2">
                     <div className="text-[#E2E8F0]">{rule.description}</div>
-                    <div className="text-[10px] text-[#94A3B8] mt-0.5">{rule.explanation}</div>
+                    <div className="text-[10px] text-[#9AA9BA] mt-0.5">{rule.explanation}</div>
                   </td>
                   <td className="px-3 py-2 text-[#CBD5E1] text-[10px]">
                     {rule.evidence_ids.length > 0 ? rule.evidence_ids.join(", ") : "—"}
@@ -541,25 +541,25 @@ export default function DecisionPanel({
       </div>
 
       {/* 4. Human Review, Adjudication, Override & Decision History */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-[#24354F]">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-[#243449]">
         <div className="space-y-4">
           {actionMsg && (
-            <div className="p-2.5 rounded bg-[#10B981]/15 border border-[#10B981]/40 font-mono text-[11px] text-[#6EE7B7] flex items-center space-x-2">
+            <div className="p-2.5 rounded bg-[#22C55E]/15 border border-[#22C55E]/40 font-mono text-[11px] text-[#6EE7B7] flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{actionMsg}</span>
             </div>
           )}
           {actionErr && (
-            <div className="p-2.5 rounded bg-[#EF4444]/15 border border-[#EF4444]/40 font-mono text-[11px] text-red-200 flex items-center space-x-2">
+            <div className="p-2.5 rounded bg-[#F87171]/15 border border-[#F87171]/40 font-mono text-[11px] text-red-200 flex items-center space-x-2">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>{actionErr}</span>
             </div>
           )}
 
           {allowReview && (
-            <form onSubmit={handleSubmitReview} className="p-4 rounded-lg bg-[#0F1A2C] border border-[#24354F] space-y-2.5">
+            <form onSubmit={handleSubmitReview} className="p-4 rounded-lg bg-[#101C2C] border border-[#243449] space-y-2.5">
               <div className="flex items-center space-x-2 font-mono text-xs text-white font-bold">
-                <ClipboardCheck className="w-4 h-4 text-[#06B6D4]" />
+                <ClipboardCheck className="w-4 h-4 text-[#55D6C2]" />
                 <span>RECORD HUMAN REVIEW COMMENT</span>
               </div>
               <label htmlFor="decision-review-comment" className="sr-only">
@@ -571,12 +571,12 @@ export default function DecisionPanel({
                 onChange={(e) => setReviewComment(e.target.value)}
                 placeholder="Document your verification observation (minimum 5 characters)..."
                 rows={2}
-                className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white placeholder-[#94A3B8] focus:outline-none focus:border-[#3B82F6]"
+                className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white placeholder-[#9AA9BA] focus:outline-none focus:border-[#D6B36A]"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-3 py-1.5 rounded bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-mono text-[11px] font-bold transition disabled:opacity-50"
+                className="px-3 py-1.5 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-mono text-[11px] font-bold transition disabled:opacity-50"
               >
                 SUBMIT REVIEW
               </button>
@@ -584,21 +584,21 @@ export default function DecisionPanel({
           )}
 
           {allowReview && (
-            <form onSubmit={handleSubmitAdjudication} className="p-4 rounded-lg bg-[#0F1A2C] border border-[#06B6D4]/30 space-y-2.5">
+            <form onSubmit={handleSubmitAdjudication} className="p-4 rounded-lg bg-[#101C2C] border border-[#55D6C2]/30 space-y-2.5">
               <div className="flex items-center space-x-2 font-mono text-xs text-[#67E8F9] font-bold">
                 <UserCheck className="w-4 h-4" />
                 <span>HUMAN ADJUDICATION (DUAL-CONTROL FOR FAIL)</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="decision-adj-target" className="block text-[10px] font-mono text-[#94A3B8] mb-1">
+                  <label htmlFor="decision-adj-target" className="block text-[10px] font-mono text-[#9AA9BA] mb-1">
                     ADJUDICATION OUTCOME
                   </label>
                   <select
                     id="decision-adj-target"
                     value={adjTarget}
                     onChange={(e) => setAdjTarget(e.target.value as DecisionOutcome)}
-                    className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white"
+                    className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white"
                   >
                     <option value="REVIEW">REVIEW</option>
                     <option value="PASS">PASS</option>
@@ -606,7 +606,7 @@ export default function DecisionPanel({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="decision-adj-refs" className="block text-[10px] font-mono text-[#94A3B8] mb-1">
+                  <label htmlFor="decision-adj-refs" className="block text-[10px] font-mono text-[#9AA9BA] mb-1">
                     EVIDENCE REFS {adjTarget === "FAIL" ? "(REQUIRED)" : "(OPTIONAL)"}
                   </label>
                   <input
@@ -615,12 +615,12 @@ export default function DecisionPanel({
                     value={adjRefs}
                     onChange={(e) => setAdjRefs(e.target.value)}
                     placeholder="e.g. EV-CLS-001, EXT:case-note"
-                    className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white placeholder-[#94A3B8]"
+                    className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white placeholder-[#9AA9BA]"
                   />
                 </div>
               </div>
               <div>
-                <label htmlFor="decision-adj-reason" className="block text-[10px] font-mono text-[#94A3B8] mb-1">
+                <label htmlFor="decision-adj-reason" className="block text-[10px] font-mono text-[#9AA9BA] mb-1">
                   MANDATORY EXPLANATION
                 </label>
                 <textarea
@@ -629,13 +629,13 @@ export default function DecisionPanel({
                   onChange={(e) => setAdjReason(e.target.value)}
                   placeholder="Provide factual adjudication rationale (minimum 10 characters)..."
                   rows={2}
-                  className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white placeholder-[#94A3B8]"
+                  className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white placeholder-[#9AA9BA]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-3 py-1.5 rounded bg-[#06B6D4] hover:bg-[#0891B2] text-[#0B1220] font-mono text-[11px] font-bold transition disabled:opacity-50"
+                className="px-3 py-1.5 rounded bg-[#55D6C2] hover:bg-[#0891B2] text-[#0A1422] font-mono text-[11px] font-bold transition disabled:opacity-50"
               >
                 SUBMIT ADJUDICATION
               </button>
@@ -643,21 +643,21 @@ export default function DecisionPanel({
           )}
 
           {allowOverride && (
-            <form onSubmit={handleSubmitOverride} className="p-4 rounded-lg bg-[#0F1A2C] border border-[#F59E0B]/30 space-y-2.5">
+            <form onSubmit={handleSubmitOverride} className="p-4 rounded-lg bg-[#101C2C] border border-[#FBBF24]/30 space-y-2.5">
               <div className="flex items-center space-x-2 font-mono text-xs text-[#FCD34D] font-bold">
                 <ShieldAlert className="w-4 h-4" />
                 <span>ADMINISTRATOR DECISION OVERRIDE</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="decision-override-target" className="block text-[10px] font-mono text-[#94A3B8] mb-1">
+                  <label htmlFor="decision-override-target" className="block text-[10px] font-mono text-[#9AA9BA] mb-1">
                     NEW DECISION
                   </label>
                   <select
                     id="decision-override-target"
                     value={overrideTarget}
                     onChange={(e) => setOverrideTarget(e.target.value as DecisionOutcome)}
-                    className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white"
+                    className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white"
                   >
                     <option value="PASS">PASS</option>
                     <option value="REVIEW">REVIEW</option>
@@ -665,7 +665,7 @@ export default function DecisionPanel({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="decision-override-refs" className="block text-[10px] font-mono text-[#94A3B8] mb-1">
+                  <label htmlFor="decision-override-refs" className="block text-[10px] font-mono text-[#9AA9BA] mb-1">
                     EVIDENCE REFS {overrideTarget === "FAIL" ? "(REQUIRED)" : "(OPTIONAL)"}
                   </label>
                   <input
@@ -674,12 +674,12 @@ export default function DecisionPanel({
                     value={overrideRefs}
                     onChange={(e) => setOverrideRefs(e.target.value)}
                     placeholder="e.g. EV-CLS-001, EXT:audit-ref"
-                    className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white placeholder-[#94A3B8]"
+                    className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white placeholder-[#9AA9BA]"
                   />
                 </div>
               </div>
               <div>
-                <label htmlFor="decision-override-reason" className="block text-[10px] font-mono text-[#94A3B8] mb-1">
+                <label htmlFor="decision-override-reason" className="block text-[10px] font-mono text-[#9AA9BA] mb-1">
                   MANDATORY OVERRIDE REASON
                 </label>
                 <textarea
@@ -688,11 +688,11 @@ export default function DecisionPanel({
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="Explain why the decision is being overridden (minimum 10 characters)..."
                   rows={2}
-                  className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white placeholder-[#94A3B8]"
+                  className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white placeholder-[#9AA9BA]"
                 />
               </div>
               <div>
-                <label htmlFor="decision-override-comment" className="block text-[10px] font-mono text-[#94A3B8] mb-1">
+                <label htmlFor="decision-override-comment" className="block text-[10px] font-mono text-[#9AA9BA] mb-1">
                   OPTIONAL NOTE
                 </label>
                 <input
@@ -701,13 +701,13 @@ export default function DecisionPanel({
                   value={overrideComment}
                   onChange={(e) => setOverrideComment(e.target.value)}
                   placeholder="Optional reviewer note"
-                  className="w-full rounded bg-[#111C2E] border border-[#24354F] p-2 text-xs font-mono text-white placeholder-[#94A3B8]"
+                  className="w-full rounded bg-[#101C2C] border border-[#243449] p-2 text-xs font-mono text-white placeholder-[#9AA9BA]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-3 py-1.5 rounded bg-[#F59E0B] hover:bg-[#D97706] text-[#0B1220] font-mono text-[11px] font-bold transition disabled:opacity-50"
+                className="px-3 py-1.5 rounded bg-[#FBBF24] hover:bg-[#D97706] text-[#0A1422] font-mono text-[11px] font-bold transition disabled:opacity-50"
               >
                 RECORD OVERRIDE
               </button>
@@ -715,9 +715,9 @@ export default function DecisionPanel({
           )}
         </div>
 
-        <div className="p-4 rounded-lg bg-[#0F1A2C] border border-[#24354F] space-y-3">
+        <div className="p-4 rounded-lg bg-[#101C2C] border border-[#243449] space-y-3">
           <div className="flex items-center space-x-2 font-mono text-xs text-white font-bold">
-            <History className="w-4 h-4 text-[#06B6D4]" />
+            <History className="w-4 h-4 text-[#55D6C2]" />
             <span>DECISION HISTORY ({history.length})</span>
           </div>
           <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
@@ -726,7 +726,7 @@ export default function DecisionPanel({
               return (
                 <div
                   key={entry.id}
-                  className="p-2.5 rounded bg-[#111C2E] border border-[#24354F] font-mono text-[11px] space-y-1"
+                  className="p-2.5 rounded bg-[#101C2C] border border-[#243449] font-mono text-[11px] space-y-1"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <span className="text-white font-bold">
@@ -736,7 +736,7 @@ export default function DecisionPanel({
                       {formatDecisionTransition(entry)}
                     </span>
                   </div>
-                  <div className="text-[10px] text-[#94A3B8]">
+                  <div className="text-[10px] text-[#9AA9BA]">
                     {entry.decided_by_name || "SYSTEM"} ({entry.decided_by_role || "SYSTEM"}) •{" "}
                     {formatLocalDateTime(entry.decision_timestamp)}
                     {entry.second_reviewer_name && (

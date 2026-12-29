@@ -512,8 +512,34 @@ class OCRService:
 
         lines = [line.strip() for line in text.split("\n") if line.strip()]
 
-        pan_match = re.search(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", text.upper())
-        if pan_match:
+        text_upper = text.upper()
+
+        _ACADEMIC_CONTEXT_MARKERS = (
+            "MARKSHEET", "MARK SHEET", "MARKS CARD", "STATEMENT OF MARKS",
+            "GRADE SHEET", "GRADE CARD", "ACADEMIC TRANSCRIPT", "TRANSCRIPT",
+            "REGISTER NUMBER", "ROLL NUMBER", "ROLL NO", "SEMESTER",
+            "CGPA", "SGPA", "MAXIMUM MARKS", "MARKS OBTAINED", "TOTAL MARKS",
+            "SUBJECT CODE", "EXAMINATION", "UNIVERSITY", "COLLEGE",
+            "BOARD OF SECONDARY",
+        )
+        _OTHER_NON_ID_MARKERS = (
+            "TAX INVOICE", "CURRICULUM VITAE", "BILL TO", "SUBTOTAL", "RESUME",
+        )
+        _DL_CONTEXT_MARKERS = (
+            "DRIVING LICENCE", "DRIVING LICENSE", "DL NO", "MOTOR VEHICLES",
+            "TRANSPORT DEPARTMENT", "AUTHORISATION TO DRIVE", "AUTHORIZATION TO DRIVE",
+        )
+        _EPIC_CONTEXT_MARKERS = (
+            "ELECTION COMMISSION", "ELECTOR'S PHOTO IDENTITY",
+            "ELECTORS PHOTO IDENTITY", "VOTER ID", "EPIC",
+        )
+        is_academic_context = any(kw in text_upper for kw in _ACADEMIC_CONTEXT_MARKERS)
+        is_non_id_context = is_academic_context or any(kw in text_upper for kw in _OTHER_NON_ID_MARKERS)
+        is_dl_context = any(kw in text_upper for kw in _DL_CONTEXT_MARKERS)
+        is_epic_context = any(kw in text_upper for kw in _EPIC_CONTEXT_MARKERS)
+
+        pan_match = re.search(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", text_upper)
+        if pan_match and not is_non_id_context:
             fields["document_number"] = pan_match.group(0)
             fields["document_type_hint"] = "TAX_IDENTITY_PAN"
             fields["raw_matches"].append({"field": "PAN Number", "value": pan_match.group(0)})
@@ -521,16 +547,200 @@ class OCRService:
         aadhaar_match = re.search(r"\b\d{4}\s\d{4}\s\d{4}\b", text)
         if not aadhaar_match:
             aadhaar_match = re.search(r"\b\d{12}\b", text)
-        if aadhaar_match:
+        if aadhaar_match and not is_non_id_context and not is_epic_context and not (pan_match and not is_non_id_context):
             fields["document_number"] = aadhaar_match.group(0)
             fields["document_type_hint"] = "NATIONAL_ID_AADHAAR"
             fields["raw_matches"].append({"field": "Aadhaar Number", "value": aadhaar_match.group(0)})
 
-        passport_match = re.search(r"\b[A-Z][0-9]{7,8}\b", text.upper())
-        if passport_match and not pan_match and not aadhaar_match:
+        dl_match = None
+        if (
+            is_dl_context
+            and not is_non_id_context
+            and not is_epic_context
+            and not fields["document_number"]
+        ):
+            dl_match = re.search(
+                r"\b([A-Z]{2}[\s-]?\d{2}[\s-]?(?:19|20)\d{2}[\s-]?\d{7})\b",
+                text_upper,
+            )
+            if not dl_match:
+                dl_match = re.search(
+                    r"(?:DL\s*(?:NO|NUMBER)|LICEN[CS]E\s*(?:NO|NUMBER))[:.\-\s]*([A-Z0-9-]{8,20})\b",
+                    text_upper,
+                )
+            if dl_match:
+                dl_num = re.sub(r"\s+", "", dl_match.group(1))
+                fields["document_number"] = dl_num
+                fields["document_type_hint"] = "DRIVING_LICENCE"
+                fields["raw_matches"].append({"field": "Driving Licence Number", "value": dl_num})
+
+        epic_match = None
+        if is_epic_context and not is_non_id_context and not fields["document_number"]:
+            epic_match = re.search(r"\b([A-Z]{3}[0-9]{7})\b", text_upper)
+            if not epic_match:
+                epic_match = re.search(r"\b([A-Z]{2}/[0-9]{2}/[0-9]{3}/[0-9]{6})\b", text_upper)
+            if epic_match:
+                epic_num = epic_match.group(1)
+                fields["document_number"] = epic_num
+                fields["document_type_hint"] = "OTHER_SUPPORTED_ID"
+                fields["raw_matches"].append({"field": "Voter ID / EPIC Number", "value": epic_num})
+
+        passport_match = re.search(r"\b[A-Z][0-9]{7,8}\b", text_upper)
+        if (
+            passport_match
+            and not fields["document_number"]
+            and not is_non_id_context
+            and not is_dl_context
+            and not is_epic_context
+            and not dl_match
+            and not epic_match
+        ):
             fields["document_number"] = passport_match.group(0)
             fields["document_type_hint"] = "PASSPORT"
             fields["raw_matches"].append({"field": "Passport Number", "value": passport_match.group(0)})
+
+        if is_academic_context:
+            academic: Dict[str, Any] = {
+                "institution_detected": any(
+                    kw in text_upper for kw in ("UNIVERSITY", "COLLEGE", "BOARD OF SECONDARY", "INSTITUTE")
+                ),
+                "semester_detected": "SEMESTER" in text_upper or "EXAMINATION" in text_upper,
+                "marks_detected": any(
+                    kw in text_upper for kw in ("MARKS OBTAINED", "TOTAL MARKS", "MAXIMUM MARKS", "CGPA", "SGPA")
+                ),
+                "authenticity_verified": False,
+                "verification_scope": "LOCAL_EXTRACTION_ONLY_UNIVERSITY_API_NOT_CONFIGURED",
+            }
+            reg_match = re.search(
+                r"(?:REGISTER\s*(?:NO|NUMBER)|ROLL\s*(?:NO|NUMBER)|REG\.?\s*NO)[:.\-\s]*([A-Z0-9/-]{5,20})",
+                text_upper,
+            )
+            if reg_match:
+                academic["register_number"] = reg_match.group(1)
+
+            for ln in lines:
+                lu = ln.upper()
+                if "university_name" not in academic and any(
+                    k in lu for k in ("UNIVERSITY", "BOARD OF SECONDARY", "BOARD OF HIGHER SECONDARY")
+                ):
+                    academic["university_name"] = ln.strip()
+                elif "college_name" not in academic and any(
+                    k in lu for k in ("COLLEGE", "INSTITUTE OF TECHNOLOGY", "INSTITUTE OF ENGINEERING")
+                ):
+                    academic["college_name"] = ln.strip()
+
+            deg_match = re.search(
+                r"(?:DEGREE|COURSE|PROGRAMME|BRANCH)[:.\-\s]*([A-Za-z][A-Za-z0-9.&()\s/-]{2,60})",
+                text,
+                re.IGNORECASE,
+            )
+            if deg_match:
+                academic["degree_course"] = deg_match.group(1).strip()
+            else:
+                short_deg = re.search(
+                    r"\b(B\.?\s*E\.?|B\.?\s*TECH\.?|B\.?\s*SC\.?|B\.?\s*COM\.?|B\.?\s*A\.?|M\.?\s*E\.?|M\.?\s*TECH\.?|M\.?\s*SC\.?|MCA|MBA|BCA|BBA)\b",
+                    text_upper,
+                )
+                if short_deg:
+                    academic["degree_course"] = short_deg.group(1).strip()
+
+            sem_match = re.search(
+                r"\bSEMESTER[:.\-\s]*([IVX]{1,4}|[1-8])\b|\b([IVX]{1,4}|[1-8])(?:ST|ND|RD|TH)?\s+SEMESTER\b",
+                text_upper,
+            )
+            if sem_match:
+                academic["semester"] = sem_match.group(1) or sem_match.group(2)
+
+            exam_match = re.search(
+                r"\b((?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|SEPT|OCT|NOV|DEC)[A-Z]*(?:\s*[/&-]\s*(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|SEPT|OCT|NOV|DEC)[A-Z]*)?\s+(?:19|20)\d{2})\b",
+                text_upper,
+            )
+            if exam_match:
+                academic["exam_month_year"] = exam_match.group(1).strip()
+
+            # Subject row extraction: conservative pattern requiring subject code + numeric marks
+            subjects: List[Dict[str, Any]] = []
+            seen_codes: Dict[str, int] = {}
+            subj_re = re.compile(
+                r"^\s*([A-Z]{2,5}\d{3,4}[A-Z]?)\s+([A-Za-z][A-Za-z0-9&(),.\-\s]{2,55}?)\s+(\d{1,3})\s+(\d{2,3})(?:\s+(PASS|FAIL|RA|AB|P|F))?\s*$",
+                re.IGNORECASE,
+            )
+            for ln in lines:
+                sm = subj_re.match(ln)
+                if sm:
+                    code = sm.group(1).upper()
+                    obt = int(sm.group(3))
+                    mx = int(sm.group(4))
+                    if mx > 0 and obt <= mx:
+                        seen_codes[code] = seen_codes.get(code, 0) + 1
+                        entry: Dict[str, Any] = {
+                            "subject_code": code,
+                            "subject_name": sm.group(2).strip(),
+                            "marks_obtained": obt,
+                            "max_marks": mx,
+                        }
+                        if sm.group(5):
+                            entry["result"] = sm.group(5).upper()
+                        subjects.append(entry)
+            if subjects:
+                academic["subjects"] = subjects
+                dup_codes = sorted([c for c, cnt in seen_codes.items() if cnt > 1])
+                if dup_codes:
+                    academic["duplicate_subject_codes"] = dup_codes
+
+            # Explicit total marks line only (never invent missing totals)
+            tot_pair = re.search(
+                r"(?:GRAND\s+TOTAL|TOTAL\s+MARKS|TOTAL)[:.\-\s]*(\d{1,4})\s*(?:/|OF)\s*(\d{2,4})",
+                text_upper,
+            )
+            if tot_pair:
+                academic["total_marks_obtained"] = int(tot_pair.group(1))
+                academic["total_max_marks"] = int(tot_pair.group(2))
+            else:
+                tot_obt = re.search(r"(?:GRAND\s+TOTAL|TOTAL\s+MARKS)[:.\-\s]*(\d{1,4})\b", text_upper)
+                tot_max = re.search(r"MAXIMUM\s+MARKS[:.\-\s]*(\d{2,4})\b", text_upper)
+                if tot_obt:
+                    academic["total_marks_obtained"] = int(tot_obt.group(1))
+                if tot_max:
+                    academic["total_max_marks"] = int(tot_max.group(1))
+
+            # Arithmetic consistency check ONLY when both subject rows and explicit total exist
+            if subjects and "total_marks_obtained" in academic:
+                computed_sum = sum(s["marks_obtained"] for s in subjects)
+                computed_max = sum(s["max_marks"] for s in subjects)
+                academic["computed_subject_sum"] = computed_sum
+                academic["computed_subject_max_sum"] = computed_max
+                if computed_sum == academic["total_marks_obtained"] and (
+                    "total_max_marks" not in academic or computed_max == academic["total_max_marks"]
+                ):
+                    academic["total_arithmetic_check"] = "MATCH"
+                else:
+                    academic["total_arithmetic_check"] = "MISMATCH"
+            else:
+                academic["total_arithmetic_check"] = "NOT_AVAILABLE"
+
+            res_match = re.search(
+                r"RESULT[:.\-\s]*(PASS|FAIL|FIRST\s+CLASS\s+WITH\s+DISTINCTION|FIRST\s+CLASS|SECOND\s+CLASS|DISTINCTION|WITHHELD)",
+                text_upper,
+            )
+            if res_match:
+                academic["result_status"] = re.sub(r"\s+", " ", res_match.group(1)).strip()
+
+            cgpa_match = re.search(r"\bCGPA[:.\-\s]*(\d{1,2}(?:\.\d{1,2})?)\b", text_upper)
+            if cgpa_match:
+                val = float(cgpa_match.group(1))
+                if 0.0 <= val <= 10.0:
+                    academic["cgpa"] = val
+            sgpa_match = re.search(r"\bSGPA[:.\-\s]*(\d{1,2}(?:\.\d{1,2})?)\b", text_upper)
+            if sgpa_match:
+                val = float(sgpa_match.group(1))
+                if 0.0 <= val <= 10.0:
+                    academic["sgpa"] = val
+            grade_match = re.search(r"\bGRADE[:.\-\s]*(O|A\+|A|B\+|B|C|D|E|F|U|S)(?![A-Za-z0-9+])", text_upper)
+            if grade_match:
+                academic["grade"] = grade_match.group(1)
+
+            fields["academic_metadata"] = academic
 
         dob_patterns = [
             r"(?:DOB|Date of Birth|Birth Date)[:\s]*([0-3]?[0-9][/-][0-1]?[0-9][/-][1-2][0-9]{3})",
@@ -544,7 +754,7 @@ class OCRService:
                 fields["raw_matches"].append({"field": "DOB", "value": dob_match.group(1)})
                 break
 
-        gender_match = re.search(r"\b(FEMALE|MALE|TRANSGENDER)\b", text.upper())
+        gender_match = re.search(r"\b(FEMALE|MALE|TRANSGENDER)\b", text_upper)
         if gender_match:
             fields["gender"] = gender_match.group(1)
             fields["raw_matches"].append({"field": "Gender", "value": gender_match.group(1)})
@@ -552,7 +762,7 @@ class OCRService:
         for idx, line in enumerate(lines):
             line_upper = line.upper()
             if "NAME" in line_upper and not any(k in line_upper for k in ["FATHER", "HUSBAND", "GOVT", "INDIA"]):
-                name_candidate = re.sub(r"(?i)name[:\s]*", "", line).strip()
+                name_candidate = re.sub(r"(?i)(?:student|candidate)?\s*name[:\s]*", "", line).strip()
                 if len(name_candidate) >= 3 and not any(c.isdigit() for c in name_candidate):
                     fields["name"] = name_candidate
                     break
@@ -565,7 +775,12 @@ class OCRService:
         if not fields["name"]:
             skip_words = {
                 "GOVERNMENT", "INDIA", "INCOME", "TAX", "DEPARTMENT",
-                "REPUBLIC", "PASSPORT", "DRIVING", "LICENCE",
+                "REPUBLIC", "PASSPORT", "DRIVING", "LICENCE", "LICENSE",
+                "ELECTION", "COMMISSION", "ELECTOR", "ELECTORS", "VOTER", "EPIC",
+                "INVOICE", "SUBTOTAL", "BILL", "RECEIPT",
+                "UNREADABLE", "ILLEGIBLE", "BLURRED", "UNKNOWN", "ERROR",
+                "SAMPLE", "TEST", "TEXT", "MARKSHEET", "STATEMENT", "MARKS",
+                "UNIVERSITY", "SEMESTER", "EXAMINATION", "TRANSPORT",
             }
             for line in lines:
                 cleaned = re.sub(r"[^A-Za-z\s]", "", line).strip()

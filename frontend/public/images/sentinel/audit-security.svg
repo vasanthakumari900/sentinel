@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 380" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="aud-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="aud-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="aud-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="aud-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="aud-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="aud-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="aud-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="aud-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="aud-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <ellipse cx="240" cy="190" rx="185" ry="145" fill="url(#aud-glow-gold)"/>
+  <ellipse cx="180" cy="180" rx="115" ry="110" fill="url(#aud-glow-teal)"/>
+
+  <!-- Stacked immutable audit log layers -->
+  <g filter="url(#aud-shadow)">
+    <rect x="130" y="68" width="248" height="66" rx="14" fill="url(#aud-glass)" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6"/>
+    <rect x="150" y="88" width="110" height="9" rx="4.5" fill="url(#aud-gold)" fill-opacity="0.8"/>
+    <rect x="150" y="106" width="174" height="7" rx="3.5" fill="#9AA9BA" fill-opacity="0.32"/>
+
+    <rect x="130" y="156" width="248" height="66" rx="14" fill="url(#aud-glass-hi)" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1.6"/>
+    <rect x="150" y="176" width="132" height="9" rx="4.5" fill="#55D6C2" fill-opacity="0.75"/>
+    <rect x="150" y="194" width="160" height="7" rx="3.5" fill="#9AA9BA" fill-opacity="0.32"/>
+
+    <rect x="130" y="244" width="248" height="66" rx="14" fill="url(#aud-glass)" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6"/>
+    <rect x="150" y="264" width="98" height="9" rx="4.5" fill="url(#aud-gold)" fill-opacity="0.8"/>
+    <rect x="150" y="282" width="186" height="7" rx="3.5" fill="#9AA9BA" fill-opacity="0.32"/>
+  </g>
+
+  <!-- Vertical HMAC chain links on left -->
+  <line x1="98" y1="101" x2="98" y2="277" stroke="#55D6C2" stroke-width="3" stroke-dasharray="6 4"/>
+  <circle cx="98" cy="101" r="14" fill="#0A1422" stroke="url(#aud-gold)" stroke-width="2.4"/>
+  <circle cx="98" cy="101" r="4.5" fill="#F0D9A3"/>
+  <circle cx="98" cy="189" r="14" fill="#0A1422" stroke="#55D6C2" stroke-width="2.4"/>
+  <circle cx="98" cy="189" r="4.5" fill="#55D6C2"/>
+  <circle cx="98" cy="277" r="14" fill="#0A1422" stroke="url(#aud-gold)" stroke-width="2.4"/>
+  <circle cx="98" cy="277" r="4.5" fill="#F0D9A3"/>
+
+  <!-- Small verification ticks -->
+  <circle cx="350" cy="101" r="11" fill="#101C2C" stroke="#55D6C2" stroke-opacity="0.7" stroke-width="1.4"/>
+  <path d="M345 101 L349 105 L356 97" stroke="#55D6C2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="350" cy="189" r="11" fill="#101C2C" stroke="#55D6C2" stroke-opacity="0.7" stroke-width="1.4"/>
+  <path d="M345 189 L349 193 L356 185" stroke="#55D6C2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="350" cy="277" r="11" fill="#101C2C" stroke="#D6B36A" stroke-opacity="0.75" stroke-width="1.4"/>
+  <path d="M345 277 L349 281 L356 273" stroke="#F0D9A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

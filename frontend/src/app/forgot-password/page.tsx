@@ -41,97 +41,142 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#132445_0%,#0B1220_48%,#060B16_100%)] text-[#F8FAFC] flex items-center justify-center p-4 sm:p-8">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center">
-          <div className="p-1.5 rounded-2xl bg-inset border border-border-strong shadow-lg mb-3">
+    <div className="min-h-screen bg-[#0A1422] text-[#F5F7FA] flex flex-col lg:flex-row">
+      {/* Left Recovery Illustration Panel */}
+      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#243449] aurelion-hero-bg p-12 flex-col justify-between">
+        <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+        <div className="relative z-10 flex items-center justify-between">
+          <Link href="/" className="flex items-center space-x-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sentinel-logo.png"
               alt="SENTINEL ID Logo"
-              width={64}
-              height={64}
-              className="w-14 h-14 sm:w-16 sm:h-16 aspect-square object-contain block"
+              className="w-10 h-10 rounded-xl border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-0.5 mix-blend-lighten"
             />
-          </div>
-          <h1 className="text-xl font-black tracking-[0.18em] text-white">SENTINEL ID</h1>
-          <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#06B6D4] mt-1">
-            Account Recovery
-          </p>
+            <div>
+              <div className="text-base font-black tracking-[0.18em] text-[#F5F7FA]">SENTINEL ID</div>
+              <div className="text-[11px] font-medium tracking-wider uppercase text-[#55D6C2]">
+                Account Recovery
+              </div>
+            </div>
+          </Link>
         </div>
 
-        <div className="bg-[#111C2E]/85 backdrop-blur-xl border border-[#304970]/70 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-white tracking-tight">Forgot your password?</h2>
-            <p className="text-xs text-[#94A3B8] leading-relaxed">
-              Enter your registered email address and we will send a single-use password reset link.
+        <div className="relative z-10 flex flex-col items-center text-center space-y-5 my-auto">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/sentinel/password-recovery.svg"
+            alt="Secure password recovery vault and key illustration"
+            className="w-full max-w-[330px] h-auto object-contain animate-aurelion-float"
+          />
+          <div className="space-y-2 max-w-sm">
+            <h1 className="text-2xl font-bold text-[#F5F7FA] tracking-tight">
+              Secure Account <span className="text-[#D6B36A]">Recovery</span>
+            </h1>
+            <p className="text-sm text-[#9AA9BA] leading-relaxed">
+              Reset links are single-use, time-limited, and issued exclusively to registered email addresses.
+            </p>
+          </div>
+        </div>
+
+        <div className="relative z-10 text-[11px] font-mono text-[#9AA9BA]">
+          SENTINEL ID PLATFORM
+        </div>
+      </div>
+
+      {/* Right Recovery Form */}
+      <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
+        <div className="w-full max-w-md space-y-6">
+          <div className="flex lg:hidden flex-col items-center text-center">
+            <div className="p-1.5 rounded-2xl bg-[#101C2C] border border-[#D6B36A]/35 shadow-lg mb-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/sentinel-logo.png"
+                alt="SENTINEL ID Logo"
+                width={64}
+                height={64}
+                className="w-14 h-14 aspect-square object-contain block rounded-xl mix-blend-lighten"
+              />
+            </div>
+            <h1 className="text-xl font-black tracking-[0.18em] text-[#F5F7FA]">SENTINEL ID</h1>
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#55D6C2] mt-1">
+              Account Recovery
             </p>
           </div>
 
-          {error && (
-            <div
-              role="alert"
-              className="p-3 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-red-100 text-xs flex items-start space-x-2"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#EF4444] mt-0.5" />
-              <span>{error}</span>
+          <div className="bg-[#1B2A3C]/90 border border-[#D6B36A]/30 rounded-2xl shadow-[0_20px_50px_-20px_rgba(4,10,20,0.85)] p-6 sm:p-8 space-y-5">
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold text-[#F5F7FA] tracking-tight">Forgot your password?</h2>
+              <p className="text-xs text-[#9AA9BA] leading-relaxed">
+                Enter your registered email address and we will send a single-use password reset link.
+              </p>
             </div>
-          )}
 
-          {sentMessage ? (
-            <div
-              role="status"
-              className="p-4 rounded-xl bg-[#10B981]/12 border border-[#10B981]/35 text-[#A7F3D0] text-xs flex items-start gap-2.5"
-            >
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981] mt-0.5" />
-              <span>{sentMessage}</span>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              <div>
-                <label
-                  htmlFor="forgot-email"
-                  className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider mb-1.5"
-                >
-                  Registered Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
-                  <input
-                    id="forgot-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    disabled={submitting}
-                    className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm transition disabled:opacity-50 flex items-center justify-center space-x-2"
+            {error && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-[#F87171]/15 border border-[#F87171]/40 text-[#FECACA] text-xs flex items-start space-x-2"
               >
-                <Send className="w-4 h-4" />
-                <span>{submitting ? "SENDING..." : "Send Reset Link"}</span>
-              </button>
-            </form>
-          )}
+                <AlertCircle className="w-4 h-4 shrink-0 text-[#F87171] mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
 
-          <div className="pt-4 border-t border-[#24354F]/80 flex justify-between items-center text-[11px]">
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 font-mono text-[#94A3B8] hover:text-white transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Sign In</span>
-            </Link>
-            <Link href="/register" className="font-mono text-[#60A5FA] hover:text-[#93C5FD] transition">
-              Create Account
-            </Link>
+            {sentMessage ? (
+              <div
+                role="status"
+                className="p-4 rounded-xl bg-[#22C55E]/15 border border-[#22C55E]/35 text-[#BBF7D0] text-xs flex items-start gap-2.5"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#22C55E] mt-0.5" />
+                <span>{sentMessage}</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="forgot-email"
+                    className="block text-[11px] font-mono text-[#F5F7FA]/90 uppercase tracking-wider mb-1.5"
+                  >
+                    Registered Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#9AA9BA] absolute left-3 top-3" />
+                    <input
+                      id="forgot-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      disabled={submitting}
+                      className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-4 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-sm transition disabled:opacity-50 flex items-center justify-center space-x-2"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>{submitting ? "SENDING..." : "Send Reset Link"}</span>
+                </button>
+              </form>
+            )}
+
+            <div className="pt-4 border-t border-[#243449] flex justify-between items-center text-xs">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 font-medium text-[#9AA9BA] hover:text-[#F5F7FA] transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Sign In</span>
+              </Link>
+              <Link href="/register" className="font-semibold text-[#F0D9A3] hover:text-[#D6B36A] transition">
+                Create Account
+              </Link>
+            </div>
           </div>
         </div>
       </div>

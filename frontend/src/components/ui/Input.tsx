@@ -12,8 +12,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       className={clsx(
         "w-full rounded-lg bg-inset border px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none transition-colors disabled:opacity-60",
         hasError
-          ? "border-[#EF4444]/70 focus:border-[#F87171] focus:ring-1 focus:ring-[#EF4444]/30"
-          : "border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30",
+          ? "border-[#F87171]/70 focus:border-[#F87171] focus:ring-1 focus:ring-[#F87171]/30"
+          : "border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35",
         className
       )}
       {...props}

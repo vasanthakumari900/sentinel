@@ -29,8 +29,8 @@ export function getTrustBandMeta(
       shortLabel: "HIGH SUPPORT",
       description:
         "Independent cryptographic or authoritative evidence supports the evaluated checks. Still does not override Phase B decision rules.",
-      className: "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40",
-      barClassName: "bg-[#10B981]",
+      className: "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40",
+      barClassName: "bg-[#22C55E]",
     };
   }
   if (key === "MODERATE_EVIDENCE_SUPPORT") {
@@ -39,8 +39,8 @@ export function getTrustBandMeta(
       shortLabel: "MODERATE SUPPORT",
       description:
         "Multiple local checks succeeded, though independent cryptographic or external issuer proof remains incomplete.",
-      className: "bg-[#06B6D4]/15 text-[#22D3EE] border-[#06B6D4]/40",
-      barClassName: "bg-[#06B6D4]",
+      className: "bg-[#55D6C2]/15 text-[#55D6C2] border-[#55D6C2]/40",
+      barClassName: "bg-[#55D6C2]",
     };
   }
   if (key === "LIMITED_EVIDENCE_SUPPORT") {
@@ -49,8 +49,8 @@ export function getTrustBandMeta(
       shortLabel: "LIMITED SUPPORT",
       description:
         "Only partial structural, integrity, or heuristic evidence was available. Treat as non-conclusive for authenticity.",
-      className: "bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/40",
-      barClassName: "bg-[#F59E0B]",
+      className: "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40",
+      barClassName: "bg-[#FBBF24]",
     };
   }
   return {
@@ -58,7 +58,7 @@ export function getTrustBandMeta(
     shortLabel: "INSUFFICIENT",
     description:
       "Available evidence is insufficient (or contains a definitive failure). Missing evidence is NOT treated as proof of fraud.",
-    className: "bg-[#94A3B8]/15 text-[#CBD5E1] border-[#64748B]/40",
+    className: "bg-[#9AA9BA]/15 text-[#CBD5E1] border-[#64748B]/40",
     barClassName: "bg-[#64748B]",
   };
 }
@@ -71,17 +71,17 @@ export function getTrustEvidenceStatusBadge(status: TrustEvidenceStatus | string
     case "VERIFIED":
       return {
         label: "VERIFIED",
-        className: "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40",
+        className: "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40",
       };
     case "FAILED":
       return {
         label: "FAILED",
-        className: "bg-[#EF4444]/15 text-[#F87171] border-[#EF4444]/40",
+        className: "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40",
       };
     case "INCONCLUSIVE":
       return {
         label: "INCONCLUSIVE",
-        className: "bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/40",
+        className: "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40",
       };
     case "NOT_AVAILABLE":
       return {
@@ -91,12 +91,12 @@ export function getTrustEvidenceStatusBadge(status: TrustEvidenceStatus | string
     case "NOT_APPLICABLE":
       return {
         label: "NOT APPLICABLE",
-        className: "bg-[#1E293B] text-[#94A3B8] border-[#334155]",
+        className: "bg-[#1E293B] text-[#9AA9BA] border-[#334155]",
       };
     default:
       return {
         label: "UNKNOWN",
-        className: "bg-[#1E293B] text-[#94A3B8] border-[#334155]",
+        className: "bg-[#1E293B] text-[#9AA9BA] border-[#334155]",
       };
   }
 }
@@ -163,7 +163,7 @@ export function formatConfidenceBadge(
   if (key === "HIGH" && authoritativeFailureDetected) {
     return {
       label: "CONFIDENCE: HIGH (FAILURE FINDING)",
-      className: "bg-[#EF4444]/15 text-[#F87171] border-[#EF4444]/40",
+      className: "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40",
       explanation:
         "High confidence refers to confidence in the authoritative failure finding, not confidence that the document is authentic.",
     };
@@ -171,19 +171,19 @@ export function formatConfidenceBadge(
   if (key === "HIGH") {
     return {
       label: "CONFIDENCE: HIGH",
-      className: "bg-[#3B82F6]/15 text-[#60A5FA] border-[#3B82F6]/40",
+      className: "bg-[#3B82F6]/15 text-[#F0D9A3] border-[#D6B36A]/40",
     };
   }
   if (key === "MODERATE") {
     return {
       label: "CONFIDENCE: MODERATE",
-      className: "bg-[#06B6D4]/15 text-[#22D3EE] border-[#06B6D4]/40",
+      className: "bg-[#55D6C2]/15 text-[#55D6C2] border-[#55D6C2]/40",
     };
   }
   if (key === "LOW") {
     return {
       label: "CONFIDENCE: LOW",
-      className: "bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/40",
+      className: "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40",
     };
   }
   return {

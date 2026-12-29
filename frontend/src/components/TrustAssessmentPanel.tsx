@@ -83,13 +83,13 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
     return (
       <section
         aria-label="Evidence-Based Trust Assessment"
-        className="rounded-xl bg-[#172438] border border-[#24354F] p-5"
+        className="rounded-xl bg-[#1B2A3C] border border-[#243449] p-5"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
-          <Gauge className="w-4 h-4 text-[#06B6D4]" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F7FA]">
+          <Gauge className="w-4 h-4 text-[#55D6C2]" />
           <span>Evidence-Based Trust Assessment</span>
         </div>
-        <p className="mt-2 text-xs text-[#94A3B8]">
+        <p className="mt-2 text-xs text-[#9AA9BA]">
           Trust assessment is generated after screening completes. No assessment has been recorded yet.
         </p>
       </section>
@@ -100,13 +100,13 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
     return (
       <section
         aria-label="Evidence-Based Trust Assessment"
-        className="rounded-xl bg-[#172438] border border-[#24354F] p-5"
+        className="rounded-xl bg-[#1B2A3C] border border-[#243449] p-5"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
-          <Gauge className="w-4 h-4 text-[#06B6D4] animate-pulse" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F7FA]">
+          <Gauge className="w-4 h-4 text-[#55D6C2] animate-pulse" />
           <span>Evidence-Based Trust Assessment</span>
         </div>
-        <p className="mt-2 text-xs text-[#94A3B8]">Loading evidence-based trust intelligence...</p>
+        <p className="mt-2 text-xs text-[#9AA9BA]">Loading evidence-based trust intelligence...</p>
       </section>
     );
   }
@@ -115,7 +115,7 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
     return (
       <section
         aria-label="Evidence-Based Trust Assessment"
-        className="rounded-xl bg-[#172438] border border-[#EF4444]/40 p-5"
+        className="rounded-xl bg-[#1B2A3C] border border-[#F87171]/40 p-5"
       >
         <div className="flex items-center gap-2 text-sm font-semibold text-[#F87171]">
           <AlertCircle className="w-4 h-4" />
@@ -130,18 +130,18 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
     return (
       <section
         aria-label="Evidence-Based Trust Assessment"
-        className="rounded-xl bg-[#172438] border border-[#24354F] p-5"
+        className="rounded-xl bg-[#1B2A3C] border border-[#243449] p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
-            <Gauge className="w-4 h-4 text-[#06B6D4]" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F7FA]">
+            <Gauge className="w-4 h-4 text-[#55D6C2]" />
             <span>Evidence-Based Trust Assessment</span>
           </div>
-          <span className="px-2 py-0.5 rounded border border-[#334155] bg-[#111C2E] font-mono text-[10px] text-[#94A3B8]">
+          <span className="px-2 py-0.5 rounded border border-[#334155] bg-[#101C2C] font-mono text-[10px] text-[#9AA9BA]">
             LEGACY CASE
           </span>
         </div>
-        <p className="mt-2 text-xs text-[#94A3B8]">
+        <p className="mt-2 text-xs text-[#9AA9BA]">
           No Phase C evidence-based trust assessment exists for this case. Historical cases completed before Phase C do
           not receive fabricated scores. Reprocess the case to generate an append-only trust assessment.
         </p>
@@ -172,14 +172,14 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
     <section
       aria-label="Evidence-Based Trust Assessment"
       data-testid="trust-assessment-panel"
-      className="rounded-xl bg-[#172438] border border-[#24354F] p-5 space-y-5"
+      className="rounded-xl bg-[#1B2A3C] border border-[#243449] p-5 space-y-5"
     >
       {/* Header & Summary */}
-      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 border-b border-[#24354F] pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 border-b border-[#243449] pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Gauge className="w-5 h-5 text-[#06B6D4]" />
-            <h2 className="text-base font-semibold text-[#F8FAFC]">
+            <Gauge className="w-5 h-5 text-[#55D6C2]" />
+            <h2 className="text-base font-semibold text-[#F5F7FA]">
               Evidence-Based Trust Assessment
             </h2>
             <span className={`px-2 py-0.5 rounded border font-mono text-[10px] font-semibold ${band.className}`}>
@@ -191,7 +191,7 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-mono text-[10px] font-semibold ${
                 assessment.authenticity_verified
-                  ? "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40"
+                  ? "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40"
                   : "bg-[#64748B]/15 text-[#CBD5E1] border-[#64748B]/40"
               }`}
             >
@@ -208,45 +208,45 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
               )}
             </span>
           </div>
-          <p className="text-xs text-[#94A3B8] max-w-3xl">{band.description}</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 font-mono text-[11px] text-[#94A3B8]">
+          <p className="text-xs text-[#9AA9BA] max-w-3xl">{band.description}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 font-mono text-[11px] text-[#9AA9BA]">
             <span>
-              VERSION: <strong className="text-[#F8FAFC]">v{assessment.version_number}</strong>
+              VERSION: <strong className="text-[#F5F7FA]">v{assessment.version_number}</strong>
             </span>
             <span>
-              POLICY: <strong className="text-[#F8FAFC]">{assessment.policy_version}</strong>
+              POLICY: <strong className="text-[#F5F7FA]">{assessment.policy_version}</strong>
             </span>
             <span>
-              ENGINE: <strong className="text-[#F8FAFC]">{assessment.engine_version}</strong>
+              ENGINE: <strong className="text-[#F5F7FA]">{assessment.engine_version}</strong>
             </span>
             <span>
-              ASSESSED: <strong className="text-[#F8FAFC]">{formatLocalDateTime(assessment.assessment_timestamp)}</strong>
+              ASSESSED: <strong className="text-[#F5F7FA]">{formatLocalDateTime(assessment.assessment_timestamp)}</strong>
             </span>
           </div>
         </div>
 
-        <div className="shrink-0 rounded-xl bg-[#111C2E] border border-[#24354F] px-5 py-3 min-w-[160px] text-center">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+        <div className="shrink-0 rounded-xl bg-[#101C2C] border border-[#243449] px-5 py-3 min-w-[160px] text-center">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-[#9AA9BA]">
             Evidence Score
           </div>
-          <div className="mt-1 font-mono text-3xl font-bold text-[#F8FAFC]">
+          <div className="mt-1 font-mono text-3xl font-bold text-[#F5F7FA]">
             {formatTrustScoreValue(assessment.trust_score)}
             {assessment.trust_score !== null && (
-              <span className="text-sm font-normal text-[#94A3B8]"> / 100</span>
+              <span className="text-sm font-normal text-[#9AA9BA]"> / 100</span>
             )}
           </div>
-          <div className="mt-1 text-[10px] text-[#94A3B8]">{band.label}</div>
+          <div className="mt-1 text-[10px] text-[#9AA9BA]">{band.label}</div>
         </div>
       </div>
 
       {/* Explicit Phase B Authority Notice */}
       {conf.explanation && (
-        <div className="flex items-start gap-2 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/40 px-3 py-2 text-xs text-[#FCA5A5]">
+        <div className="flex items-start gap-2 rounded-lg bg-[#F87171]/10 border border-[#F87171]/40 px-3 py-2 text-xs text-[#FCA5A5]">
           <AlertCircle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
           <span>{conf.explanation}</span>
         </div>
       )}
-      <div className="flex items-start gap-2 rounded-lg bg-[#111C2E] border border-[#3B82F6]/30 px-3 py-2 text-xs text-[#CBD5E1]">
+      <div className="flex items-start gap-2 rounded-lg bg-[#101C2C] border border-[#D6B36A]/30 px-3 py-2 text-xs text-[#CBD5E1]">
         <Info className="w-4 h-4 text-[#3B82F6] shrink-0 mt-0.5" />
         <span>
           This score measures available evidence support under <strong>provisional weights</strong> — it is{" "}
@@ -257,39 +257,39 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
 
       {/* Coverage vs Completeness */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-lg bg-[#111C2E] border border-[#24354F] p-4 space-y-2">
+        <div className="rounded-lg bg-[#101C2C] border border-[#243449] p-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-[#F8FAFC]">Verification Coverage</span>
-            <span className="font-mono font-semibold text-[#06B6D4]">
+            <span className="font-medium text-[#F5F7FA]">Verification Coverage</span>
+            <span className="font-mono font-semibold text-[#55D6C2]">
               {formatPercentage(assessment.verification_coverage)}
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-[#0B1220] overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-[#0A1422] overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#06B6D4] transition-all"
+              className="h-full rounded-full bg-[#55D6C2] transition-all"
               style={{ width: clampBarWidth(assessment.verification_coverage) }}
             />
           </div>
-          <p className="text-[11px] text-[#94A3B8]">
+          <p className="text-[11px] text-[#9AA9BA]">
             Verified applicable checks only ({cov.verified_count ?? 0} of {cov.applicable_count ?? 0}). Missing and
             inconclusive items never count as verified coverage.
           </p>
         </div>
 
-        <div className="rounded-lg bg-[#111C2E] border border-[#24354F] p-4 space-y-2">
+        <div className="rounded-lg bg-[#101C2C] border border-[#243449] p-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-[#F8FAFC]">Evidence Completeness</span>
+            <span className="font-medium text-[#F5F7FA]">Evidence Completeness</span>
             <span className="font-mono font-semibold text-[#3B82F6]">
               {formatPercentage(assessment.evidence_completeness)}
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-[#0B1220] overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-[#0A1422] overflow-hidden">
             <div
               className="h-full rounded-full bg-[#3B82F6] transition-all"
               style={{ width: clampBarWidth(assessment.evidence_completeness) }}
             />
           </div>
-          <p className="text-[11px] text-[#94A3B8]">
+          <p className="text-[11px] text-[#9AA9BA]">
             Conclusive determinations (VERIFIED + FAILED = {(cov.verified_count ?? 0) + (cov.failed_count ?? 0)} of{" "}
             {cov.applicable_count ?? 0}).
           </p>
@@ -298,23 +298,23 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
 
       {/* Status Counts & Missing Categories */}
       <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-        <span className="px-2 py-1 rounded border bg-[#10B981]/10 border-[#10B981]/30 text-[#34D399]">
+        <span className="px-2 py-1 rounded border bg-[#22C55E]/10 border-[#22C55E]/30 text-[#34D399]">
           VERIFIED: {cov.verified_count ?? 0}
         </span>
-        <span className="px-2 py-1 rounded border bg-[#EF4444]/10 border-[#EF4444]/30 text-[#F87171]">
+        <span className="px-2 py-1 rounded border bg-[#F87171]/10 border-[#F87171]/30 text-[#F87171]">
           FAILED: {cov.failed_count ?? 0}
         </span>
-        <span className="px-2 py-1 rounded border bg-[#F59E0B]/10 border-[#F59E0B]/30 text-[#FBBF24]">
+        <span className="px-2 py-1 rounded border bg-[#FBBF24]/10 border-[#FBBF24]/30 text-[#FBBF24]">
           INCONCLUSIVE: {cov.inconclusive_count ?? 0}
         </span>
         <span className="px-2 py-1 rounded border bg-[#64748B]/10 border-[#64748B]/30 text-[#CBD5E1]">
           NOT AVAILABLE: {cov.not_available_count ?? 0}
         </span>
-        <span className="px-2 py-1 rounded border bg-[#111C2E] border-[#334155] text-[#94A3B8]">
+        <span className="px-2 py-1 rounded border bg-[#101C2C] border-[#334155] text-[#9AA9BA]">
           NOT APPLICABLE: {cov.not_applicable_count ?? 0}
         </span>
         {missingCats.length > 0 && (
-          <span className="text-[#94A3B8] ml-1">
+          <span className="text-[#9AA9BA] ml-1">
             Missing categories: {missingCats.map(formatCategoryName).join(", ")}
           </span>
         )}
@@ -323,10 +323,10 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
       {/* 7-Category Breakdown */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9AA9BA]">
             Category Breakdown (7 Categories, Provisional Weights)
           </h3>
-          <span className="font-mono text-[10px] text-[#94A3B8]">
+          <span className="font-mono text-[10px] text-[#9AA9BA]">
             Click a category to inspect evidence items
           </span>
         </div>
@@ -341,7 +341,7 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
             return (
               <div
                 key={cat.category}
-                className="rounded-lg bg-[#111C2E] border border-[#24354F] overflow-hidden"
+                className="rounded-lg bg-[#101C2C] border border-[#243449] overflow-hidden"
               >
                 <button
                   type="button"
@@ -351,9 +351,9 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xs font-semibold text-[#F8FAFC] truncate">{cat.label}</span>
+                      <span className="text-xs font-semibold text-[#F5F7FA] truncate">{cat.label}</span>
                       {cat.provisional_weight && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#172438] border border-[#334155] font-mono text-[11px] text-[#94A3B8]">
+                        <span className="px-1.5 py-0.5 rounded bg-[#1B2A3C] border border-[#334155] font-mono text-[11px] text-[#9AA9BA]">
                           PROVISIONAL {Math.round(cat.weight * 100)}%
                         </span>
                       )}
@@ -362,26 +362,26 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                       <span className={`px-2 py-0.5 rounded border font-mono text-[10px] font-semibold ${stBadge.className}`}>
                         {stBadge.label}
                       </span>
-                      <span className="font-mono text-xs text-[#F8FAFC]">
+                      <span className="font-mono text-xs text-[#F5F7FA]">
                         {cat.points_earned.toFixed(1)}/{cat.max_points.toFixed(0)}
                       </span>
                       {isOpen ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-[#94A3B8]" />
+                        <ChevronUp className="w-3.5 h-3.5 text-[#9AA9BA]" />
                       ) : (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[#9AA9BA]" />
                       )}
                     </div>
                   </div>
 
-                  <div className="h-1.5 w-full rounded-full bg-[#0B1220] overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-[#0A1422] overflow-hidden">
                     <div
                       className={`h-full rounded-full ${
                         cat.status === "FAILED"
-                          ? "bg-[#EF4444]"
+                          ? "bg-[#F87171]"
                           : cat.status === "VERIFIED"
-                          ? "bg-[#10B981]"
+                          ? "bg-[#22C55E]"
                           : cat.status === "INCONCLUSIVE"
-                          ? "bg-[#F59E0B]"
+                          ? "bg-[#FBBF24]"
                           : "bg-[#475569]"
                       }`}
                       style={{ width: clampBarWidth(pct) }}
@@ -389,16 +389,16 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                   </div>
 
                   <p className="text-[11px] text-[#CBD5E1]">{cat.explanation}</p>
-                  <p className="text-[11px] text-[#94A3B8]">
+                  <p className="text-[11px] text-[#9AA9BA]">
                     <span className="text-[#CBD5E1] font-medium">Unverified:</span> {cat.what_remains_unverified}
                   </p>
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-[#24354F] bg-[#0B1220]/60 p-3 space-y-2">
-                    <div className="text-[10px] text-[#94A3B8]">{cat.weight_justification}</div>
+                  <div className="border-t border-[#243449] bg-[#0A1422]/60 p-3 space-y-2">
+                    <div className="text-[10px] text-[#9AA9BA]">{cat.weight_justification}</div>
                     {catItems.length === 0 ? (
-                      <div className="text-[11px] text-[#94A3B8]">No individual evidence items recorded.</div>
+                      <div className="text-[11px] text-[#9AA9BA]">No individual evidence items recorded.</div>
                     ) : (
                       <ul className="space-y-2">
                         {catItems.map((ev) => {
@@ -406,10 +406,10 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                           return (
                             <li
                               key={ev.evidence_id}
-                              className="rounded border border-[#24354F] bg-[#111C2E] p-2.5 text-[11px] space-y-1"
+                              className="rounded border border-[#243449] bg-[#101C2C] p-2.5 text-[11px] space-y-1"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-mono font-semibold text-[#F8FAFC]">
+                                <span className="font-mono font-semibold text-[#F5F7FA]">
                                   {ev.verification_method}
                                 </span>
                                 <span
@@ -419,14 +419,14 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                                 </span>
                               </div>
                               <p className="text-[#CBD5E1]">{ev.reason}</p>
-                              <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-[#94A3B8]">
+                              <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-[#9AA9BA]">
                                 <span>ID: {ev.evidence_id}</span>
                                 <span>RELIABILITY: {ev.reliability_classification}</span>
                                 <span>CRYPTO: {ev.cryptographic_verification ? "YES" : "NO"}</span>
                                 <span>INDEPENDENT: {ev.independent_verification ? "YES" : "NO"}</span>
                               </div>
                               {ev.limitations && ev.limitations.length > 0 && (
-                                <p className="text-[10px] text-[#94A3B8]">
+                                <p className="text-[10px] text-[#9AA9BA]">
                                   Limitation: {ev.limitations.join(" ")}
                                 </p>
                               )}
@@ -445,8 +445,8 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
 
       {/* Limitations */}
       {assessment.limitations && assessment.limitations.length > 0 && (
-        <div className="rounded-lg bg-[#111C2E] border border-[#24354F] p-3.5 space-y-1.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+        <div className="rounded-lg bg-[#101C2C] border border-[#243449] p-3.5 space-y-1.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9AA9BA]">
             Methodological Limitations & Disclosures
           </h3>
           <ul className="list-disc pl-4 space-y-1 text-[11px] text-[#CBD5E1]">
@@ -458,17 +458,17 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
       )}
 
       {/* Assessment History */}
-      <div className="rounded-lg bg-[#111C2E] border border-[#24354F] p-3.5 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-          <History className="w-3.5 h-3.5 text-[#06B6D4]" />
+      <div className="rounded-lg bg-[#101C2C] border border-[#243449] p-3.5 space-y-2.5">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9AA9BA]">
+          <History className="w-3.5 h-3.5 text-[#55D6C2]" />
           <span>Immutable Assessment History ({history.length})</span>
         </div>
         {history.length === 0 ? (
-          <p className="text-[11px] text-[#94A3B8]">Only the current assessment version is recorded.</p>
+          <p className="text-[11px] text-[#9AA9BA]">Only the current assessment version is recorded.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left font-mono text-[11px]">
-              <thead className="text-[10px] text-[#94A3B8] border-b border-[#24354F]">
+              <thead className="text-[10px] text-[#9AA9BA] border-b border-[#243449]">
                 <tr>
                   <th className="py-1.5 pr-3">VER</th>
                   <th className="py-1.5 pr-3">SCORE</th>
@@ -479,12 +479,12 @@ export default function TrustAssessmentPanel({ caseId, caseStatus }: TrustAssess
                   <th className="py-1.5">TIMESTAMP</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#24354F]/60">
+              <tbody className="divide-y divide-[#243449]/60">
                 {history.map((item, idx) => {
                   const prevItem = history[idx + 1];
                   const itemBand = getTrustBandMeta(item.score_interpretation, item.authenticity_verified);
                   return (
-                    <tr key={item.id} className={idx === 0 ? "text-[#F8FAFC]" : "text-[#94A3B8]"}>
+                    <tr key={item.id} className={idx === 0 ? "text-[#F5F7FA]" : "text-[#9AA9BA]"}>
                       <td className="py-1.5 pr-3 font-semibold">v{item.version_number}</td>
                       <td className="py-1.5 pr-3">{formatTrustScoreValue(item.trust_score)}</td>
                       <td className="py-1.5 pr-3">{formatScoreDelta(item.trust_score, prevItem?.trust_score)}</td>

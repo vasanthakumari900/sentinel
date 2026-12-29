@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="hero-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="hero-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="hero-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="hero-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="hero-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="hero-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hero-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="hero-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="hero-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <!-- Ambient luxury glow halos -->
+  <ellipse cx="320" cy="262" rx="260" ry="205" fill="url(#hero-glow-gold)"/>
+  <ellipse cx="420" cy="190" rx="185" ry="155" fill="url(#hero-glow-teal)"/>
+
+  <!-- Sweeping Aurelion gold orbital curves -->
+  <path d="M52 344 C128 190 296 76 558 106" stroke="url(#hero-gold-soft)" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <path d="M78 418 C210 478 456 442 586 248" stroke="url(#hero-gold-soft)" stroke-width="1.4"/>
+  <circle cx="320" cy="260" r="196" stroke="#D6B36A" stroke-opacity="0.16" stroke-width="1"/>
+  <circle cx="320" cy="260" r="168" stroke="#55D6C2" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="3 7"/>
+  <line x1="522.0" y1="260.0" x2="530.0" y2="260.0" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="524.2" y1="286.9" x2="528.2" y2="287.4" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="519.0" y1="313.3" x2="522.8" y2="314.4" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="510.3" y1="338.8" x2="514.0" y2="340.4" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="498.4" y1="363.0" x2="501.9" y2="365.0" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="483.4" y1="385.4" x2="486.6" y2="387.8" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="462.8" y1="402.8" x2="468.5" y2="408.5" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="445.4" y1="423.4" x2="447.8" y2="426.6" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="423.0" y1="438.4" x2="425.0" y2="441.9" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="398.8" y1="450.3" x2="400.4" y2="454.0" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="373.3" y1="459.0" x2="374.4" y2="462.8" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="346.9" y1="464.2" x2="347.4" y2="468.2" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="320.0" y1="462.0" x2="320.0" y2="470.0" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="293.1" y1="464.2" x2="292.6" y2="468.2" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="266.7" y1="459.0" x2="265.6" y2="462.8" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="241.2" y1="450.3" x2="239.6" y2="454.0" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="217.0" y1="438.4" x2="215.0" y2="441.9" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="194.6" y1="423.4" x2="192.2" y2="426.6" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="177.2" y1="402.8" x2="171.5" y2="408.5" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="156.6" y1="385.4" x2="153.4" y2="387.8" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="141.6" y1="363.0" x2="138.1" y2="365.0" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="129.7" y1="338.8" x2="126.0" y2="340.4" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="121.0" y1="313.3" x2="117.2" y2="314.4" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="115.8" y1="286.9" x2="111.8" y2="287.4" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="118.0" y1="260.0" x2="110.0" y2="260.0" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="115.8" y1="233.1" x2="111.8" y2="232.6" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="121.0" y1="206.7" x2="117.2" y2="205.6" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="129.7" y1="181.2" x2="126.0" y2="179.6" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="141.6" y1="157.0" x2="138.1" y2="155.0" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="156.6" y1="134.6" x2="153.4" y2="132.2" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="177.2" y1="117.2" x2="171.5" y2="111.5" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="194.6" y1="96.6" x2="192.2" y2="93.4" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="217.0" y1="81.6" x2="215.0" y2="78.1" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="241.2" y1="69.7" x2="239.6" y2="66.0" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="266.7" y1="61.0" x2="265.6" y2="57.2" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="293.1" y1="55.8" x2="292.6" y2="51.8" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="320.0" y1="58.0" x2="320.0" y2="50.0" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="346.9" y1="55.8" x2="347.4" y2="51.8" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="373.3" y1="61.0" x2="374.4" y2="57.2" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="398.8" y1="69.7" x2="400.4" y2="66.0" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="423.0" y1="81.6" x2="425.0" y2="78.1" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="445.4" y1="96.6" x2="447.8" y2="93.4" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="462.8" y1="117.2" x2="468.5" y2="111.5" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="483.4" y1="134.6" x2="486.6" y2="132.2" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="498.4" y1="157.0" x2="501.9" y2="155.0" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="510.3" y1="181.2" x2="514.0" y2="179.6" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="519.0" y1="206.7" x2="522.8" y2="205.6" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="524.2" y1="233.1" x2="528.2" y2="232.6" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+
+  <!-- Back angled secure document card -->
+  <g transform="translate(362 126) rotate(9)" filter="url(#hero-shadow)">
+    <rect x="0" y="0" width="184" height="236" rx="18" fill="url(#hero-glass)" stroke="#D6B36A" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="16" y="20" width="152" height="10" rx="5" fill="#243449"/>
+    <rect x="18" y="48" width="56" height="68" rx="10" fill="#101C2C" stroke="#55D6C2" stroke-opacity="0.45" stroke-width="1.2"/>
+    <circle cx="46" cy="72" r="12" fill="url(#hero-gold)" fill-opacity="0.82"/>
+    <path d="M29 104 C29 92 63 92 63 104" stroke="#55D6C2" stroke-width="2" stroke-linecap="round"/>
+    <rect x="88" y="52" width="76" height="8" rx="4" fill="#D6B36A" fill-opacity="0.72"/>
+    <rect x="88" y="70" width="60" height="6" rx="3" fill="#9AA9BA" fill-opacity="0.42"/>
+    <rect x="88" y="86" width="68" height="6" rx="3" fill="#9AA9BA" fill-opacity="0.28"/>
+    <rect x="88" y="102" width="44" height="6" rx="3" fill="#55D6C2" fill-opacity="0.5"/>
+    <line x1="18" y1="138" x2="166" y2="138" stroke="#243449" stroke-width="1.5"/>
+    <rect x="18" y="156" width="144" height="7" rx="3.5" fill="#9AA9BA" fill-opacity="0.30"/>
+    <rect x="18" y="172" width="118" height="7" rx="3.5" fill="#9AA9BA" fill-opacity="0.22"/>
+    <rect x="18" y="196" width="62" height="22" rx="6" fill="#101C2C" stroke="#D6B36A" stroke-opacity="0.5" stroke-width="1"/>
+    <rect x="92" y="196" width="74" height="22" rx="6" fill="#55D6C2" fill-opacity="0.14" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1"/>
+    <!-- Diagonal ice teal scan beam -->
+    <line x1="6" y1="126" x2="178" y2="126" stroke="#55D6C2" stroke-width="2.2" filter="url(#hero-blur)"/>
+  </g>
+
+  <!-- Central hero glassmorphic shield with brushed gold bevel -->
+  <g filter="url(#hero-shadow)">
+    <path d="M268 78 L404 128 C404 268 358 366 268 424 C178 366 132 268 132 128 Z" fill="url(#hero-glass-hi)" stroke="url(#hero-gold)" stroke-width="3.2"/>
+    <path d="M268 98 L384 140 C384 262 344 348 268 400 C192 348 152 262 152 140 Z" fill="#0A1422" fill-opacity="0.62" stroke="#D6B36A" stroke-opacity="0.28" stroke-width="1.2"/>
+    <!-- Inner subtle highlight sheen -->
+    <path d="M268 100 L382 142 C360 198 310 228 154 202 L154 142 Z" fill="url(#hero-teal)" fill-opacity="0.06"/>
+
+    <!-- Fingerprint security crest inside shield -->
+    <g transform="translate(268 238)" stroke-linecap="round" fill="none">
+      <circle r="64" fill="#101C2C" fill-opacity="0.72" stroke="#D6B36A" stroke-opacity="0.45" stroke-width="1.2"/>
+      <path d="M-40 -4 C-42 -30 -24 -48 0 -48 C24 -48 42 -30 40 2 C39 24 28 42 12 49" stroke="url(#hero-gold)" stroke-width="3"/>
+      <path d="M-29 14 C-34 -8 -23 -36 0 -36 C21 -36 30 -16 28 8 C27 25 18 39 4 46" stroke="#55D6C2" stroke-width="2.6"/>
+      <path d="M-20 30 C-23 12 -18 -24 0 -24 C15 -24 18 -8 16 12 C15 24 9 34 -1 41" stroke="url(#hero-gold)" stroke-width="2.4"/>
+      <path d="M-10 38 C-12 20 -10 -12 0 -12 C7 -12 6 4 4 18" stroke="#55D6C2" stroke-width="2.2"/>
+      <path d="M-36 22 C-40 34 -34 42 -26 48" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="2"/>
+      <circle cx="0" cy="-2" r="3.5" fill="#F0D9A3"/>
+    </g>
+
+    <!-- Bottom verification diamond badge -->
+    <path d="M268 334 L286 352 L268 370 L250 352 Z" fill="#101C2C" stroke="url(#hero-gold)" stroke-width="2"/>
+    <path d="M260 352 L266 358 L277 346" stroke="#55D6C2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Floating security satellite nodes -->
+  <g filter="url(#hero-shadow)">
+    <rect x="82" y="196" width="54" height="54" rx="14" fill="url(#hero-glass)" stroke="#D6B36A" stroke-opacity="0.6" stroke-width="1.4"/>
+    <path d="M101 221 V215 C101 209 117 209 117 215 V221" stroke="#F0D9A3" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="97" y="220" width="24" height="17" rx="4" fill="#D6B36A" fill-opacity="0.9"/>
+    <circle cx="109" cy="228.5" r="2.5" fill="#0A1422"/>
+  </g>
+  <g filter="url(#hero-shadow)">
+    <circle cx="518" cy="390" r="26" fill="url(#hero-glass)" stroke="#55D6C2" stroke-opacity="0.7" stroke-width="1.4"/>
+    <path d="M506 390 L514 398 L530 382" stroke="#55D6C2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Crisp corner sparkle dots -->
+  <circle cx="144" cy="96" r="4" fill="#F0D9A3" filter="url(#hero-blur)"/>
+  <circle cx="496" cy="112" r="3.5" fill="#55D6C2" filter="url(#hero-blur)"/>
+  <circle cx="108" cy="368" r="3" fill="#55D6C2" fill-opacity="0.85"/>
+  <circle cx="556" cy="252" r="4" fill="#D6B36A" fill-opacity="0.85"/>
+  <circle cx="412" cy="442" r="3" fill="#F0D9A3" fill-opacity="0.7"/>
+</svg>

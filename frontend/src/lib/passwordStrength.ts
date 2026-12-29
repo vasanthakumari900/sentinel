@@ -15,7 +15,7 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
     return {
       score: 0,
       label: "Too short",
-      barClass: "bg-[#24354F]",
+      barClass: "bg-[#243449]",
       checks: { length12: false, threeClassesOr16: false, within72Bytes: true },
     };
   }
@@ -33,7 +33,7 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
     return {
       score: 1,
       label: length12 ? "Weak" : "Too short",
-      barClass: "bg-[#EF4444]",
+      barClass: "bg-[#F87171]",
       checks: { length12, threeClassesOr16, within72Bytes },
     };
   }
@@ -41,7 +41,7 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
     return {
       score: 2,
       label: "Fair",
-      barClass: "bg-[#F59E0B]",
+      barClass: "bg-[#FBBF24]",
       checks: { length12, threeClassesOr16, within72Bytes },
     };
   }
@@ -49,7 +49,7 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
     return {
       score: 4,
       label: "Very strong",
-      barClass: "bg-[#10B981]",
+      barClass: "bg-[#22C55E]",
       checks: { length12, threeClassesOr16, within72Bytes },
     };
   }

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="emp-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="emp-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="emp-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="emp-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="emp-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="emp-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emp-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="emp-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="emp-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <ellipse cx="180" cy="146" rx="130" ry="102" fill="url(#emp-glow-gold)"/>
+  <circle cx="180" cy="142" r="96" stroke="#D6B36A" stroke-opacity="0.2" stroke-width="1.2" stroke-dasharray="4 6"/>
+  <g filter="url(#emp-shadow)">
+    <rect x="118" y="64" width="124" height="152" rx="18" fill="url(#emp-glass)" stroke="#D6B36A" stroke-opacity="0.45" stroke-width="1.8"/>
+    <rect x="142" y="96" width="76" height="8" rx="4" fill="#9AA9BA" fill-opacity="0.35"/>
+    <rect x="142" y="118" width="58" height="7" rx="3.5" fill="#9AA9BA" fill-opacity="0.24"/>
+    <rect x="142" y="138" width="66" height="7" rx="3.5" fill="#9AA9BA" fill-opacity="0.18"/>
+    <path d="M180 158 L200 166 C200 184 192 196 180 202 C168 196 160 184 160 166 Z" fill="#0A1422" stroke="#55D6C2" stroke-opacity="0.7" stroke-width="1.8"/>
+    <circle cx="180" cy="178" r="3.2" fill="#F0D9A3"/>
+  </g>
+  <circle cx="92" cy="96" r="3.5" fill="#F0D9A3" fill-opacity="0.7"/>
+  <circle cx="272" cy="108" r="3" fill="#55D6C2" fill-opacity="0.8"/>
+</svg>

@@ -52,8 +52,10 @@ export async function signInWithEmailOtp(
   opts?: { totpCode?: string; expectMfaOnly?: boolean }
 ): Promise<void> {
   const beforeCount = countMessagesFor(email);
-  await page.goto("/login");
-  await page.locator("#login-email").fill(email);
+  await page.goto("/login", { waitUntil: "networkidle" });
+  const emailInput = page.locator("#login-email");
+  await expect(emailInput).toHaveCount(1, { timeout: 10_000 });
+  await emailInput.fill(email);
   await page.locator("#login-password").fill(password);
   await page.getByRole("button", { name: /^Login$|Sign In to Console|SIGN IN|AUTHENTICATE/i }).click();
 

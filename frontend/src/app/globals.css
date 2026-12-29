@@ -3,22 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --sentinel-bg: #0B1220;
-  --sentinel-surface: #111C2E;
-  --sentinel-card: #172438;
-  --sentinel-inset: #0F1A2C;
-  --sentinel-hover: #1E2F4A;
-  --sentinel-border: #24354F;
-  --sentinel-border-strong: #334B6E;
-  --sentinel-primary: #2563EB;
-  --sentinel-primary-hover: #1D4ED8;
-  --sentinel-accent: #06B6D4;
-  --sentinel-text-primary: #F8FAFC;
-  --sentinel-text-secondary: #CBD5E1;
-  --sentinel-text-muted: #94A3B8;
-  --sentinel-success: #10B981;
-  --sentinel-warning: #F59E0B;
-  --sentinel-error: #EF4444;
+  /* SENTINEL — AURELION Official Design System */
+  --sentinel-bg: #0A1422;
+  --sentinel-surface: #101C2C;
+  --sentinel-card: #1B2A3C;
+  --sentinel-inset: #101C2C;
+  --sentinel-hover: #243449;
+  --sentinel-border: #243449;
+  --sentinel-border-strong: rgba(214, 179, 106, 0.36);
+  --sentinel-primary: #D6B36A;
+  --sentinel-primary-hover: #F0D9A3;
+  --sentinel-gold-muted: #A98B51;
+  --sentinel-accent: #55D6C2;
+  --sentinel-text-primary: #F5F7FA;
+  --sentinel-text-secondary: #9AA9BA;
+  /* Accessible secondary tone used for normal small text; --sentinel-text-dim holds #718096 for decorative/large accents */
+  --sentinel-text-muted: #9AA9BA;
+  --sentinel-text-dim: #718096;
+  --sentinel-success: #22C55E;
+  --sentinel-warning: #FBBF24;
+  --sentinel-review: #FB923C;
+  --sentinel-error: #F87171;
   --sentinel-error-text: #F87171;
 }
 
@@ -35,12 +40,17 @@
     @apply font-sans antialiased min-h-screen;
   }
 
+  ::selection {
+    background-color: rgba(214, 179, 106, 0.28);
+    color: #F5F7FA;
+  }
+
   *:focus-visible {
-    outline: 2px solid rgba(59, 130, 246, 0.85);
+    outline: 2px solid rgba(214, 179, 106, 0.85);
     outline-offset: 2px;
   }
 
-  /* Midnight Security minimalist scrollbars */
+  /* AURELION minimalist scrollbars */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -53,15 +63,36 @@
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--sentinel-border-strong);
+    background: var(--sentinel-gold-muted);
   }
 }
 
-.cyber-grid {
-  background-size: 40px 40px;
+.cyber-grid,
+.aurelion-grid {
+  background-size: 44px 44px;
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(214, 179, 106, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(214, 179, 106, 0.045) 1px, transparent 1px);
+}
+
+.aurelion-card-glow {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.aurelion-card-glow:hover {
+  border-color: rgba(214, 179, 106, 0.42);
+  box-shadow: 0 12px 32px -12px rgba(4, 10, 20, 0.72), 0 0 0 1px rgba(214, 179, 106, 0.12);
+}
+
+.aurelion-gold-divider {
+  background: linear-gradient(90deg, rgba(214, 179, 106, 0) 0%, rgba(214, 179, 106, 0.45) 50%, rgba(214, 179, 106, 0) 100%);
+  height: 1px;
+}
+
+.aurelion-hero-bg {
+  background:
+    radial-gradient(62% 58% at 78% 36%, rgba(214, 179, 106, 0.11) 0%, rgba(214, 179, 106, 0) 70%),
+    radial-gradient(48% 48% at 62% 72%, rgba(85, 214, 194, 0.08) 0%, rgba(85, 214, 194, 0) 72%),
+    linear-gradient(160deg, #0A1422 0%, #101C2C 58%, #0A1422 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

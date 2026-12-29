@@ -44,7 +44,7 @@ export default async function RootLayout({
       className={`dark ${inter.variable} ${jetbrainsMono.variable}`}
       data-csp-nonce={nonce ? "active" : undefined}
     >
-      <body className="bg-[#0B1220] text-[#F8FAFC] font-sans antialiased min-h-screen">
+      <body className="bg-[#0A1422] text-[#F5F7FA] font-sans antialiased min-h-screen">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="reg-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="reg-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="reg-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="reg-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="reg-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="reg-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="reg-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="reg-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="reg-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <ellipse cx="240" cy="214" rx="185" ry="155" fill="url(#reg-glow-gold)"/>
+  <ellipse cx="185" cy="164" rx="125" ry="108" fill="url(#reg-glow-teal)"/>
+  <circle cx="240" cy="212" r="154" stroke="#D6B36A" stroke-opacity="0.18" stroke-width="1"/>
+  <path d="M88 308 C148 150 326 94 406 168" stroke="url(#reg-gold-soft)" stroke-width="1.4" stroke-dasharray="6 5"/>
+
+  <!-- Profile registration card -->
+  <g transform="translate(114 96)" filter="url(#reg-shadow)">
+    <rect width="234" height="236" rx="22" fill="url(#reg-glass-hi)" stroke="url(#reg-gold)" stroke-width="2.2"/>
+    <circle cx="117" cy="86" r="42" fill="#0A1422" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1.8"/>
+    <circle cx="117" cy="76" r="15" fill="url(#reg-gold)"/>
+    <path d="M88 116 C92 98 142 98 146 116" stroke="url(#reg-gold)" stroke-width="3" stroke-linecap="round"/>
+    <rect x="42" y="150" width="150" height="10" rx="5" fill="#9AA9BA" fill-opacity="0.45"/>
+    <rect x="58" y="172" width="118" height="8" rx="4" fill="#9AA9BA" fill-opacity="0.28"/>
+    <rect x="70" y="196" width="94" height="18" rx="9" fill="#55D6C2" fill-opacity="0.18" stroke="#55D6C2" stroke-opacity="0.6" stroke-width="1.2"/>
+  </g>
+
+  <!-- Verified onboarding crest -->
+  <g transform="translate(302 224)" filter="url(#reg-shadow)">
+    <path d="M44 0 L84 16 C84 56 68 84 44 100 C20 84 4 56 4 16 Z" fill="url(#reg-glass)" stroke="url(#reg-gold)" stroke-width="2.4"/>
+    <path d="M27 49 L39 61 L63 35" stroke="#55D6C2" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#reg-blur)"/>
+  </g>
+
+  <circle cx="96" cy="116" r="4.5" fill="#F0D9A3"/>
+  <circle cx="386" cy="128" r="4" fill="#55D6C2" filter="url(#reg-blur)"/>
+  <circle cx="132" cy="364" r="3.5" fill="#55D6C2" fill-opacity="0.7"/>
+</svg>

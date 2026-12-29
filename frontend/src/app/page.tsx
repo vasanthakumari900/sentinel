@@ -3,248 +3,457 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
-  ShieldAlert,
   ArrowRight,
-  Sparkles,
-  Fingerprint,
+  ChevronRight,
   FileSearch,
-  CheckCircle2,
-  AlertTriangle
+  Fingerprint,
+  KeyRound,
+  Lock,
+  ScanLine,
+  ScrollText,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  Scale,
 } from "lucide-react";
 
-export default function LandingPage() {
-  const [activeStep, setActiveStep] = useState(0);
+const CAPABILITIES = [
+  {
+    icon: ScanLine,
+    title: "Intelligent Document Screening",
+    desc: "Binary signature checks, boundary preprocessing, OCR text extraction, and conditional QR/MRZ syntax validation across supported identity documents.",
+    accent: "text-[#D6B36A]",
+  },
+  {
+    icon: Fingerprint,
+    title: "Biometric Verification",
+    desc: "Consent-gated 1:1 selfie comparison with explicit withdrawal, legal-hold preservation, and transparent reporting of uncalibrated heuristic scope.",
+    accent: "text-[#55D6C2]",
+  },
+  {
+    icon: Scale,
+    title: "Evidence-Based Trust Assessment",
+    desc: "Explainable 0–100 non-probabilistic assessment index decomposed across Coverage, Technical Validity, and Cross-Document Consistency.",
+    accent: "text-[#D6B36A]",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Digital Evidence Integrity",
+    desc: "Encrypted evidence storage with SHA-256 byte fingerprinting, sequential internal hash-chain logging, and HMAC-signed audit trail verification.",
+    accent: "text-[#55D6C2]",
+  },
+];
 
-  const pipelineSteps = [
-    { title: "UPLOAD", desc: "User submits identity document (Aadhaar, PAN, Passport, DL) + optional live selfie capture (explicit consent required)." },
-    { title: "VALIDATE", desc: "Binary signature validation confirms JPEG/PNG/WEBP/PDF headers and enforces size and dimension limits." },
-    { title: "PREPROCESS", desc: "Image quality checks capture Laplacian blur variance and pixel quality telemetry separately from identity scoring." },
-    { title: "OCR EXTRACTION", desc: "Extracts visible text and structured fields (stream or OCR readability confidence is not proof of authenticity)." },
-    { title: "FORENSICS", desc: "Runs uncalibrated Error Level Analysis (ELA) plus Noise Inconsistency and ORB Copy-Move diagnostic telemetry (weight 0.0)." },
-    { title: "FACE SIMILARITY", desc: "Optional consented 1:1 HOG/grayscale cosine similarity heuristic (uncalibrated; does not independently establish biometric identity)." },
-    { title: "QR / MRZ", desc: "Conditionally decodes 2D barcodes and runs non-cryptographic ICAO Doc 9303 modulus-10 MRZ check-digit syntax validation." },
-    { title: "CROSS-CHECK", desc: "Strict identifier normalization, date parsing, and multi-document consistency reconciliation." },
-    { title: "RISK ENGINE", desc: "Computes an explainable 0–100 non-probabilistic Identity Trust Score, 3 score dimensions, and an explicit Authenticity Assurance Level." },
-    { title: "INTEGRITY LEDGER", desc: "Hashes file bytes (SHA-256) into an internal sequential hash-chain ledger (confirms prior byte ingestion only, not external blockchain or issuer proof)." },
-    { title: "DOSSIER", desc: "Exports an evidence-based PDF screening dossier detailing individual check outcomes, exclusions, and disclaimers." },
-  ];
+const WORKFLOW_STAGES = [
+  {
+    step: "01",
+    title: "Document Upload",
+    detail: "Submit Aadhaar, PAN, Passport, or Driving Licence files plus optional consented selfie capture.",
+  },
+  {
+    step: "02",
+    title: "Document Preprocessing",
+    detail: "Signature validation, perspective correction, resolution checks, and blur telemetry run before extraction.",
+  },
+  {
+    step: "03",
+    title: "Identity Verification",
+    detail: "OCR parsing, conditional QR decoding, non-cryptographic MRZ check digits, and optional face heuristic.",
+  },
+  {
+    step: "04",
+    title: "Evidence Assessment",
+    detail: "Cross-document normalization reconciles identifiers while keeping uncalibrated diagnostics transparent.",
+  },
+  {
+    step: "05",
+    title: "Trust Score",
+    detail: "Deterministic 0–100 technical index records evidence coverage, missing signals, and assurance bounds.",
+  },
+  {
+    step: "06",
+    title: "Screening Decision",
+    detail: "Immutable PASS, REVIEW, or FAIL outcomes support human adjudication, dual-control review, and PDF dossiers.",
+  },
+];
+
+const SECURITY_PILLARS = [
+  {
+    icon: KeyRound,
+    title: "Authentication",
+    desc: "Two-step sign-in combines bcrypt password verification with single-use six-digit email OTP and optional TOTP MFA.",
+  },
+  {
+    icon: UserCheck,
+    title: "Role-Based Access",
+    desc: "Least-privilege separation across Standard Account, Verification Officer, Investigator, and Administrator scopes.",
+  },
+  {
+    icon: Lock,
+    title: "Evidence Integrity",
+    desc: "AES-256-GCM encrypted file storage with immutable SHA-256 hashes recorded inside the internal sequential ledger.",
+  },
+  {
+    icon: ScrollText,
+    title: "Audit Verification",
+    desc: "Tamper-evident HMAC-SHA256 chained audit records track logins, denials, decisions, overrides, and exports.",
+  },
+];
+
+export default function LandingPage() {
+  const [activeStage, setActiveStage] = useState(0);
 
   return (
-    <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] selection:bg-[#3B82F6] selection:text-white">
-      {/* Top Header */}
-      <header className="border-b border-[#24354F] bg-[#0B1220]/90 backdrop-blur sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
+    <div className="min-h-screen bg-[#0A1422] text-[#F5F7FA]">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-[#243449] bg-[#0A1422]/90 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center space-x-3 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sentinel-logo.png"
               alt="SENTINEL ID Logo"
-              className="w-9 h-9 rounded-lg border border-[#24354F] bg-[#0F1A2C] object-contain p-0.5 shrink-0"
+              className="w-9 h-9 rounded-lg border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-0.5 mix-blend-lighten shrink-0"
             />
-            <div>
-              <div className="font-bold text-white text-base tracking-widest">SENTINEL ID</div>
-              <div className="text-[10px] text-[#06B6D4]/90 font-mono tracking-widest uppercase">
-                Enterprise &amp; Campus Identity Screening
+            <div className="min-w-0">
+              <div className="font-bold text-[#F5F7FA] text-sm sm:text-base tracking-[0.16em] leading-none truncate">
+                SENTINEL ID
+              </div>
+              <div className="text-[11px] text-[#55D6C2] font-medium tracking-wider uppercase mt-0.5 truncate">
+                Identity Intelligence Platform
               </div>
             </div>
-          </div>
+          </Link>
 
-          <div className="flex items-center space-x-4">
+          <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#9AA9BA]" aria-label="Landing navigation">
+            <a href="#capabilities" className="hover:text-[#F0D9A3] transition-colors">
+              Capabilities
+            </a>
+            <a href="#workflow" className="hover:text-[#F0D9A3] transition-colors">
+              Workflow
+            </a>
+            <a href="#security" className="hover:text-[#F0D9A3] transition-colors">
+              Security
+            </a>
+            <Link href="/verify" className="hover:text-[#55D6C2] transition-colors">
+              Check File Hash
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
-              href="/verify"
-              className="text-xs font-mono text-[#94A3B8] hover:text-[#F8FAFC] px-3 py-1.5 transition hidden sm:inline-block"
+              href="/login"
+              className="px-3.5 py-2 rounded-lg border border-[#D6B36A]/35 bg-[#101C2C] hover:bg-[#1B2A3C] text-[#F0D9A3] text-xs font-medium whitespace-nowrap transition-colors"
             >
-              CHECK FILE HASH
+              Sign In
             </Link>
             <Link
               href="/dashboard"
-              className="flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 transition"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] text-xs font-semibold whitespace-nowrap transition-colors shadow-[0_6px_18px_-8px_rgba(214,179,106,0.55)]"
             >
-              <span>ACCESS CONSOLE</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>Console</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-20 pb-24 border-b border-[#24354F]">
-        <div className="absolute inset-0 cyber-grid opacity-20 pointer-events-none" />
-        <div className="max-w-5xl mx-auto px-6 text-center relative z-10">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full border border-[#334B6E] bg-[#0F1A2C] text-[#CBD5E1] text-xs font-mono mb-6">
-            <Sparkles className="w-3.5 h-3.5 text-[#06B6D4]" />
-            <span>AI-BASED FAKE IDENTITY & DOCUMENT SCREENING SYSTEM</span>
-          </div>
+      <section className="relative overflow-hidden aurelion-hero-bg border-b border-[#243449]">
+        <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+        {/* Elegant sweeping champagne gold decorative curves */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 620"
+          fill="none"
+          preserveAspectRatio="none"
+          className="absolute inset-0 w-full h-full pointer-events-none opacity-65"
+        >
+          <path d="M-40 540 C280 390 660 610 1480 210" stroke="#D6B36A" strokeOpacity="0.22" strokeWidth="1.4" />
+          <path d="M-40 580 C340 430 780 620 1480 280" stroke="#55D6C2" strokeOpacity="0.14" strokeWidth="1.1" />
+          <path d="M880 -20 C980 180 1200 220 1480 140" stroke="#F0D9A3" strokeOpacity="0.14" strokeWidth="1.2" />
+        </svg>
 
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white leading-tight">
-            SENTINEL ID
-            <span className="block mt-2 text-[#94A3B8] font-normal">
-              Intelligence for a Safer Tomorrow
-            </span>
-          </h1>
-
-          <p className="mt-6 text-base sm:text-lg text-[#CBD5E1] max-w-3xl mx-auto leading-relaxed font-sans">
-            Evidence-based document screening for triage and investigator review.
-            Combines OCR field extraction, uncalibrated forensic heuristics, conditional QR consistency and non-cryptographic ICAO MRZ syntax checks,
-            and internal SHA-256 hash-chain logging — with <span className="text-white font-semibold">zero fabricated mock data</span>.
-          </p>
-
-          <div className="mt-10 flex flex-wrap justify-center gap-4">
-            <Link
-              href="/screening/new"
-              className="px-6 py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm shadow-sm flex items-center space-x-2 transition"
-            >
-              <Fingerprint className="w-4 h-4" />
-              <span>START LIVE SCREENING</span>
-            </Link>
-            <Link
-              href="/verify"
-              className="px-6 py-3 rounded bg-[#0F1A2C] hover:bg-[#24354F] border border-[#334B6E] text-[#E2E8F0] font-mono text-xs tracking-wider flex items-center space-x-2 transition"
-            >
-              <FileSearch className="w-4 h-4 text-white" />
-              <span>CHECK INTERNAL FILE LEDGER</span>
-            </Link>
-          </div>
-
-          {/* Quick Metrics Banner */}
-          <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto text-left">
-            {[
-              { label: "SCORING DIMENSIONS", val: "3 Dimensions", sub: "Coverage, Technical, Consistency" },
-              { label: "TRUST SCORE", val: "0 — 100", sub: "Non-Probabilistic Assessment Index" },
-              { label: "INTEGRITY LEDGER", val: "SHA-256", sub: "Internal Hash-Chain Logging" },
-              { label: "EVIDENCE POLICY", val: "No Mock Data", sub: "Diagnostic & Heuristic Scope" },
-            ].map((stat, i) => (
-              <div key={i} className="p-4 rounded-xl bg-[#172438] border border-[#24354F]">
-                <div className="text-[10px] font-mono text-[#94A3B8] tracking-wider uppercase">{stat.label}</div>
-                <div className="text-2xl font-black text-white mt-1 font-mono">{stat.val}</div>
-                <div className="text-[11px] text-[#94A3B8] mt-0.5">{stat.sub}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 max-w-4xl mx-auto p-4 rounded-xl bg-[#172438]/90 border border-[#24354F] text-left text-xs font-mono text-[#94A3B8] leading-relaxed">
-            <span className="text-[#E2E8F0] font-bold">ASSESSMENT SCOPE &amp; LIMITATIONS: </span>
-            The Identity Trust Score is a non-probabilistic technical assessment index, not a calibrated authenticity probability. ELA, HOG face similarity, and 2D FFT are uncalibrated heuristics; Noise Inconsistency and ORB Copy-Move carry scoring weight 0.0 (diagnostic only); ICAO MRZ check digits are non-cryptographic syntax checks; and internal SHA-256 hash-chain logging is not equivalent to external blockchain authentication or issuer proof.
-          </div>
-        </div>
-      </section>
-
-      {/* Problem & Solution */}
-      <section className="py-20 border-b border-[#24354F] bg-[#172438]">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-14">
-            <span className="text-xs font-medium text-accent tracking-wider uppercase">Enterprise &amp; Campus Identity Screening</span>
-            <h2 className="text-3xl font-bold text-white mt-2">The Counterfeit Identity Crisis</h2>
-            <p className="text-sm text-[#94A3B8] max-w-2xl mx-auto mt-2">
-              Sophisticated document tampering, photo swapping, and synthetic deepfake images challenge law enforcement and border agencies.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="p-6 rounded-xl bg-[#0F1A2C] border border-[#24354F]">
-              <div className="flex items-center space-x-3 text-[#CBD5E1] mb-4 font-mono font-bold text-sm">
-                <AlertTriangle className="w-5 h-5 text-white" />
-                <span>CURRENT SCREENING VULNERABILITIES</span>
-              </div>
-              <ul className="space-y-3 text-sm text-[#94A3B8]">
-                <li className="flex items-start space-x-2">
-                  <span className="text-white font-bold">•</span>
-                  <span>Human inspectors miss spliced text and subtle digital photo recompression artifacts.</span>
-                </li>
-                <li className="flex items-start space-x-2">
-                  <span className="text-white font-bold">•</span>
-                  <span>Traditional systems treat documents as isolated silos without cross-document reconciliation.</span>
-                </li>
-                <li className="flex items-start space-x-2">
-                  <span className="text-white font-bold">•</span>
-                  <span>Suspected synthetic portraits or recompression artifacts require cautious heuristic triage rather than unproven assumptions.</span>
-                </li>
-                <li className="flex items-start space-x-2">
-                  <span className="text-white font-bold">•</span>
-                  <span>Unstructured screening without hash-chained audit logs hinders post-screening evidence traceability.</span>
-                </li>
-              </ul>
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-20 lg:py-24 grid lg:grid-cols-12 gap-10 lg:gap-8 items-center relative z-10">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D6B36A]/40 bg-[#101C2C]/85 text-[#F0D9A3] text-xs font-medium">
+              <Sparkles className="w-3.5 h-3.5 text-[#D6B36A] shrink-0" aria-hidden="true" />
+              <span>Evidence-Based Identity &amp; Document Screening</span>
             </div>
 
-            <div className="p-6 rounded-xl bg-[#0F1A2C] border border-[#24354F]">
-              <div className="flex items-center space-x-3 text-white mb-4 font-mono font-bold text-sm">
-                <CheckCircle2 className="w-5 h-5 text-white" />
-                <span>THE SENTINEL ID APPROACH</span>
-              </div>
-              <ul className="space-y-3 text-sm text-[#CBD5E1]">
-                <li className="flex items-start space-x-2">
-                  <span className="text-white font-bold">•</span>
-                  <span>Uncalibrated ELA heatmaps alongside weight-0.0 Noise and ORB diagnostic telemetry support analyst inspection without phantom score inflation.</span>
-                </li>
-                <li className="flex items-start space-x-2">
-                  <span className="text-white font-bold">•</span>
-                  <span>Automated token and strict identifier reconciliation surfaces local contradictions across multiple documents.</span>
-                </li>
-                <li className="flex items-start space-x-2">
-                  <span className="text-white font-bold">•</span>
-                  <span>2D FFT azimuthal inspection computes uncalibrated spectral heuristic telemetry on consented portraits rather than claiming synthetic-face proof.</span>
-                </li>
-                <li className="flex items-start space-x-2">
-                  <span className="text-white font-bold">•</span>
-                  <span>Uploaded bytes are SHA-256 fingerprinted into an internal sequential hash-chain ledger (distinct from external blockchain authentication or document authenticity proof).</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
+            <h1 className="text-4xl sm:text-5xl xl:text-[56px] font-extrabold tracking-tight text-[#F5F7FA] leading-[1.08]">
+              Intelligent Identity.{" "}
+              <span className="block bg-gradient-to-r from-[#F0D9A3] via-[#D6B36A] to-[#A98B51] bg-clip-text text-transparent mt-1">
+                Trusted Verification.
+              </span>
+            </h1>
 
-      {/* Interactive System Flow */}
-      <section className="py-20 border-b border-[#24354F]">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <span className="text-xs font-mono text-[#94A3B8] tracking-widest uppercase">SYSTEM ARCHITECTURE</span>
-            <h2 className="text-3xl font-bold text-white mt-2">End-to-End Processing Architecture</h2>
-            <p className="text-sm text-[#94A3B8] max-w-2xl mx-auto mt-2">
-              Every pipeline stage records explicit execution, missing, heuristic, and review states without synthetic or simulated scores.
+            <p className="text-sm sm:text-base text-[#9AA9BA] max-w-xl leading-relaxed">
+              An institutional identity screening and forensic evidence workspace built for verification desks, HR onboarding teams, and campus admissions offices. Every outcome separates extracted facts, syntax checks, and uncalibrated diagnostics — never fabricated scores.
             </p>
-          </div>
 
-          {/* Interactive Stepper */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
-            {pipelineSteps.map((step, idx) => (
-              <button
-                key={idx}
-                onClick={() => setActiveStep(idx)}
-                className={`px-3 py-1.5 rounded text-xs font-mono transition-all ${
-                  activeStep === idx
-                    ? "bg-primary text-white font-semibold shadow-sm"
-                    : "bg-[#0F1A2C] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#24354F]"
-                }`}
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <a
+                href="#capabilities"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-sm transition-colors shadow-[0_10px_24px_-10px_rgba(214,179,106,0.65)]"
               >
-                {step.title}
-              </button>
-            ))}
+                <span>Explore Platform</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </a>
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1B2A3C]/85 hover:bg-[#243449] border border-[#D6B36A]/40 text-[#F5F7FA] font-medium text-sm transition-colors"
+              >
+                <KeyRound className="w-4 h-4 text-[#D6B36A]" aria-hidden="true" />
+                <span>Sign In</span>
+              </Link>
+              <Link
+                href="/verify"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#55D6C2] hover:text-[#F5F7FA] transition-colors"
+              >
+                <FileSearch className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Check File Hash</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 pt-6 max-w-lg border-t border-[#243449]">
+              <div>
+                <div className="text-lg sm:text-xl font-bold text-[#F0D9A3] tabular-nums">0–100</div>
+                <div className="text-[11px] text-[#9AA9BA]">Technical Index</div>
+              </div>
+              <div>
+                <div className="text-lg sm:text-xl font-bold text-[#55D6C2]">SHA-256</div>
+                <div className="text-[11px] text-[#9AA9BA]">Internal Chain</div>
+              </div>
+              <div>
+                <div className="text-lg sm:text-xl font-bold text-[#F5F7FA]">3 Tiers</div>
+                <div className="text-[11px] text-[#9AA9BA]">Pass / Review / Fail</div>
+              </div>
+            </div>
           </div>
 
-          {/* Active Step Card */}
-          <div className="p-8 rounded-2xl bg-[#172438] border border-[#24354F] max-w-2xl mx-auto text-center shadow-md">
-            <div className="text-[#94A3B8] font-mono text-xs uppercase tracking-wider mb-1">
-              PIPELINE STAGE {activeStep + 1} OF {pipelineSteps.length}
+          <div className="lg:col-span-6 flex items-center justify-center">
+            <div className="relative w-full max-w-[540px] animate-aurelion-float">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/sentinel/hero-identity-security.svg"
+                alt="Digital identity shield with fingerprint verification and scanned document"
+                className="w-full h-auto object-contain drop-shadow-[0_24px_48px_rgba(4,10,20,0.6)]"
+              />
             </div>
-            <h3 className="text-2xl font-bold text-white font-mono">{pipelineSteps[activeStep].title}</h3>
-            <p className="text-sm text-[#CBD5E1] mt-3 leading-relaxed font-sans">
-              {pipelineSteps[activeStep].desc}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 1 — Platform Capabilities */}
+      <section id="capabilities" className="py-16 sm:py-20 bg-[#101C2C] border-b border-[#243449]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8">
+          <div className="max-w-2xl mb-12">
+            <div className="text-xs font-semibold tracking-[0.18em] uppercase text-[#D6B36A]">
+              Platform Capabilities
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#F5F7FA] mt-2 tracking-tight">
+              Structured Assurance Across Every Verification Layer
+            </h2>
+            <p className="text-sm text-[#9AA9BA] mt-2.5 leading-relaxed">
+              Four core operational pillars keep extraction, review decisions, and evidence custody explainable and auditable.
             </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {CAPABILITIES.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="p-6 rounded-2xl bg-[#1B2A3C] border border-[#243449] aurelion-card-glow flex flex-col gap-4"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-[#101C2C] border border-[#D6B36A]/30 flex items-center justify-center">
+                    <Icon className={`w-5 h-5 ${item.accent}`} aria-hidden="true" />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-[15px] font-semibold text-[#F5F7FA] tracking-tight">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-[13px] text-[#9AA9BA] leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2 — Verification Workflow */}
+      <section id="workflow" className="py-16 sm:py-20 bg-[#0A1422] border-b border-[#243449]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <div className="text-xs font-semibold tracking-[0.18em] uppercase text-[#55D6C2]">
+              Verification Workflow
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#F5F7FA] mt-2 tracking-tight">
+              From Intake to Auditable Screening Decision
+            </h2>
+            <p className="text-sm text-[#9AA9BA] mt-2.5 leading-relaxed">
+              Select any stage below to inspect how evidence progresses deterministically through the platform.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-6">
+            {WORKFLOW_STAGES.map((stage, idx) => {
+              const active = idx === activeStage;
+              return (
+                <button
+                  key={stage.step}
+                  type="button"
+                  onClick={() => setActiveStage(idx)}
+                  aria-pressed={active}
+                  className={`relative p-4 rounded-xl border text-left transition-all ${
+                    active
+                      ? "bg-[#1B2A3C] border-[#D6B36A]/70 shadow-[0_10px_24px_-12px_rgba(214,179,106,0.35)]"
+                      : "bg-[#101C2C] border-[#243449] hover:border-[#D6B36A]/35"
+                  }`}
+                >
+                  <div className={`text-[11px] font-mono font-semibold ${active ? "text-[#D6B36A]" : "text-[#55D6C2]"}`}>
+                    STAGE {stage.step}
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-semibold text-[#F5F7FA] mt-1 leading-snug">
+                    {stage.title}
+                  </div>
+                  {idx < WORKFLOW_STAGES.length - 1 && (
+                    <ChevronRight
+                      className="hidden lg:block w-4 h-4 text-[#A98B51]/60 absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 bg-[#0A1422] rounded-full"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="max-w-3xl mx-auto p-6 sm:p-7 rounded-2xl bg-[#1B2A3C] border border-[#D6B36A]/35 text-center">
+            <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#D6B36A]">
+              Step {WORKFLOW_STAGES[activeStage].step} of 06
+            </div>
+            <h3 className="text-lg sm:text-xl font-bold text-[#F5F7FA] mt-1.5">
+              {WORKFLOW_STAGES[activeStage].title}
+            </h3>
+            <p className="text-sm text-[#9AA9BA] mt-2 leading-relaxed">
+              {WORKFLOW_STAGES[activeStage].detail}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3 — Security and Integrity */}
+      <section id="security" className="py-16 sm:py-20 bg-[#101C2C] border-b border-[#243449]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-5 flex justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/sentinel/evidence-integrity.svg"
+              alt=""
+              aria-hidden="true"
+              className="w-full max-w-[380px] h-auto object-contain"
+            />
+          </div>
+
+          <div className="lg:col-span-7 space-y-6">
+            <div>
+              <div className="text-xs font-semibold tracking-[0.18em] uppercase text-[#D6B36A]">
+                Security &amp; Integrity
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#F5F7FA] mt-2 tracking-tight">
+                Engineered for Evidence Accountability
+              </h2>
+              <p className="text-sm text-[#9AA9BA] mt-2.5 leading-relaxed">
+                Security controls operate continuously around every session, uploaded file, review decision, and administrative event.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {SECURITY_PILLARS.map((pillar) => {
+                const Icon = pillar.icon;
+                return (
+                  <div
+                    key={pillar.title}
+                    className="p-5 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-2"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4 text-[#55D6C2] shrink-0" aria-hidden="true" />
+                      <h3 className="text-sm font-semibold text-[#F5F7FA]">{pillar.title}</h3>
+                    </div>
+                    <p className="text-xs sm:text-[13px] text-[#9AA9BA] leading-relaxed">
+                      {pillar.desc}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#0A1422]/75 border border-[#243449] text-xs text-[#9AA9BA] leading-relaxed">
+              <span className="text-[#F0D9A3] font-semibold">Assessment Scope Notice: </span>
+              Identity Trust Scores are non-probabilistic technical assessment indices, not proof of issuer authenticity. ELA, HOG face similarity, and 2D FFT are uncalibrated heuristics; ICAO MRZ check digits are non-cryptographic syntax checks; and the internal SHA-256 hash chain is distinct from external blockchain anchoring.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 4 — Call to Action */}
+      <section className="py-16 sm:py-20 aurelion-hero-bg">
+        <div className="max-w-4xl mx-auto px-5 sm:px-8 text-center space-y-6">
+          <div className="aurelion-gold-divider max-w-xs mx-auto" aria-hidden="true" />
+          <h2 className="text-2xl sm:text-4xl font-bold text-[#F5F7FA] tracking-tight">
+            Ready to Begin Evidence-Based Screening?
+          </h2>
+          <p className="text-sm sm:text-base text-[#9AA9BA] max-w-2xl mx-auto leading-relaxed">
+            Authorized operators and registered accounts can sign in with email OTP verification to screen documents, inspect dossiers, and audit integrity records.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3.5 pt-2">
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-sm transition-colors shadow-[0_10px_24px_-10px_rgba(214,179,106,0.6)]"
+            >
+              <span>Sign In to Platform</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/register"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1B2A3C] hover:bg-[#243449] border border-[#D6B36A]/40 text-[#F5F7FA] font-medium text-sm transition-colors"
+            >
+              <span>Create Account</span>
+            </Link>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="py-8 bg-[#0F1A2C] border-t border-[#24354F] text-center text-xs font-mono text-[#94A3B8]">
-        <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-2">
-            <ShieldAlert className="w-4 h-4 text-white" />
-            <span className="text-[#E2E8F0] font-bold">SENTINEL ID</span>
-            <span>— Enterprise &amp; Campus Identity Screening</span>
+      <footer className="py-8 bg-[#0A1422] border-t border-[#243449]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9AA9BA]">
+          <div className="flex items-center gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/sentinel-logo.png"
+              alt=""
+              aria-hidden="true"
+              className="w-6 h-6 rounded object-contain mix-blend-lighten"
+            />
+            <span className="font-semibold tracking-[0.14em] text-[#F5F7FA]">SENTINEL ID</span>
+            <span className="text-[#718096]">•</span>
+            <span>Digital Identity Screening &amp; Integrity Workspace</span>
           </div>
-          <div>
-            Built with Next.js, FastAPI, OpenCV, and internal SHA-256 / HMAC-SHA256 integrity chains.
+          <div className="flex items-center gap-5">
+            <Link href="/login" className="hover:text-[#F0D9A3] transition-colors">
+              Sign In
+            </Link>
+            <Link href="/register" className="hover:text-[#F0D9A3] transition-colors">
+              Register
+            </Link>
+            <Link href="/verify" className="hover:text-[#55D6C2] transition-colors">
+              Hash Lookup
+            </Link>
           </div>
         </div>
       </footer>

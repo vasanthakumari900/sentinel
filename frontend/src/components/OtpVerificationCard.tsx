@@ -51,7 +51,7 @@ function OfficialLogoAndLockHeader({ isMfa }: { isMfa: boolean }) {
   return (
     <div className="flex flex-col items-center mb-5 select-none">
       {/* Prominent official SENTINEL ID logo preserving exact 1:1 proportions and colors */}
-      <div className="relative flex items-center justify-center p-2 rounded-2xl bg-inset border border-border-strong shadow-[0_14px_32px_rgba(0,0,0,0.5)]">
+      <div className="relative flex items-center justify-center p-2 rounded-2xl bg-inset border border-[#D6B36A]/40 shadow-[0_14px_32px_rgba(4,10,20,0.65)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/sentinel-logo.png"
@@ -63,8 +63,8 @@ function OfficialLogoAndLockHeader({ isMfa }: { isMfa: boolean }) {
         <span
           className={`absolute -bottom-2 -right-2 inline-flex items-center justify-center w-8 h-8 rounded-full border shadow-md ${
             isMfa
-              ? "bg-[#083344] border-[#06B6D4]/70 text-[#22D3EE]"
-              : "bg-[#172A4D] border-[#3B82F6]/70 text-[#93C5FD]"
+              ? "bg-[#101C2C] border-[#55D6C2]/70 text-[#55D6C2]"
+              : "bg-[#101C2C] border-[#D6B36A]/70 text-[#F0D9A3]"
           }`}
           aria-hidden="true"
         >
@@ -72,11 +72,11 @@ function OfficialLogoAndLockHeader({ isMfa }: { isMfa: boolean }) {
         </span>
       </div>
       <div className="mt-4 text-center">
-        <div className="text-sm font-extrabold tracking-[0.22em] text-white leading-none">
+        <div className="text-sm font-extrabold tracking-[0.22em] text-[#F5F7FA] leading-none">
           SENTINEL ID
         </div>
-        <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#06B6D4] mt-1">
-          Enterprise &amp; Campus Identity Screening
+        <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#55D6C2] mt-1">
+          Identity Intelligence Platform
         </div>
       </div>
     </div>
@@ -301,23 +301,29 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
   };
 
   return (
-    <div className="min-h-screen w-full relative overflow-hidden bg-[radial-gradient(ellipse_at_top,#132445_0%,#0B1220_48%,#060B16_100%)] text-[#F8FAFC] flex items-center justify-center p-4 sm:p-8">
-      <div className="absolute inset-0 cyber-grid opacity-35 pointer-events-none" aria-hidden="true" />
-      <div
-        className="absolute -top-24 left-1/2 -translate-x-1/2 w-[540px] h-[340px] rounded-full bg-[#3B82F6]/12 blur-3xl pointer-events-none"
+    <div className="min-h-screen w-full relative overflow-hidden aurelion-hero-bg text-[#F5F7FA] flex items-center justify-center p-4 sm:p-8">
+      <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+      <svg
         aria-hidden="true"
-      />
+        viewBox="0 0 1440 900"
+        fill="none"
+        preserveAspectRatio="none"
+        className="absolute inset-0 w-full h-full pointer-events-none opacity-55"
+      >
+        <path d="M-40 760 C320 560 720 820 1480 380" stroke="#D6B36A" strokeOpacity="0.2" strokeWidth="1.4" />
+        <path d="M-40 820 C360 620 760 880 1480 460" stroke="#55D6C2" strokeOpacity="0.12" strokeWidth="1.1" />
+      </svg>
 
-      <div className="relative z-10 w-full max-w-[440px]">
-        {/* Premium glassmorphic verification card */}
-        <div className="rounded-3xl border border-[#304970]/70 bg-[#111C2E]/80 backdrop-blur-xl shadow-[0_24px_64px_rgba(0,0,0,0.55)] p-7 sm:p-9">
+      <div className="relative z-10 w-full max-w-[448px]">
+        {/* Premium AURELION verification card */}
+        <div className="rounded-3xl border border-[#D6B36A]/35 bg-[#1B2A3C]/90 backdrop-blur-xl shadow-[0_24px_64px_rgba(4,10,20,0.72)] p-7 sm:p-9">
           <OfficialLogoAndLockHeader isMfa={isMfaStage} />
 
           <div className="text-center space-y-2">
-            <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#F5F7FA]">
               {isMfaStage ? "Authenticator code" : "Verify Your Email"}
             </h1>
-            <p className="text-xs sm:text-[13px] text-[#94A3B8] leading-relaxed">
+            <p className="text-xs sm:text-[13px] text-[#9AA9BA] leading-relaxed">
               {isMfaStage
                 ? "Your email OTP is verified. Enter the 6-digit code from your authenticator app to finish signing in."
                 : "Please enter the 6-digit OTP verification code sent to your registered email address."}
@@ -325,14 +331,14 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
             {!isMfaStage && (
               <div
                 data-testid="masked-email-display"
-                className="inline-flex items-center gap-1.5 mt-1 px-3 py-1 rounded-full bg-[#0F1A2C]/90 border border-[#24354F] font-mono text-xs text-[#E2E8F0]"
+                className="inline-flex items-center gap-1.5 mt-1 px-3.5 py-1 rounded-full bg-[#101C2C] border border-[#D6B36A]/35 font-mono text-xs text-[#F0D9A3]"
               >
-                <MailCheck className="w-3.5 h-3.5 text-[#38BDF8]" />
+                <MailCheck className="w-3.5 h-3.5 text-[#55D6C2]" />
                 <span>{challenge.maskedEmail}</span>
               </div>
             )}
             {isMfaStage && (
-              <div className="inline-flex items-center gap-1.5 mt-1 px-3 py-1 rounded-full bg-[#0F1A2C]/90 border border-[#06B6D4]/40 font-mono text-[11px] text-[#22D3EE]">
+              <div className="inline-flex items-center gap-1.5 mt-1 px-3.5 py-1 rounded-full bg-[#101C2C] border border-[#55D6C2]/45 font-mono text-[11px] text-[#55D6C2]">
                 <Smartphone className="w-3.5 h-3.5" />
                 <span>TOTP MFA (AAL2) Required</span>
               </div>
@@ -342,9 +348,9 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
           {statusMsg && !errorMsg && (
             <div
               role="status"
-              className="mt-5 p-3 rounded-xl bg-[#10B981]/12 border border-[#10B981]/35 text-[#A7F3D0] text-xs flex items-start gap-2"
+              className="mt-5 p-3 rounded-xl bg-[#22C55E]/15 border border-[#22C55E]/35 text-[#BBF7D0] text-xs flex items-start gap-2"
             >
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981] mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#22C55E] mt-0.5" />
               <span>{statusMsg}</span>
             </div>
           )}
@@ -352,16 +358,16 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
           {errorMsg && (
             <div
               role="alert"
-              className="mt-5 p-3 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/40 text-red-100 text-xs flex items-start gap-2"
+              className="mt-5 p-3 rounded-xl bg-[#F87171]/15 border border-[#F87171]/40 text-[#FECACA] text-xs flex items-start gap-2"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#EF4444] mt-0.5" />
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#F87171] mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           <form onSubmit={handleVerifySubmit} className="mt-6 space-y-5">
             <div
-              className="grid grid-cols-6 gap-2 sm:gap-2.5"
+              className="grid grid-cols-6 gap-2.5 sm:gap-3"
               role="group"
               aria-label={isMfaStage ? "Six-digit authenticator code" : "Six-digit email verification code"}
             >
@@ -382,24 +388,24 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
                   onPaste={handlePaste}
-                  className={`h-12 sm:h-14 w-full text-center font-mono text-xl sm:text-2xl font-bold rounded-xl bg-[#0B1220]/90 text-white border outline-none transition ${
+                  className={`h-12 sm:h-14 w-full text-center font-mono text-xl sm:text-2xl font-bold rounded-xl bg-[#0A1422]/90 text-[#F5F7FA] border outline-none transition ${
                     errorMsg
-                      ? "border-[#EF4444]/80 focus:border-[#EF4444] focus:ring-2 focus:ring-[#EF4444]/30"
+                      ? "border-[#F87171]/80 focus:border-[#F87171] focus:ring-2 focus:ring-[#F87171]/30"
                       : digit
-                        ? "border-[#3B82F6]/80 focus:border-[#60A5FA] focus:ring-2 focus:ring-[#3B82F6]/35"
-                        : "border-[#24354F] focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/30"
+                        ? "border-[#D6B36A]/80 focus:border-[#F0D9A3] focus:ring-2 focus:ring-[#D6B36A]/35"
+                        : "border-[#243449] focus:border-[#D6B36A] focus:ring-2 focus:ring-[#D6B36A]/30"
                   } disabled:opacity-50`}
                 />
               ))}
             </div>
 
-            <div className="flex items-center justify-between text-xs font-mono tabular-nums text-text-muted px-0.5">
+            <div className="flex items-center justify-between text-xs font-mono tabular-nums text-[#9AA9BA] px-0.5">
               <span
                 className={`inline-flex items-center gap-1.5 ${
-                  isExpired ? "text-[#F87171]" : secondsRemaining <= 60 ? "text-[#FBBF24]" : "text-[#94A3B8]"
+                  isExpired ? "text-[#F87171]" : secondsRemaining <= 60 ? "text-[#FBBF24]" : "text-[#9AA9BA]"
                 }`}
               >
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3.5 h-3.5 text-[#D6B36A]" />
                 <span>
                   {isExpired
                     ? "Code expired"
@@ -411,7 +417,7 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
                   type="button"
                   onClick={handleResend}
                   disabled={resending || resendCooldown > 0 || isVerifying}
-                  className="inline-flex items-center gap-1 font-medium text-[#60A5FA] hover:text-[#93C5FD] disabled:text-text-muted disabled:cursor-not-allowed transition"
+                  className="inline-flex items-center gap-1 font-medium text-[#55D6C2] hover:text-[#F0D9A3] disabled:text-[#9AA9BA] disabled:cursor-not-allowed transition"
                 >
                   <RefreshCw className={`w-3 h-3 ${resending ? "animate-spin" : ""}`} />
                   <span>
@@ -428,11 +434,11 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
             <button
               type="submit"
               disabled={!isComplete || isVerifying || isExpired}
-              className="w-full py-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-sm tracking-wide shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-xl bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-sm tracking-wide shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)] transition disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isVerifying ? (
                 <>
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="w-4 h-4 border-2 border-[#0A1422] border-t-transparent rounded-full animate-spin" />
                   <span>VERIFYING...</span>
                 </>
               ) : (
@@ -444,20 +450,20 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#24354F]/70 flex items-center justify-between text-[11px] text-[#94A3B8]">
+          <div className="mt-6 pt-4 border-t border-[#243449] flex items-center justify-between text-xs text-[#9AA9BA]">
             <button
               type="button"
               onClick={handleCancel}
-              className="inline-flex items-center gap-1.5 hover:text-[#F8FAFC] transition font-mono"
+              className="inline-flex items-center gap-1.5 hover:text-[#F5F7FA] transition font-medium"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Login</span>
             </button>
-            <span className="text-xs text-text-muted">Single-use • TLS</span>
+            <span className="text-xs text-[#55D6C2]">Single-use • TLS</span>
           </div>
         </div>
 
-        <p className="mt-5 text-center text-xs text-text-muted leading-relaxed">
+        <p className="mt-5 text-center text-xs text-[#9AA9BA] leading-relaxed">
           All verification attempts and challenge transitions are logged in the HMAC-SHA256 audit chain.
         </p>
       </div>

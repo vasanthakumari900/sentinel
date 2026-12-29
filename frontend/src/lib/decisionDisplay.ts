@@ -12,8 +12,8 @@ export function getDecisionBadgeMeta(decision?: DecisionOutcome | string | null)
   if (norm === "PASS") {
     return {
       label: "PASS",
-      badgeStyle: "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40",
-      panelBorder: "border-[#10B981]/40",
+      badgeStyle: "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40",
+      panelBorder: "border-[#22C55E]/40",
       summaryHint:
         "Configured policy checks were satisfied with no unresolved contradictions. PASS does not guarantee absolute legal authenticity.",
     };
@@ -21,16 +21,16 @@ export function getDecisionBadgeMeta(decision?: DecisionOutcome | string | null)
   if (norm === "FAIL") {
     return {
       label: "FAIL",
-      badgeStyle: "bg-[#EF4444]/15 text-[#FCA5A5] border-[#EF4444]/40",
-      panelBorder: "border-[#EF4444]/40",
+      badgeStyle: "bg-[#F87171]/15 text-[#FCA5A5] border-[#F87171]/40",
+      panelBorder: "border-[#F87171]/40",
       summaryHint:
         "Definitive authoritative or conclusive verification failure detected. Review the cited rule and evidence items before action.",
     };
   }
   return {
     label: "REVIEW",
-    badgeStyle: "bg-[#F59E0B]/15 text-[#FCD34D] border-[#F59E0B]/40",
-    panelBorder: "border-[#F59E0B]/40",
+    badgeStyle: "bg-[#FBBF24]/15 text-[#FCD34D] border-[#FBBF24]/40",
+    panelBorder: "border-[#FBBF24]/40",
     summaryHint:
       "Evidence is incomplete, uncalibrated, unavailable, or requires reconciliation. Uncertain documents are routed to review rather than rejected.",
   };
@@ -38,10 +38,10 @@ export function getDecisionBadgeMeta(decision?: DecisionOutcome | string | null)
 
 export function getEvidenceResultBadge(result?: string | null): string {
   const norm = String(result || "").toUpperCase();
-  if (norm === "VERIFIED") return "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40";
-  if (norm === "FAILED") return "bg-[#EF4444]/15 text-[#FCA5A5] border-[#EF4444]/40";
-  if (norm === "INCONCLUSIVE") return "bg-[#F59E0B]/15 text-[#FCD34D] border-[#F59E0B]/40";
-  return "bg-[#0F1A2C] text-[#94A3B8] border-[#334B6E]";
+  if (norm === "VERIFIED") return "bg-[#22C55E]/15 text-[#34D399] border-[#22C55E]/40";
+  if (norm === "FAILED") return "bg-[#F87171]/15 text-[#FCA5A5] border-[#F87171]/40";
+  if (norm === "INCONCLUSIVE") return "bg-[#FBBF24]/15 text-[#FCD34D] border-[#FBBF24]/40";
+  return "bg-[#101C2C] text-[#9AA9BA] border-[#344A63]";
 }
 
 export function canSubmitDecisionReview(

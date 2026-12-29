@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 380" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="blk-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="blk-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="blk-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="blk-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="blk-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="blk-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blk-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blk-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="blk-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <ellipse cx="240" cy="196" rx="205" ry="135" fill="url(#blk-glow-gold)"/>
+  <ellipse cx="240" cy="196" rx="150" ry="100" fill="url(#blk-glow-teal)"/>
+
+  <!-- Ambient orbital curve -->
+  <path d="M40 264 C140 120 340 120 440 248" stroke="url(#blk-gold-soft)" stroke-width="1.4" stroke-dasharray="6 6"/>
+
+  <!-- Glowing hash-chain links -->
+  <line x1="126" y1="210" x2="240" y2="152" stroke="#55D6C2" stroke-width="3.2" filter="url(#blk-blur)"/>
+  <line x1="240" y1="152" x2="354" y2="210" stroke="url(#blk-gold)" stroke-width="3.2" filter="url(#blk-blur)"/>
+  <line x1="126" y1="210" x2="354" y2="210" stroke="#D6B36A" stroke-opacity="0.28" stroke-width="1.4" stroke-dasharray="4 5"/>
+
+  <g filter="url(#blk-shadow)">
+    <polygon points="118,164 166.5,192.0 118,220 69.5,192.0" fill="#243449" stroke="url(#blk-gold)" stroke-width="2"/>
+    <polygon points="69.5,192.0 118,220 118,276 69.5,248.0" fill="#101C2C" stroke="url(#blk-gold)" stroke-width="1.8"/>
+    <polygon points="166.5,192.0 118,220 118,276 166.5,248.0" fill="#1B2A3C" stroke="url(#blk-gold)" stroke-width="1.8"/>
+    <circle cx="118" cy="192.0" r="5" fill="#55D6C2"/>
+    <polygon points="240,84 295.4,116.0 240,148 184.6,116.0" fill="#243449" stroke="#55D6C2" stroke-width="2"/>
+    <polygon points="184.6,116.0 240,148 240,212 184.6,180.0" fill="#101C2C" stroke="#55D6C2" stroke-width="1.8"/>
+    <polygon points="295.4,116.0 240,148 240,212 295.4,180.0" fill="#1B2A3C" stroke="#55D6C2" stroke-width="1.8"/>
+    <circle cx="240" cy="116.0" r="5" fill="#F0D9A3"/>
+    <polygon points="362,164 410.5,192.0 362,220 313.5,192.0" fill="#243449" stroke="url(#blk-gold)" stroke-width="2"/>
+    <polygon points="313.5,192.0 362,220 362,276 313.5,248.0" fill="#101C2C" stroke="url(#blk-gold)" stroke-width="1.8"/>
+    <polygon points="410.5,192.0 362,220 362,276 410.5,248.0" fill="#1B2A3C" stroke="url(#blk-gold)" stroke-width="1.8"/>
+    <circle cx="362" cy="192.0" r="5" fill="#55D6C2"/>
+  </g>
+
+  <circle cx="182" cy="180" r="4" fill="#55D6C2"/>
+  <circle cx="298" cy="180" r="4" fill="#F0D9A3"/>
+</svg>

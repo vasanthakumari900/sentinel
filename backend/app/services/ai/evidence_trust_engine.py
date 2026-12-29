@@ -761,10 +761,21 @@ class EvidenceTrustEngine:
                         policy_version=policy_version,
                     )
                 )
-            # Noise & ORB tracked transparently as INCONCLUSIVE diagnostic-only telemetry
+            # Noise & ORB tracked transparently (NOT_AVAILABLE if forensics never executed, else INCONCLUSIVE telemetry)
+            diag_not_executed = f_item.get("analysis_executed") is False
             for method_name, detail_msg in (
-                ("NOISE_FLOOR_ANALYSIS", "Noise tile disparity retained as uncalibrated diagnostic telemetry only."),
-                ("ORB_COPY_MOVE_ANALYSIS", "ORB keypoint matching retained as uncalibrated diagnostic telemetry only."),
+                (
+                    "NOISE_FLOOR_ANALYSIS",
+                    "Noise tile analysis did not execute."
+                    if diag_not_executed
+                    else "Noise tile disparity retained as uncalibrated diagnostic telemetry only.",
+                ),
+                (
+                    "ORB_COPY_MOVE_ANALYSIS",
+                    "ORB copy-move analysis did not execute."
+                    if diag_not_executed
+                    else "ORB keypoint matching retained as uncalibrated diagnostic telemetry only.",
+                ),
             ):
                 raw_items.append(
                     _make_item(
@@ -772,11 +783,11 @@ class EvidenceTrustEngine:
                         category=CAT_FORENSICS,
                         evidence_source="image_forensics",
                         verification_method=method_name,
-                        verification_status=ST_INCONCLUSIVE,
+                        verification_status=ST_NOT_AVAILABLE if diag_not_executed else ST_INCONCLUSIVE,
                         timestamp=ts,
                         independent_verification=False,
                         cryptographic_verification=False,
-                        reliability_classification="HEURISTIC_UNCALIBRATED",
+                        reliability_classification="UNAVAILABLE" if diag_not_executed else "HEURISTIC_UNCALIBRATED",
                         applicable_document_type=primary_doc_type,
                         evidence_reference=doc_id,
                         reason=detail_msg,

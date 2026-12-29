@@ -13,7 +13,7 @@ export default function GlobalError({
   return (
     <div className="min-h-screen bg-background text-text-primary flex items-center justify-center p-6">
       <div className="w-full max-w-md rounded-2xl bg-card border border-border-subtle p-7 sm:p-8 text-center space-y-5 shadow-xl">
-        <div className="w-12 h-12 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-full bg-[#F87171]/15 border border-[#F87171]/40 flex items-center justify-center mx-auto">
           <AlertTriangle className="w-6 h-6 text-status-error-text" aria-hidden="true" />
         </div>
         <div className="space-y-2">
@@ -26,7 +26,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-[#0A1422] text-sm font-medium transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Try again</span>

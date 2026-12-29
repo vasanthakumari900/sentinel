@@ -15,7 +15,7 @@ import {
 import { getDecisionBadgeMeta } from "@/lib/decisionDisplay";
 import { formatPercentage, formatTrustScoreValue } from "@/lib/trustDisplay";
 import { ScreeningCaseItem } from "@/lib/types";
-import { Search, Trash2, ChevronLeft, ChevronRight, FolderOpen } from "lucide-react";
+import { Search, Trash2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
@@ -142,10 +142,10 @@ export default function HistoryPage() {
     if (workflowStatus === "FAILED") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#EF4444]/15 text-[#FCA5A5] border-[#EF4444]/40">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#F87171]/15 text-[#FCA5A5] border-[#F87171]/40">
             FAILED
           </span>
-          <div className="text-[10px] font-mono text-[#94A3B8]">Pipeline execution error</div>
+          <div className="text-[10px] font-mono text-[#9AA9BA]">Pipeline execution error</div>
         </div>
       );
     }
@@ -153,10 +153,10 @@ export default function HistoryPage() {
     if (workflowStatus === "PROCESSING") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#38BDF8] border-[#06B6D4]/60">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#55D6C2] border-[#55D6C2]/60">
             PROCESSING
           </span>
-          <div className="text-[10px] font-mono text-[#94A3B8]">Analysis in progress</div>
+          <div className="text-[10px] font-mono text-[#9AA9BA]">Analysis in progress</div>
         </div>
       );
     }
@@ -164,10 +164,10 @@ export default function HistoryPage() {
     if (workflowStatus === "CLOSED") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#E2E8F0] border-[#334B6E]">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#E2E8F0] border-[#344A63]">
             CLOSED
           </span>
-          <div className="text-[10px] font-mono text-[#94A3B8]">Evidence retained</div>
+          <div className="text-[10px] font-mono text-[#9AA9BA]">Evidence retained</div>
         </div>
       );
     }
@@ -175,10 +175,10 @@ export default function HistoryPage() {
     if (workflowStatus === "PENDING" || !riskLevel || riskLevel === "PENDING") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#0F1A2C] text-[#94A3B8] border-[#24354F]">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#9AA9BA] border-[#243449]">
             PENDING
           </span>
-          <div className="text-[10px] font-mono text-[#94A3B8]">Awaiting execution</div>
+          <div className="text-[10px] font-mono text-[#9AA9BA]">Awaiting execution</div>
         </div>
       );
     }
@@ -199,7 +199,7 @@ export default function HistoryPage() {
         <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold whitespace-nowrap ${meta.tableBadgeStyle}`}>
           {meta.label}
         </span>
-        <div className="text-[10px] font-mono text-[#94A3B8]">
+        <div className="text-[10px] font-mono text-[#9AA9BA]">
           Workflow: {workflowStatus || "COMPLETED"}
         </div>
       </div>
@@ -320,22 +320,39 @@ export default function HistoryPage() {
 
             <button
               onClick={loadCases}
-              className="px-3.5 py-2 rounded-lg bg-primary text-white hover:bg-primary-hover font-semibold transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-primary text-[#0A1422] hover:bg-primary-hover font-semibold transition-colors"
             >
               Refresh
             </button>
+
+            {(search || decisionFilter || riskFilter || statusFilter) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setDecisionFilter("");
+                  setRiskFilter("");
+                  setStatusFilter("");
+                  setPage(1);
+                }}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-inset border border-border-subtle hover:border-[#D6B36A]/50 text-text-secondary hover:text-text-primary transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear filters</span>
+              </button>
+            )}
           </div>
         </div>
 
         {hiddenEmptyCount > 0 && (
-          <div className="text-[11px] font-mono text-[#94A3B8] flex items-center justify-between gap-3 px-1">
+          <div className="text-[11px] font-mono text-[#9AA9BA] flex items-center justify-between gap-3 px-1">
             <span>
               Hiding {hiddenEmptyCount} empty 0-file PENDING draft case(s). Screened documents appear immediately at the top.
             </span>
             <button
               type="button"
               onClick={() => setHideEmptyPending(false)}
-              className="text-[#CBD5E1] underline hover:text-[#F8FAFC] whitespace-nowrap shrink-0"
+              className="text-[#CBD5E1] underline hover:text-[#F5F7FA] whitespace-nowrap shrink-0"
             >
               Show all
             </button>
@@ -389,15 +406,15 @@ export default function HistoryPage() {
                     const hasAssuranceGap = rb?.insufficient_for_assurance === true;
 
                     return (
-                      <tr key={c.case_id} className="hover:bg-[#1E2F4A]/60 transition">
+                      <tr key={c.case_id} className="hover:bg-[#243449]/60 transition">
                         <td className="py-3 pr-3 max-w-[210px]">
                           <div className="font-semibold text-white whitespace-nowrap">{c.case_id}</div>
-                          <div className="text-[11px] text-[#94A3B8] truncate">{c.title || "Untitled"}</div>
+                          <div className="text-[11px] text-[#9AA9BA] truncate">{c.title || "Untitled"}</div>
                         </td>
-                        <td className="py-3 pr-3 text-[#94A3B8] whitespace-nowrap">
+                        <td className="py-3 pr-3 text-[#9AA9BA] whitespace-nowrap">
                           {formatLocalDateTime(c.created_at)}
                         </td>
-                        <td className="py-3 pr-3 text-[#94A3B8] whitespace-nowrap">
+                        <td className="py-3 pr-3 text-[#9AA9BA] whitespace-nowrap">
                           {c.documents?.length ?? 0}
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">
@@ -415,7 +432,7 @@ export default function HistoryPage() {
                               </div>
                             </div>
                           ) : (
-                            <span className="px-2 py-0.5 rounded border border-[#334155] bg-[#0F1A2C] text-[10px] text-[#94A3B8]">
+                            <span className="px-2 py-0.5 rounded border border-[#334155] bg-[#101C2C] text-[10px] text-[#9AA9BA]">
                               LEGACY
                             </span>
                           )}
@@ -423,7 +440,7 @@ export default function HistoryPage() {
                         <td className="py-3 pr-3 whitespace-nowrap">
                           {c.latest_trust_assessment ? (
                             <div className="space-y-0.5">
-                              <span className="font-bold text-[#06B6D4]">
+                              <span className="font-bold text-[#55D6C2]">
                                 {formatTrustScoreValue(c.latest_trust_assessment.trust_score)}/100
                               </span>
                               <div className="text-[11px] text-text-muted tabular-nums">
@@ -439,7 +456,7 @@ export default function HistoryPage() {
                               <div className="text-[11px] text-text-muted">Legacy</div>
                             </div>
                           ) : (
-                            <span className="text-[#94A3B8]">N/A</span>
+                            <span className="text-[#9AA9BA]">N/A</span>
                           )}
                         </td>
                         <td className="py-3 pr-3">
@@ -451,17 +468,17 @@ export default function HistoryPage() {
                                 {assuranceMeta.label}
                               </span>
                               {hasUsableEvidenceGap ? (
-                                <div className="text-[10px] text-[#F59E0B]">Insufficient baseline evidence</div>
+                                <div className="text-[10px] text-[#FBBF24]">Insufficient baseline evidence</div>
                               ) : hasAssuranceGap ? (
                                 <div className="text-[10px] text-[#FCD34D]/80">No issuer assurance</div>
                               ) : rb?.evidence_sufficiency_state ? (
-                                <div className="text-[10px] text-[#94A3B8]">
+                                <div className="text-[10px] text-[#9AA9BA]">
                                   {getSufficiencyStateLabel(rb.evidence_sufficiency_state)}
                                 </div>
                               ) : null}
                             </div>
                           ) : (
-                            <span className="text-[#94A3B8]">
+                            <span className="text-[#9AA9BA]">
                               {isNonCompletedWorkflow ? "—" : "N/A"}
                             </span>
                           )}
@@ -470,14 +487,14 @@ export default function HistoryPage() {
                         <td className="py-3 text-right space-x-2 whitespace-nowrap">
                           <Link
                             href={`/screening/${c.case_id}`}
-                            className="px-2 py-1 rounded bg-[#0F1A2C] hover:bg-[#24354F] text-white border border-[#334B6E] text-[11px] transition"
+                            className="px-2 py-1 rounded bg-[#101C2C] hover:bg-[#243449] text-white border border-[#344A63] text-[11px] transition"
                           >
                             DOSSIER
                           </Link>
                           {c.status === "COMPLETED" && (
                             <button
                               onClick={() => handlePdfDownload(c.case_id)}
-                              className="px-2 py-1 rounded bg-[#0F1A2C] hover:bg-[#24354F] text-[#CBD5E1] hover:text-[#F8FAFC] border border-[#334B6E] text-[11px] transition"
+                              className="px-2 py-1 rounded bg-[#101C2C] hover:bg-[#243449] text-[#CBD5E1] hover:text-[#F5F7FA] border border-[#344A63] text-[11px] transition"
                               title="Download Encrypted PDF"
                             >
                               PDF
@@ -486,7 +503,7 @@ export default function HistoryPage() {
                           {(isAdmin || isInvestigator) && (
                             <button
                               onClick={() => handleDelete(c.case_id)}
-                              className="px-2 py-1 rounded bg-[#172438] hover:bg-[#1E2F4A] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#24354F] text-[11px] transition"
+                              className="px-2 py-1 rounded bg-[#1B2A3C] hover:bg-[#243449] text-[#9AA9BA] hover:text-[#F5F7FA] border border-[#243449] text-[11px] transition"
                               title="Delete Case"
                             >
                               <Trash2 className="w-3 h-3 inline" />
@@ -543,7 +560,7 @@ export default function HistoryPage() {
             </>
           ) : (
             <EmptyState
-              icon={<FolderOpen className="w-6 h-6" />}
+              illustrationSrc="/images/sentinel/empty-state-security.svg"
               title="No matching screening cases"
               description="Adjust your search or filters, or start a new document screening case."
             />

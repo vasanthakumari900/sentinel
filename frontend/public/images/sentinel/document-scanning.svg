@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 380" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="scan-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="scan-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="scan-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="scan-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="scan-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="scan-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="scan-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="scan-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="scan-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <ellipse cx="240" cy="190" rx="195" ry="145" fill="url(#scan-glow-gold)"/>
+  <ellipse cx="240" cy="190" rx="150" ry="110" fill="url(#scan-glow-teal)"/>
+
+  <!-- Gold precision reticle brackets -->
+  <g stroke="url(#scan-gold)" stroke-width="3.6" stroke-linecap="round">
+    <path d="M84 104 V66 H122"/>
+    <path d="M396 104 V66 H358"/>
+    <path d="M84 276 V314 H122"/>
+    <path d="M396 276 V314 H358"/>
+  </g>
+
+  <!-- Abstract identity document -->
+  <g transform="translate(108 88)" filter="url(#scan-shadow)">
+    <rect width="264" height="204" rx="18" fill="url(#scan-glass-hi)" stroke="#D6B36A" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="24" y="24" width="216" height="12" rx="6" fill="#243449"/>
+    <rect x="24" y="54" width="76" height="92" rx="12" fill="#0A1422" stroke="#55D6C2" stroke-opacity="0.45" stroke-width="1.4"/>
+    <circle cx="62" cy="86" r="15" fill="url(#scan-gold)" fill-opacity="0.88"/>
+    <path d="M40 128 C44 108 80 108 84 128" stroke="#55D6C2" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="118" y="58" width="122" height="11" rx="5.5" fill="url(#scan-gold)" fill-opacity="0.8"/>
+    <rect x="118" y="82" width="96" height="8" rx="4" fill="#9AA9BA" fill-opacity="0.48"/>
+    <rect x="118" y="102" width="110" height="8" rx="4" fill="#9AA9BA" fill-opacity="0.30"/>
+    <rect x="118" y="122" width="76" height="8" rx="4" fill="#55D6C2" fill-opacity="0.58"/>
+    <rect x="24" y="164" width="216" height="18" rx="6" fill="#0A1422" stroke="#243449" stroke-width="1.2"/>
+    <line x1="36" y1="173" x2="228" y2="173" stroke="#9AA9BA" stroke-opacity="0.35" stroke-width="3" stroke-dasharray="10 6"/>
+  </g>
+
+  <!-- Glowing OCR laser sweep plane -->
+  <rect x="74" y="176" width="332" height="28" fill="url(#scan-teal)" fill-opacity="0.24"/>
+  <line x1="68" y1="190" x2="412" y2="190" stroke="#55D6C2" stroke-width="3" filter="url(#scan-blur)"/>
+  <circle cx="68" cy="190" r="4.5" fill="#55D6C2"/>
+  <circle cx="412" cy="190" r="4.5" fill="#55D6C2"/>
+</svg>

@@ -70,7 +70,8 @@ test.describe("Public Customer Registration, Inline Login OTP & Recovery", () =>
 
     // 3. Redirects directly to /login?registered=1 with exact success banner and ZERO OTP sent
     await expect(page).toHaveURL(/\/login\?registered=1$/, { timeout: 15_000 });
-    await expect(page.getByRole("status")).toContainText(
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("status").filter({ hasText: "Registration successful." })).toContainText(
       "Registration successful. Please log in using your registered email address and password."
     );
     await expect(page.getByRole("heading", { name: /Verify Your Email/i })).toHaveCount(0);
@@ -94,6 +95,8 @@ test.describe("Public Customer Registration, Inline Login OTP & Recovery", () =>
     // Dashboard must NOT be accessible after registration
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("#login-email")).toHaveCount(1, { timeout: 10_000 });
 
     // 4. Wrong password rejected with "Invalid email or password." and sends ZERO OTP
     await page.locator("#login-email").fill(email);

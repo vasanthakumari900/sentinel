@@ -25,7 +25,7 @@ test("REVIEW is safe default for unknown or missing decision values", () => {
 test("FAIL badge uses distinct failure styling", () => {
   const meta = getDecisionBadgeMeta("FAIL");
   assert.equal(meta.label, "FAIL");
-  assert.match(meta.badgeStyle, /EF4444/);
+  assert.match(meta.badgeStyle, /F87171/);
 });
 
 test("decision review, dual-control confirmation, and override RBAC helpers follow least privilege", () => {
@@ -86,8 +86,8 @@ test("origin labels and transitions distinguish automated, adjudication, and ove
     }),
     "Reviewed (REVIEW)"
   );
-  assert.match(getEvidenceResultBadge("VERIFIED"), /10B981/);
-  assert.match(getEvidenceResultBadge("FAILED"), /EF4444/);
-  assert.match(getEvidenceResultBadge("INCONCLUSIVE"), /F59E0B/);
-  assert.match(getEvidenceResultBadge("NOT_AVAILABLE"), /94A3B8/);
+  assert.match(getEvidenceResultBadge("VERIFIED"), /22C55E/);
+  assert.match(getEvidenceResultBadge("FAILED"), /F87171/);
+  assert.match(getEvidenceResultBadge("INCONCLUSIVE"), /FBBF24/);
+  assert.match(getEvidenceResultBadge("NOT_AVAILABLE"), /9AA9BA/);
 });

@@ -13,6 +13,8 @@ ASSURANCE_LEVEL_RANK = {
 _PAN_FORMAT_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 _AADHAAR_FORMAT_RE = re.compile(r"^(?:\d{12}|[X*]{4,8}\d{4})$", re.IGNORECASE)
 _PASSPORT_FORMAT_RE = re.compile(r"^[A-Z][0-9]{7,8}$")
+_DL_FORMAT_RE = re.compile(r"^(?:[A-Z]{2}\d{2}(?:19|20)\d{2}\d{7}|[A-Z0-9]{8,20})$")
+_EPIC_FORMAT_RE = re.compile(r"^(?:[A-Z]{3}[0-9]{7}|[A-Z]{2}/?[0-9]{2}/?[0-9]{3}/?[0-9]{6})$")
 
 _QR_PRIORITY = {
     "INCONSISTENT": 5,
@@ -67,6 +69,13 @@ def _infer_doc_type(
     qr_entry: Optional[Dict[str, Any]],
     mrz_entry: Optional[Dict[str, Any]],
 ) -> str:
+    # Respect explicit classifier rejection (prevents marksheets/non-IDs from being relabeled via stray OCR regex hints).
+    if isinstance(ocr_entry, dict):
+        cls_info = ocr_entry.get("classification")
+        if isinstance(cls_info, dict):
+            cls_state = str(cls_info.get("classification_state") or "").upper()
+            if cls_state in ("NON_ID_UNSUPPORTED", "UNKNOWN"):
+                return "UNKNOWN / REQUIRES REVIEW"
     for src in (qr_entry, mrz_entry, ocr_entry, forensic_entry):
         if isinstance(src, dict):
             dt = src.get("doc_type")
@@ -89,17 +98,26 @@ def _infer_doc_type(
 
 
 def _validate_syntactic_format(doc_type: str, structured_fields: Dict[str, Any]) -> Tuple[bool, str]:
+    dt = str(doc_type or "").upper()
+    if dt in ("UNKNOWN", "UNKNOWN / REQUIRES REVIEW", "NON_ID_UNSUPPORTED"):
+        return False, "Unsupported or unclassified document type; identity ID syntax validation not applicable"
     raw_id = re.sub(r"[\s-]+", "", str(structured_fields.get("document_number") or "")).upper()
     has_name = bool(str(structured_fields.get("name") or "").strip())
-    if doc_type == "TAX_IDENTITY_PAN":
+    if dt == "TAX_IDENTITY_PAN":
         pan_ok = bool(_PAN_FORMAT_RE.fullmatch(raw_id))
         return pan_ok and has_name, "PAN format syntax valid" if pan_ok else "PAN format missing or invalid"
-    if doc_type == "NATIONAL_ID_AADHAAR":
+    if dt == "NATIONAL_ID_AADHAAR":
         id_ok = bool(_AADHAAR_FORMAT_RE.fullmatch(raw_id))
         return id_ok and has_name, "Aadhaar pattern extracted" if id_ok else "Aadhaar identifier missing or non-standard"
-    if doc_type == "PASSPORT":
+    if dt == "PASSPORT":
         pp_ok = bool(_PASSPORT_FORMAT_RE.fullmatch(raw_id)) or len(raw_id) >= 6
         return pp_ok and has_name, "Passport identifier extracted" if pp_ok else "Passport identifier missing"
+    if dt in ("DRIVING_LICENCE", "DRIVING_LICENSE"):
+        dl_ok = bool(_DL_FORMAT_RE.fullmatch(raw_id))
+        return dl_ok and has_name, "Driving licence identifier syntax valid" if dl_ok else "Driving licence identifier missing or invalid"
+    if dt == "OTHER_SUPPORTED_ID":
+        epic_ok = bool(_EPIC_FORMAT_RE.fullmatch(raw_id))
+        return epic_ok and has_name, "Civic ID / EPIC identifier syntax valid" if epic_ok else "Civic ID / EPIC identifier missing or invalid"
     has_id = bool(raw_id)
     return has_id and has_name, (
         "Document ID and name extracted"

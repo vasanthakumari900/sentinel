@@ -4,12 +4,12 @@ import { clsx } from "clsx";
 export type BadgeVariant = "neutral" | "primary" | "info" | "success" | "warning" | "error";
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
-  neutral: "bg-inset text-text-secondary border-border-strong",
-  primary: "bg-[#2563EB]/20 text-[#BFDBFE] border-[#3B82F6]/45",
-  info: "bg-[#06B6D4]/15 text-[#67E8F9] border-[#06B6D4]/40",
-  success: "bg-[#10B981]/15 text-[#6EE7B7] border-[#10B981]/40",
-  warning: "bg-[#F59E0B]/15 text-[#FCD34D] border-[#F59E0B]/40",
-  error: "bg-[#EF4444]/15 text-[#FCA5A5] border-[#EF4444]/40",
+  neutral: "bg-[#101C2C] text-[#9AA9BA] border-[#243449]",
+  primary: "bg-[#D6B36A]/15 text-[#F0D9A3] border-[#D6B36A]/45",
+  info: "bg-[#55D6C2]/15 text-[#55D6C2] border-[#55D6C2]/40",
+  success: "bg-[#22C55E]/15 text-[#86EFAC] border-[#22C55E]/40",
+  warning: "bg-[#FBBF24]/15 text-[#FDE68A] border-[#FBBF24]/40",
+  error: "bg-[#F87171]/15 text-[#FECACA] border-[#F87171]/40",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {

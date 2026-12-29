@@ -14,12 +14,10 @@ import {
 import { sanitizeCallbackUrl } from "@/lib/clientHelpers";
 import {
   AlertCircle,
-  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
   FileCheck2,
-  GraduationCap,
   KeyRound,
   Lock,
   Mail,
@@ -142,87 +140,80 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] flex flex-col lg:flex-row">
-      {/* Enterprise & Campus Brand Panel */}
-      <div className="hidden lg:flex lg:w-1/2 xl:w-[54%] relative overflow-hidden border-r border-[#24354F] bg-[#111C2E] p-12 xl:p-16 flex-col justify-between">
-        <div className="absolute inset-0 cyber-grid opacity-40 pointer-events-none" />
+    <div className="min-h-screen bg-[#0A1422] text-[#F5F7FA] flex flex-col lg:flex-row">
+      {/* AURELION Brand Panel */}
+      <div className="hidden lg:flex lg:w-1/2 xl:w-[54%] relative overflow-hidden border-r border-[#243449] aurelion-hero-bg p-10 xl:p-14 flex-col justify-between">
+        <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 800 900"
+          fill="none"
+          preserveAspectRatio="none"
+          className="absolute inset-0 w-full h-full pointer-events-none opacity-60"
+        >
+          <path d="M-40 760 C220 560 480 820 840 420" stroke="#D6B36A" strokeOpacity="0.22" strokeWidth="1.4" />
+          <path d="M-40 820 C280 620 540 860 840 520" stroke="#55D6C2" strokeOpacity="0.14" strokeWidth="1.1" />
+        </svg>
 
         <div className="relative z-10 flex items-center justify-between gap-4">
-          <div className="flex items-center space-x-3.5">
+          <Link href="/" className="flex items-center space-x-3.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sentinel-logo.png"
               alt="SENTINEL ID Logo"
-              className="w-11 h-11 rounded-xl border border-border-subtle bg-inset object-contain p-0.5 shadow-lg"
+              className="w-11 h-11 rounded-xl border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-0.5 mix-blend-lighten shadow-lg"
             />
             <div>
-              <div className="text-lg font-black tracking-[0.18em] text-text-primary">SENTINEL ID</div>
-              <div className="text-[11px] font-medium tracking-wider uppercase text-accent">
-                Enterprise &amp; Campus Identity Screening
+              <div className="text-lg font-black tracking-[0.18em] text-[#F5F7FA]">SENTINEL ID</div>
+              <div className="text-[11px] font-medium tracking-wider uppercase text-[#55D6C2]">
+                Identity Intelligence Platform
               </div>
             </div>
-          </div>
+          </Link>
           <Link
             href="/"
-            className="text-xs font-medium text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap"
+            className="text-xs font-medium text-[#9AA9BA] hover:text-[#F0D9A3] transition-colors whitespace-nowrap"
           >
             ← Overview
           </Link>
         </div>
 
-        <div className="relative z-10 space-y-8 max-w-xl">
-          <div className="space-y-4">
-            <h1 className="text-3xl xl:text-4xl font-black tracking-tight text-white leading-tight">
-              Verify identities and documents with{" "}
-              <span className="text-[#06B6D4]">transparent evidence.</span>
+        <div className="relative z-10 flex flex-col items-center text-center space-y-6 my-auto py-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/sentinel/secure-authentication.svg"
+            alt="Biometric fingerprint authentication illustration"
+            className="w-full max-w-[340px] xl:max-w-[380px] h-auto object-contain animate-aurelion-float"
+          />
+          <div className="space-y-2.5 max-w-md">
+            <h1 className="text-2xl xl:text-3xl font-bold tracking-tight text-[#F5F7FA] leading-tight">
+              Protected Access.{" "}
+              <span className="text-[#D6B36A]">Verified Sessions.</span>
             </h1>
-            <p className="text-sm text-[#94A3B8] leading-relaxed">
-              Built for IT onboarding teams, HR verification desks, and university admissions offices.
-              Every screening result separates extracted OCR text, rule-based QR/MRZ syntax checks, and
-              uncalibrated diagnostic heuristics—never fabricated scores.
+            <p className="text-sm text-[#9AA9BA] leading-relaxed">
+              Every login requires password authentication followed by a single-use six-digit email OTP code — recorded in the tamper-evident audit chain.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-[#172438]/70 border border-[#24354F]/80 space-y-1.5">
-              <div className="flex items-center space-x-2 text-xs font-mono font-bold text-white">
-                <Building2 className="w-4 h-4 text-[#06B6D4]" />
-                <span>IT &amp; ENTERPRISE TEAMS</span>
-              </div>
-              <p className="text-xs text-[#94A3B8] leading-relaxed">
-                Pre-onboarding screening, contractor ID triage, duplicate file-hash checks, and case-scoped RBAC.
-              </p>
-            </div>
-            <div className="p-4 rounded-xl bg-[#172438]/70 border border-[#24354F]/80 space-y-1.5">
-              <div className="flex items-center space-x-2 text-xs font-mono font-bold text-white">
-                <GraduationCap className="w-4 h-4 text-[#06B6D4]" />
-                <span>COLLEGES &amp; UNIVERSITIES</span>
-              </div>
-              <p className="text-xs text-[#94A3B8] leading-relaxed">
-                Admissions packet review, exam identity checks, consent-gated processing, and exportable dossiers.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-[11px] font-mono text-[#94A3B8] pt-2">
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[11px] font-medium text-[#9AA9BA] pt-1">
             <span className="flex items-center space-x-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#06B6D4]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#55D6C2]" />
               <span>Email OTP + TOTP MFA</span>
             </span>
             <span className="flex items-center space-x-1.5">
-              <Lock className="w-3.5 h-3.5 text-[#06B6D4]" />
+              <Lock className="w-3.5 h-3.5 text-[#D6B36A]" />
               <span>AES-256-GCM Storage</span>
             </span>
             <span className="flex items-center space-x-1.5">
-              <FileCheck2 className="w-3.5 h-3.5 text-[#06B6D4]" />
+              <FileCheck2 className="w-3.5 h-3.5 text-[#55D6C2]" />
               <span>HMAC-SHA256 Audit Chain</span>
             </span>
           </div>
         </div>
 
-        <div className="relative z-10 text-[11px] font-mono text-[#94A3B8] flex items-center justify-between">
+        <div className="relative z-10 text-[11px] font-mono text-[#9AA9BA] flex items-center justify-between">
           <span>SENTINEL ID PLATFORM</span>
-          <span>Non-probabilistic technical assessment</span>
+          <span className="text-[#D6B36A]/90">Evidence-based screening</span>
         </div>
       </div>
 
@@ -235,18 +226,18 @@ export default function LoginPage() {
             <img
               src="/sentinel-logo.png"
               alt="SENTINEL ID Logo"
-              className="w-14 h-14 rounded-2xl border border-[#24354F] bg-[#0F1A2C] object-contain p-1 shadow-md mb-3"
+              className="w-14 h-14 rounded-2xl border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-1 mix-blend-lighten shadow-md mb-3"
             />
-            <h1 className="text-2xl font-black tracking-[0.16em] text-white">SENTINEL ID</h1>
-            <div className="text-[10px] font-mono tracking-[0.18em] uppercase text-[#06B6D4] mt-1">
-              Enterprise &amp; Campus Identity Screening
+            <h1 className="text-2xl font-black tracking-[0.16em] text-[#F5F7FA]">SENTINEL ID</h1>
+            <div className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#55D6C2] mt-1">
+              Identity Intelligence Platform
             </div>
           </div>
 
-          <div className="bg-[#172438]/90 border border-[#24354F] rounded-2xl shadow-lg p-7 sm:p-8 space-y-6">
+          <div className="bg-[#1B2A3C]/90 border border-[#D6B36A]/30 rounded-2xl shadow-[0_20px_50px_-20px_rgba(4,10,20,0.85)] p-7 sm:p-8 space-y-6">
             <div className="space-y-1.5">
-              <h2 className="text-xl font-bold text-white tracking-tight">Sign in to your workspace</h2>
-              <p className="text-xs text-[#94A3B8] leading-relaxed">
+              <h2 className="text-xl font-bold text-[#F5F7FA] tracking-tight">Sign in to your workspace</h2>
+              <p className="text-xs sm:text-[13px] text-[#9AA9BA] leading-relaxed">
                 Enter your registered credentials to receive a one-time six-digit email verification code.
               </p>
             </div>
@@ -254,9 +245,9 @@ export default function LoginPage() {
             {notice && !error && (
               <div
                 role="status"
-                className="p-3 rounded-lg bg-[#10B981]/12 border border-[#10B981]/35 text-[#A7F3D0] text-xs flex items-start space-x-2"
+                className="p-3 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/35 text-[#BBF7D0] text-xs flex items-start space-x-2"
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981] mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#22C55E] mt-0.5" />
                 <span>{notice}</span>
               </div>
             )}
@@ -264,9 +255,9 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="p-3 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-red-100 text-xs flex items-start space-x-2"
+                className="p-3 rounded-lg bg-[#F87171]/15 border border-[#F87171]/40 text-[#FECACA] text-xs flex items-start space-x-2"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 text-[#EF4444] mt-0.5" />
+                <AlertCircle className="w-4 h-4 shrink-0 text-[#F87171] mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
@@ -275,12 +266,12 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider mb-1.5"
+                  className="block text-[11px] font-mono text-[#F5F7FA]/90 uppercase tracking-wider mb-1.5"
                 >
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
+                  <Mail className="w-4 h-4 text-[#9AA9BA] absolute left-3 top-3" />
                   <input
                     id="login-email"
                     type="email"
@@ -290,7 +281,7 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     disabled={isLoading}
-                    className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-4 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -299,19 +290,19 @@ export default function LoginPage() {
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="login-password"
-                    className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider"
+                    className="block text-[11px] font-mono text-[#F5F7FA]/90 uppercase tracking-wider"
                   >
                     Password
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="text-[11px] font-mono text-[#60A5FA] hover:text-[#93C5FD] transition"
+                    className="text-[11px] font-mono text-[#F0D9A3] hover:text-[#D6B36A] transition"
                   >
                     Forgot password?
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
+                  <Lock className="w-4 h-4 text-[#9AA9BA] absolute left-3 top-3" />
                   <input
                     id="login-password"
                     type={showPassword ? "text" : "password"}
@@ -321,13 +312,13 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
                     disabled={isLoading}
-                    className="w-full bg-inset border border-border-subtle focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]/30 rounded-lg pl-9 pr-10 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 p-0.5 text-[#94A3B8] hover:text-[#E2E8F0] transition"
+                    className="absolute right-3 top-2.5 p-0.5 text-[#9AA9BA] hover:text-[#F5F7FA] transition"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -337,11 +328,11 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full mt-2 py-3 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm tracking-wide transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-sm"
+                className="w-full mt-2 py-3 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-sm tracking-wide transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)]"
               >
                 {isLoading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-[#0A1422] border-t-transparent rounded-full animate-spin" />
                     <span>
                       {flowState === "OTP_EMAIL_SENDING" ? "SENDING CODE..." : "SIGNING IN..."}
                     </span>
@@ -355,23 +346,23 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="pt-4 border-t border-border-subtle flex items-center justify-between text-xs text-text-muted">
+            <div className="pt-4 border-t border-[#243449] flex items-center justify-between text-xs text-[#9AA9BA]">
               <span>New to SENTINEL ID?</span>
               <Link
                 href="/register"
-                className="font-semibold text-[#60A5FA] hover:text-[#93C5FD] transition"
+                className="font-semibold text-[#F0D9A3] hover:text-[#D6B36A] transition"
               >
                 Create Account
               </Link>
             </div>
             <div className="flex lg:hidden justify-center pt-1">
-              <Link href="/" className="text-xs text-text-muted hover:text-text-primary transition">
+              <Link href="/" className="text-xs text-[#9AA9BA] hover:text-[#F5F7FA] transition">
                 ← Back to Overview
               </Link>
             </div>
           </div>
 
-          <p className="text-center text-xs text-text-muted leading-relaxed">
+          <p className="text-center text-xs text-[#9AA9BA] leading-relaxed">
             Every sign-in requires email OTP verification. Login attempts, access denials, and verification events are recorded in the tamper-evident HMAC audit trail.
           </p>
         </div>

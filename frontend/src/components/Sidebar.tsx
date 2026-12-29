@@ -125,14 +125,14 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
               <img
                 src="/sentinel-logo.png"
                 alt="SENTINEL ID Logo"
-                className="w-9 h-9 rounded-lg border border-border-subtle bg-inset object-contain p-0.5 shrink-0 transition-colors group-hover:border-[#3B82F6]/60"
+                className="w-9 h-9 rounded-lg border border-[#D6B36A]/30 bg-inset object-contain p-0.5 shrink-0 mix-blend-lighten transition-colors group-hover:border-[#D6B36A]/70"
               />
               {!isRail && (
                 <div className="min-w-0">
-                  <span className="font-bold text-text-primary tracking-[0.12em] text-sm block leading-tight truncate">
+                  <span className="font-bold text-text-primary tracking-[0.14em] text-sm block leading-tight truncate">
                     SENTINEL ID
                   </span>
-                  <div className="text-[11px] text-accent font-medium mt-0.5 truncate">
+                  <div className="text-[11px] text-[#55D6C2] font-medium mt-0.5 truncate">
                     Enterprise • Campus
                   </div>
                 </div>
@@ -176,17 +176,17 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
                         onClick={isMobileDrawer ? onCloseMobile : undefined}
                         aria-current={isActive ? "page" : undefined}
                         title={isRail ? item.label : undefined}
-                        className={`flex items-center ${
+                        className={`relative flex items-center ${
                           isRail ? "justify-center px-2" : "space-x-3 px-3"
                         } py-2.5 rounded-lg text-[13px] font-medium transition-colors border ${
                           isActive
-                            ? "bg-[#2563EB]/20 text-text-primary border-[#3B82F6]/45"
+                            ? "bg-[#D6B36A]/15 text-[#F5F7FA] border-[#D6B36A]/35 shadow-[inset_3px_0_0_#D6B36A]"
                             : "border-transparent text-text-muted hover:text-text-primary hover:bg-card"
                         }`}
                       >
                         <Icon
                           className={`w-4 h-4 shrink-0 ${
-                            isActive ? "text-[#60A5FA]" : "text-text-muted"
+                            isActive ? "text-[#D6B36A]" : "text-text-muted"
                           }`}
                         />
                         {!isRail && <span className="truncate">{item.label}</span>}
@@ -222,7 +222,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
             <>
               <div className={`flex items-center ${isRail ? "justify-center" : "space-x-3 px-1"}`}>
                 <div
-                  className="w-8 h-8 rounded-full bg-[#2563EB]/25 border border-[#3B82F6]/45 flex items-center justify-center text-xs font-bold text-text-primary shrink-0"
+                  className="w-8 h-8 rounded-full bg-[#D6B36A]/15 border border-[#D6B36A]/45 flex items-center justify-center text-xs font-bold text-[#F0D9A3] shrink-0"
                   title={isRail ? `${user.name} (${roleLabel})` : undefined}
                 >
                   {user.name.charAt(0).toUpperCase()}

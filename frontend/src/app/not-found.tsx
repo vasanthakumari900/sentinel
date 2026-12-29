@@ -19,7 +19,7 @@ export default function NotFound() {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-[#0A1422] text-sm font-medium transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Go to Dashboard</span>

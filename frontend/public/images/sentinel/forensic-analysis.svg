@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 380" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="for-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="for-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="for-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="for-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="for-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="for-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="for-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="for-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="for-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <ellipse cx="220" cy="196" rx="185" ry="145" fill="url(#for-glow-gold)"/>
+  <ellipse cx="272" cy="182" rx="135" ry="120" fill="url(#for-glow-teal)"/>
+
+  <!-- Underlying document plate -->
+  <g transform="translate(86 72)" filter="url(#for-shadow)">
+    <rect width="234" height="236" rx="18" fill="url(#for-glass)" stroke="#D6B36A" stroke-opacity="0.45" stroke-width="1.8"/>
+    <rect x="24" y="30" width="118" height="10" rx="5" fill="#9AA9BA" fill-opacity="0.38"/>
+    <rect x="24" y="54" width="186" height="8" rx="4" fill="#9AA9BA" fill-opacity="0.22"/>
+    <rect x="24" y="74" width="154" height="8" rx="4" fill="#9AA9BA" fill-opacity="0.22"/>
+    <rect x="24" y="108" width="84" height="74" rx="10" fill="#0A1422" stroke="#243449" stroke-width="1.4"/>
+    <rect x="124" y="112" width="86" height="8" rx="4" fill="#D6B36A" fill-opacity="0.5"/>
+    <rect x="124" y="132" width="68" height="8" rx="4" fill="#9AA9BA" fill-opacity="0.28"/>
+    <rect x="124" y="152" width="74" height="8" rx="4" fill="#9AA9BA" fill-opacity="0.22"/>
+    <rect x="24" y="202" width="186" height="10" rx="5" fill="#243449"/>
+  </g>
+
+  <!-- Executive gold forensic magnifying glass -->
+  <g transform="translate(274 176)" filter="url(#for-shadow)">
+    <line x1="56" y1="56" x2="120" y2="120" stroke="url(#for-gold)" stroke-width="14" stroke-linecap="round"/>
+    <circle r="78" fill="#0A1422" fill-opacity="0.88" stroke="url(#for-gold)" stroke-width="6"/>
+    <circle r="66" stroke="#55D6C2" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="4 4"/>
+    <!-- Forensic ELA micro-grid & crosshairs inside lens -->
+    <g stroke="#55D6C2" stroke-opacity="0.26" stroke-width="1">
+      <line x1="-46" y1="-22" x2="46" y2="-22"/>
+      <line x1="-54" y1="0" x2="54" y2="0"/>
+      <line x1="-46" y1="22" x2="46" y2="22"/>
+      <line x1="-22" y1="-46" x2="-22" y2="46"/>
+      <line x1="0" y1="-54" x2="0" y2="54"/>
+      <line x1="22" y1="-46" x2="22" y2="46"/>
+    </g>
+    <circle cx="14" cy="-10" r="18" stroke="#FB923C" stroke-opacity="0.85" stroke-width="2" fill="#FB923C" fill-opacity="0.14"/>
+    <circle cx="14" cy="-10" r="5" fill="#F0D9A3"/>
+    <path d="M-38 -36 A54 54 0 0 1 12 -52" stroke="#F0D9A3" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

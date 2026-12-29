@@ -51,22 +51,22 @@ export default function ForensicViewer({
   };
 
   return (
-    <div className="bg-[#172438] border border-[#24354F] rounded-xl overflow-hidden shadow-lg flex flex-col">
-      <div className="bg-[#0F1A2C] px-4 py-3 border-b border-[#24354F] flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+    <div className="bg-[#1B2A3C] border border-[#243449] rounded-xl overflow-hidden shadow-lg flex flex-col">
+      <div className="bg-[#101C2C] px-4 py-3 border-b border-[#243449] flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
         <div className="flex items-center space-x-2 text-white font-semibold">
-          <Layers className="w-4 h-4 text-[#94A3B8]" />
+          <Layers className="w-4 h-4 text-[#9AA9BA]" />
           <span>{title}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[#CBD5E1]">
           {processedSrc && (
-            <div className="flex items-center bg-[#0F1A2C] border border-[#24354F] rounded p-1 space-x-1">
+            <div className="flex items-center bg-[#101C2C] border border-[#243449] rounded p-1 space-x-1">
               <button
                 type="button"
                 onClick={() => setViewMode("OVERLAY")}
                 aria-pressed={viewMode === "OVERLAY"}
                 className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                  viewMode === "OVERLAY" ? "bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold" : "text-[#94A3B8] hover:text-[#F8FAFC]"
+                  viewMode === "OVERLAY" ? "bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold" : "text-[#9AA9BA] hover:text-[#F5F7FA]"
                 }`}
               >
                 OVERLAY
@@ -76,7 +76,7 @@ export default function ForensicViewer({
                 onClick={() => setViewMode("COMPARE")}
                 aria-pressed={viewMode === "COMPARE"}
                 className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                  viewMode === "COMPARE" ? "bg-[#06B6D4] text-[#0B1220] font-bold" : "text-[#94A3B8] hover:text-[#F8FAFC]"
+                  viewMode === "COMPARE" ? "bg-[#55D6C2] text-[#0A1422] font-bold" : "text-[#9AA9BA] hover:text-[#F5F7FA]"
                 }`}
               >
                 ORIGINAL VS PROCESSED
@@ -84,11 +84,11 @@ export default function ForensicViewer({
             </div>
           )}
 
-          <div className="flex items-center bg-[#0F1A2C] border border-[#24354F] rounded p-1 space-x-1">
+          <div className="flex items-center bg-[#101C2C] border border-[#243449] rounded p-1 space-x-1">
             <button
               type="button"
               onClick={handleZoomOut}
-              className="p-1 hover:bg-[#24354F] rounded text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="p-1 hover:bg-[#243449] rounded text-[#9AA9BA] hover:text-[#F5F7FA]"
               title="Zoom Out"
               aria-label="Zoom out"
             >
@@ -98,7 +98,7 @@ export default function ForensicViewer({
             <button
               type="button"
               onClick={handleZoomIn}
-              className="p-1 hover:bg-[#24354F] rounded text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="p-1 hover:bg-[#243449] rounded text-[#9AA9BA] hover:text-[#F5F7FA]"
               title="Zoom In"
               aria-label="Zoom in"
             >
@@ -107,7 +107,7 @@ export default function ForensicViewer({
             <button
               type="button"
               onClick={handleReset}
-              className="p-1 hover:bg-[#24354F] rounded text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="p-1 hover:bg-[#243449] rounded text-[#9AA9BA] hover:text-[#F5F7FA]"
               title="Reset Zoom"
               aria-label="Reset zoom and opacity"
             >
@@ -116,13 +116,13 @@ export default function ForensicViewer({
           </div>
 
           {derivedHeatmapSrc && (
-            <div className="flex items-center space-x-2 bg-[#0F1A2C] border border-[#24354F] rounded px-2 py-1">
+            <div className="flex items-center space-x-2 bg-[#101C2C] border border-[#243449] rounded px-2 py-1">
               <button
                 type="button"
                 onClick={() => setShowOverlay(!showOverlay)}
                 aria-pressed={showOverlay}
                 className={`flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-mono ${
-                  showOverlay ? "bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold" : "text-[#94A3B8]"
+                  showOverlay ? "bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold" : "text-[#9AA9BA]"
                 }`}
               >
                 <Eye className="w-3 h-3" />
@@ -152,8 +152,8 @@ export default function ForensicViewer({
               aria-pressed={showBoxes}
               className={`flex items-center space-x-1 px-2 py-1 rounded border text-[11px] font-mono ${
                 showBoxes
-                  ? "bg-[#1E2F4A] text-white border-[#334B6E]"
-                  : "bg-[#172438] text-[#94A3B8] border-[#24354F]"
+                  ? "bg-[#243449] text-white border-[#344A63]"
+                  : "bg-[#1B2A3C] text-[#9AA9BA] border-[#243449]"
               }`}
             >
               <ShieldAlert className="w-3.5 h-3.5 text-[#CBD5E1]" />
@@ -163,32 +163,32 @@ export default function ForensicViewer({
         </div>
       </div>
 
-      <div className="relative w-full min-h-[460px] bg-[#0F1A2C] overflow-auto flex items-center justify-center p-4 cyber-grid select-none">
+      <div className="relative w-full min-h-[460px] bg-[#101C2C] overflow-auto flex items-center justify-center p-4 cyber-grid select-none">
         {viewMode === "COMPARE" && processedSrc ? (
           <div
             className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-4xl transition-transform duration-150 origin-center"
             style={{ transform: `scale(${zoom})` }}
           >
             <div className="space-y-2 flex flex-col items-center">
-              <div className="text-[10px] font-mono text-[#94A3B8] uppercase tracking-wider">
+              <div className="text-[10px] font-mono text-[#9AA9BA] uppercase tracking-wider">
                 ORIGINAL EVIDENCE (UNCHANGED BYTES)
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={originalSrc}
                 alt="Original Uploaded Document"
-                className="max-h-[380px] max-w-full object-contain rounded border border-[#24354F] shadow-lg block"
+                className="max-h-[380px] max-w-full object-contain rounded border border-[#243449] shadow-lg block"
               />
             </div>
             <div className="space-y-2 flex flex-col items-center">
-              <div className="text-[10px] font-mono text-[#06B6D4] uppercase tracking-wider">
+              <div className="text-[10px] font-mono text-[#55D6C2] uppercase tracking-wider">
                 PROCESSED / ALIGNED PREVIEW (DERIVED)
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={processedSrc}
                 alt="Preprocessed and Aligned Document Preview"
-                className="max-h-[380px] max-w-full object-contain rounded border border-[#06B6D4]/50 shadow-lg block"
+                className="max-h-[380px] max-w-full object-contain rounded border border-[#55D6C2]/50 shadow-lg block"
               />
             </div>
           </div>
@@ -203,7 +203,7 @@ export default function ForensicViewer({
             src={originalSrc}
             alt="Original Evidence"
             onLoad={handleImageLoad}
-            className="max-h-[400px] max-w-full object-contain rounded border border-[#24354F] shadow-lg block"
+            className="max-h-[400px] max-w-full object-contain rounded border border-[#243449] shadow-lg block"
           />
 
           {derivedHeatmapSrc && showOverlay && (
@@ -227,7 +227,7 @@ export default function ForensicViewer({
               return (
                 <div
                   key={i}
-                  className="absolute border-2 border-[#06B6D4] bg-[#06B6D4]/15 pointer-events-auto cursor-help group"
+                  className="absolute border-2 border-[#55D6C2] bg-[#55D6C2]/15 pointer-events-auto cursor-help group"
                   style={{
                     left: `${leftPct}%`,
                     top: `${topPct}%`,
@@ -236,7 +236,7 @@ export default function ForensicViewer({
                   }}
                 >
                   {region.reason && (
-                    <div className="hidden group-hover:block absolute bottom-full mb-1 left-0 bg-[#0F1A2C] border border-[#334B6E] text-white text-[10px] font-mono px-2 py-1 rounded shadow-lg whitespace-nowrap z-30">
+                    <div className="hidden group-hover:block absolute bottom-full mb-1 left-0 bg-[#101C2C] border border-[#344A63] text-white text-[10px] font-mono px-2 py-1 rounded shadow-lg whitespace-nowrap z-30">
                       {region.reason}
                     </div>
                   )}
@@ -247,7 +247,7 @@ export default function ForensicViewer({
         )}
       </div>
 
-      <div className="bg-[#0F1A2C] px-4 py-2 border-t border-[#24354F] text-[11px] font-mono text-[#94A3B8] flex items-center justify-between">
+      <div className="bg-[#101C2C] px-4 py-2 border-t border-[#243449] text-[11px] font-mono text-[#9AA9BA] flex items-center justify-between">
         <span>MODE: HIGH-RESOLUTION FORENSIC OVERLAY</span>
         <div className="flex items-center space-x-3">
           <span className="flex items-center space-x-1">
@@ -255,7 +255,7 @@ export default function ForensicViewer({
             <span>Neutral: Uniform baseline</span>
           </span>
           <span className="flex items-center space-x-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#06B6D4] inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#55D6C2] inline-block" />
             <span>Highlight: Recompression error variance</span>
           </span>
         </div>

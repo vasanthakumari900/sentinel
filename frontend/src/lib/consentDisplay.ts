@@ -20,7 +20,7 @@ export type ConsentStatusMeta = BadgeMeta & {
 
 const UNKNOWN_META: BadgeMeta = {
   label: "UNKNOWN",
-  badgeStyle: "bg-[#0F1A2C] text-[#94A3B8] border-[#24354F]",
+  badgeStyle: "bg-[#101C2C] text-[#9AA9BA] border-[#243449]",
   description: "Consent status could not be interpreted. Biometric processing is treated as blocked.",
 };
 
@@ -30,7 +30,7 @@ export function getConsentStatusMeta(status: string | null | undefined): Consent
     return {
       status: "GRANTED",
       label: "GRANTED",
-      badgeStyle: "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40",
+      badgeStyle: "bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/40",
       description: "Explicit biometric consent is recorded for this case. Biometric processing is permitted.",
       isGranted: true,
       isWithdrawn: false,
@@ -40,7 +40,7 @@ export function getConsentStatusMeta(status: string | null | undefined): Consent
     return {
       status: "WITHDRAWN",
       label: "WITHDRAWN",
-      badgeStyle: "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/40",
+      badgeStyle: "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40",
       description: "Biometric consent is withdrawn. Biometric processing is blocked for this case.",
       isGranted: false,
       isWithdrawn: true,
@@ -50,7 +50,7 @@ export function getConsentStatusMeta(status: string | null | undefined): Consent
     return {
       status: "NOT_REQUESTED",
       label: "NOT REQUESTED",
-      badgeStyle: "bg-[#0F1A2C] text-[#CBD5E1] border-[#334B6E]",
+      badgeStyle: "bg-[#101C2C] text-[#CBD5E1] border-[#344A63]",
       description: "No explicit biometric consent is recorded. Biometric processing is blocked.",
       isGranted: false,
       isWithdrawn: false,
@@ -72,7 +72,7 @@ export function getErasureStatusMeta(status: string | null | undefined): Erasure
     return {
       status: "ERASED",
       label: "ERASED",
-      badgeStyle: "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40",
+      badgeStyle: "bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/40",
       description: "Application-level biometric records and managed artifacts were verified unlinked or scrubbed.",
       isPartialFailure: false,
       isLegalHoldSuspended: false,
@@ -83,7 +83,7 @@ export function getErasureStatusMeta(status: string | null | undefined): Erasure
     return {
       status: "PARTIAL_FAILURE",
       label: "PARTIAL FAILURE",
-      badgeStyle: "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/40",
+      badgeStyle: "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40",
       description:
         "Consent is withdrawn, but one or more biometric artifacts failed deletion verification. Data may remain on storage.",
       isPartialFailure: true,
@@ -95,7 +95,7 @@ export function getErasureStatusMeta(status: string | null | undefined): Erasure
     return {
       status: "SUSPENDED_LEGAL_HOLD",
       label: "SUSPENDED — LEGAL HOLD",
-      badgeStyle: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40",
+      badgeStyle: "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/40",
       description:
         "Consent is withdrawn and active analysis is scrubbed. Legally held biometric files or reports are preserved with restricted access.",
       isPartialFailure: false,
@@ -107,7 +107,7 @@ export function getErasureStatusMeta(status: string | null | undefined): Erasure
     return {
       status: "PENDING",
       label: "PENDING",
-      badgeStyle: "bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/40",
+      badgeStyle: "bg-[#3B82F6]/15 text-[#3B82F6] border-[#D6B36A]/40",
       description: "Erasure is queued but not yet verified.",
       isPartialFailure: false,
       isLegalHoldSuspended: false,
@@ -118,7 +118,7 @@ export function getErasureStatusMeta(status: string | null | undefined): Erasure
     return {
       status: "NONE",
       label: "NOT APPLICABLE",
-      badgeStyle: "bg-[#0F1A2C] text-[#CBD5E1] border-[#334B6E]",
+      badgeStyle: "bg-[#101C2C] text-[#CBD5E1] border-[#344A63]",
       description: "No biometric artifacts required erasure for this case.",
       isPartialFailure: false,
       isLegalHoldSuspended: false,
@@ -207,7 +207,7 @@ export function getWithdrawalOutcomeMeta(
     return {
       headline: "CONSENT WITHDRAWN — ERASURE INCOMPLETE",
       severity: "ERROR",
-      panelStyle: "bg-[#EF4444]/10 border-[#EF4444]/40 text-red-100",
+      panelStyle: "bg-[#F87171]/10 border-[#F87171]/40 text-red-100",
       isPartialFailure: true,
       isLegalHoldSuspended: false,
       isIdempotentReplay: Boolean(result.idempotent_replay),
@@ -217,7 +217,7 @@ export function getWithdrawalOutcomeMeta(
     return {
       headline: "CONSENT WITHDRAWN — LEGALLY HELD BIOMETRIC DATA RETAINED",
       severity: "WARNING",
-      panelStyle: "bg-[#F59E0B]/10 border-[#F59E0B]/40 text-amber-100",
+      panelStyle: "bg-[#FBBF24]/10 border-[#FBBF24]/40 text-amber-100",
       isPartialFailure: false,
       isLegalHoldSuspended: true,
       isIdempotentReplay: Boolean(result.idempotent_replay),
@@ -227,7 +227,7 @@ export function getWithdrawalOutcomeMeta(
     return {
       headline: "CONSENT ALREADY WITHDRAWN",
       severity: "SUCCESS",
-      panelStyle: "bg-[#0F1A2C] border-[#24354F] text-[#E2E8F0]",
+      panelStyle: "bg-[#101C2C] border-[#243449] text-[#E2E8F0]",
       isPartialFailure: false,
       isLegalHoldSuspended: false,
       isIdempotentReplay: true,
@@ -236,7 +236,7 @@ export function getWithdrawalOutcomeMeta(
   return {
     headline: "BIOMETRIC CONSENT WITHDRAWN",
     severity: "SUCCESS",
-    panelStyle: "bg-[#10B981]/10 border-[#10B981]/40 text-emerald-100",
+    panelStyle: "bg-[#22C55E]/10 border-[#22C55E]/40 text-emerald-100",
     isPartialFailure: false,
     isLegalHoldSuspended: false,
     isIdempotentReplay: false,

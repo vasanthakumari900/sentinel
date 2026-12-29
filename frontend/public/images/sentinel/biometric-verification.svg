@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 380" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="bio-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="bio-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="bio-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="bio-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="bio-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="bio-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bio-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="bio-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bio-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <ellipse cx="240" cy="192" rx="170" ry="150" fill="url(#bio-glow-teal)"/>
+  <ellipse cx="240" cy="192" rx="135" ry="130" fill="url(#bio-glow-gold)"/>
+  <circle cx="240" cy="192" r="144" stroke="#D6B36A" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="5 6"/>
+  <circle cx="240" cy="192" r="118" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1"/>
+
+  <!-- Biometric framing brackets -->
+  <g stroke="url(#bio-gold)" stroke-width="3.4" stroke-linecap="round">
+    <path d="M126 112 V72 H166"/>
+    <path d="M354 112 V72 H314"/>
+    <path d="M126 272 V312 H166"/>
+    <path d="M354 272 V312 H314"/>
+  </g>
+
+  <!-- Abstract geometric landmark mesh (non-identifying) -->
+  <ellipse cx="240" cy="194" rx="84" ry="108" fill="#101C2C" fill-opacity="0.62" stroke="#D6B36A" stroke-opacity="0.35" stroke-width="1.5"/>
+  <g>
+    <line x1="240" y1="96" x2="186" y2="128" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="240" y1="96" x2="294" y2="128" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="186" y1="128" x2="164" y2="186" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="294" y1="128" x2="316" y2="186" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="186" y1="128" x2="206" y2="174" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="294" y1="128" x2="274" y2="174" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="206" y1="174" x2="240" y2="198" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="274" y1="174" x2="240" y2="198" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="206" y1="174" x2="274" y2="174" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="164" y1="186" x2="190" y2="240" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="316" y1="186" x2="290" y2="240" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="190" y1="240" x2="240" y2="258" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="290" y1="240" x2="240" y2="258" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="240" y1="198" x2="240" y2="258" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="240" y1="258" x2="240" y2="294" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="190" y1="240" x2="240" y2="294" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="290" y1="240" x2="240" y2="294" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="186" y1="128" x2="294" y2="128" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="164" y1="186" x2="206" y2="174" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <line x1="316" y1="186" x2="274" y2="174" stroke="#55D6C2" stroke-opacity="0.48" stroke-width="1.4"/>
+    <circle cx="240" cy="96" r="4.5" fill="#F0D9A3"/>
+    <circle cx="186" cy="128" r="3.5" fill="#55D6C2"/>
+    <circle cx="294" cy="128" r="3.5" fill="#55D6C2"/>
+    <circle cx="164" cy="186" r="3.5" fill="#55D6C2"/>
+    <circle cx="316" cy="186" r="3.5" fill="#55D6C2"/>
+    <circle cx="206" cy="174" r="3.5" fill="#F0D9A3"/>
+    <circle cx="274" cy="174" r="3.5" fill="#F0D9A3"/>
+    <circle cx="240" cy="198" r="4.5" fill="#F0D9A3"/>
+    <circle cx="190" cy="240" r="3.5" fill="#55D6C2"/>
+    <circle cx="290" cy="240" r="3.5" fill="#55D6C2"/>
+    <circle cx="240" cy="258" r="3.5" fill="#55D6C2"/>
+    <circle cx="240" cy="294" r="4.5" fill="#F0D9A3"/>
+  </g>
+
+  <!-- Horizontal biometric scan bar -->
+  <line x1="118" y1="192" x2="362" y2="192" stroke="#55D6C2" stroke-width="2.2" filter="url(#bio-blur)"/>
+  <circle cx="240" cy="192" r="3.5" fill="#F0D9A3"/>
+</svg>

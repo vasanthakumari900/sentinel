@@ -95,3 +95,18 @@ test-results/
 *.pfx
 *.jks
 *.keystore
+
+# Generated synthetic evaluation datasets (keep manifest.json tracked)
+/backend/evaluation/datasets/copymove_images/
+/backend/evaluation/datasets/ela_images/
+/backend/evaluation/datasets/noise_images/
+/backend/evaluation/datasets/ocr_pdfs/
+/backend/evaluation/datasets/qr_cards/
+
+# Local runtime storage, logs, dumps, archives, and PID files
+/backend/storage/
+/backend/logs/
+*.dump
+*.zip
+*.tar.gz
+*.pid

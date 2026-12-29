@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 380" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="evid-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3"/>
+      <stop offset="50%" stop-color="#D6B36A"/>
+      <stop offset="100%" stop-color="#A98B51"/>
+    </linearGradient>
+    <linearGradient id="evid-gold-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D9A3" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#A98B51" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="evid-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#55D6C2"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="evid-glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243449" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#1B2A3C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0A1422" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="evid-glass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C4059" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#101C2C" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="evid-glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D6B36A" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#D6B36A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#D6B36A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="evid-glow-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#55D6C2" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#55D6C2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#55D6C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="evid-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="evid-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#050B14" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <ellipse cx="240" cy="190" rx="185" ry="145" fill="url(#evid-glow-gold)"/>
+  <ellipse cx="240" cy="190" rx="125" ry="125" fill="url(#evid-glow-teal)"/>
+  <circle cx="240" cy="190" r="144" stroke="#D6B36A" stroke-opacity="0.22" stroke-width="1.2"/>
+  <line x1="384.0" y1="190.0" x2="392.0" y2="190.0" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="385.8" y1="215.7" x2="389.7" y2="216.4" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="379.1" y1="240.6" x2="382.8" y2="242.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="368.2" y1="264.0" x2="371.6" y2="266.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="353.4" y1="285.1" x2="356.4" y2="287.7" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="335.1" y1="303.4" x2="337.7" y2="306.4" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="312.0" y1="314.7" x2="316.0" y2="321.6" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="290.6" y1="329.1" x2="292.0" y2="332.8" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="265.7" y1="335.8" x2="266.4" y2="339.7" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="240.0" y1="338.0" x2="240.0" y2="342.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="214.3" y1="335.8" x2="213.6" y2="339.7" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="189.4" y1="329.1" x2="188.0" y2="332.8" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="168.0" y1="314.7" x2="164.0" y2="321.6" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="144.9" y1="303.4" x2="142.3" y2="306.4" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="126.6" y1="285.1" x2="123.6" y2="287.7" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="111.8" y1="264.0" x2="108.4" y2="266.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="100.9" y1="240.6" x2="97.2" y2="242.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="94.2" y1="215.7" x2="90.3" y2="216.4" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="96.0" y1="190.0" x2="88.0" y2="190.0" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="94.2" y1="164.3" x2="90.3" y2="163.6" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="100.9" y1="139.4" x2="97.2" y2="138.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="111.8" y1="116.0" x2="108.4" y2="114.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="126.6" y1="94.9" x2="123.6" y2="92.3" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="144.9" y1="76.6" x2="142.3" y2="73.6" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="168.0" y1="65.3" x2="164.0" y2="58.4" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="189.4" y1="50.9" x2="188.0" y2="47.2" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="214.3" y1="44.2" x2="213.6" y2="40.3" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="240.0" y1="42.0" x2="240.0" y2="38.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="265.7" y1="44.2" x2="266.4" y2="40.3" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="290.6" y1="50.9" x2="292.0" y2="47.2" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="312.0" y1="65.3" x2="316.0" y2="58.4" stroke="#55D6C2" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="335.1" y1="76.6" x2="337.7" y2="73.6" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="353.4" y1="94.9" x2="356.4" y2="92.3" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="368.2" y1="116.0" x2="371.6" y2="114.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="379.1" y1="139.4" x2="382.8" y2="138.0" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <line x1="385.8" y1="164.3" x2="389.7" y2="163.6" stroke="#55D6C2" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+
+  <!-- Hexagonal gold vault seal -->
+  <g filter="url(#evid-shadow)">
+    <polygon points="240,56 352,122 352,258 240,324 128,258 128,122" fill="url(#evid-glass-hi)" stroke="url(#evid-gold)" stroke-width="3"/>
+    <polygon points="240,80 330,134 330,246 240,300 150,246 150,134" fill="#0A1422" fill-opacity="0.65" stroke="#55D6C2" stroke-opacity="0.38" stroke-width="1.2"/>
+    <!-- Inner protected document emblem -->
+    <rect x="196" y="132" width="88" height="112" rx="12" fill="#1B2A3C" stroke="url(#evid-gold)" stroke-width="2"/>
+    <rect x="212" y="152" width="56" height="8" rx="4" fill="#D6B36A" fill-opacity="0.85"/>
+    <rect x="212" y="168" width="44" height="6" rx="3" fill="#9AA9BA" fill-opacity="0.45"/>
+    <rect x="212" y="182" width="50" height="6" rx="3" fill="#9AA9BA" fill-opacity="0.30"/>
+    <!-- Integrity seal checkmark -->
+    <circle cx="240" cy="218" r="18" fill="#0A1422" stroke="#55D6C2" stroke-width="2"/>
+    <path d="M231 218 L237 224 L250 211" stroke="#55D6C2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

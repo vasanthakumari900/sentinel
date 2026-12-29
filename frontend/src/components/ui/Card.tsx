@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={clsx(
-        "rounded-xl bg-card border border-border-subtle p-5 sm:p-6",
+        "rounded-xl bg-card border border-border-subtle shadow-[0_10px_28px_-16px_rgba(4,10,20,0.75)] p-5 sm:p-6",
         className
       )}
       {...props}
