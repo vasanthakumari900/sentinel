@@ -209,8 +209,11 @@ export default function HistoryPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="border-b border-border-subtle pb-4">
-          <h1 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">Screening History</h1>
+        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4">
+          <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
+            Screening Archive
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-text-primary tracking-tight mt-0.5">Screening History</h1>
           <p className="text-xs sm:text-[13px] text-text-muted mt-1">
             Search, filter, sort, and export completed or in-progress screening dossiers.
           </p>

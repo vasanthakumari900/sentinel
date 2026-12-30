@@ -31,6 +31,8 @@ module.exports = {
         },
         aurelion: {
           deep: "#0A1422",
+          void: "#040812",
+          obsidian: "#070D19",
           navy: "#101C2C",
           slate: "#1B2A3C",
           surface: "#243449",
@@ -38,6 +40,10 @@ module.exports = {
           goldSoft: "#F0D9A3",
           goldMuted: "#A98B51",
           teal: "#55D6C2",
+          cyan: "#06B6D4",
+          cyanBright: "#22D3EE",
+          electric: "#3B82F6",
+          electricSoft: "#60A5FA",
           text: "#F5F7FA",
           secondary: "#9AA9BA",
           muted: "#718096",
@@ -77,9 +83,21 @@ module.exports = {
           "0%, 100%": { transform: "translateY(0px)" },
           "50%": { transform: "translateY(-8px)" },
         },
+        "aurelion-scan": {
+          "0%": { transform: "translateY(-10%)", opacity: "0" },
+          "18%": { opacity: "0.75" },
+          "82%": { opacity: "0.75" },
+          "100%": { transform: "translateY(110%)", opacity: "0" },
+        },
+        "aurelion-pulse-ring": {
+          "0%, 100%": { opacity: "0.45", transform: "scale(1)" },
+          "50%": { opacity: "0.85", transform: "scale(1.03)" },
+        },
       },
       animation: {
         "aurelion-float": "aurelion-float 6.5s ease-in-out infinite",
+        "aurelion-scan": "aurelion-scan 4.8s ease-in-out infinite",
+        "aurelion-pulse-ring": "aurelion-pulse-ring 4.2s ease-in-out infinite",
       },
       fontFamily: {
         sans: [
@@ -89,6 +107,14 @@ module.exports = {
           "-apple-system",
           "Segoe UI",
           "Roboto",
+          "sans-serif",
+        ],
+        display: [
+          "var(--font-space-grotesk)",
+          "Space Grotesk",
+          "var(--font-inter)",
+          "Inter",
+          "system-ui",
           "sans-serif",
         ],
         mono: [

@@ -43,10 +43,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-text-primary">
+    <div className="flex h-screen overflow-hidden bg-[#040812] text-text-primary">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#D6B36A] focus:text-[#0A1422] focus:text-sm focus:font-semibold focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#D6B36A] focus:text-[#040812] focus:text-sm focus:font-semibold focus:shadow-lg"
       >
         Skip to main content
       </a>
@@ -56,7 +56,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 overflow-y-auto p-4 sm:p-6 bg-background outline-none"
+          className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#050B16] outline-none"
         >
           {children}
         </main>

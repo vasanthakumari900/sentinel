@@ -1,8 +1,21 @@
 "use client";
 
 import React, { Suspense, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+
+const AuthShieldScene = dynamic(() => import("@/components/three/AuthShieldScene"), {
+  ssr: false,
+  loading: () => (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src="/images/sentinel/password-recovery.svg"
+      alt="Secure password reset illustration"
+      className="w-full max-w-[300px] h-auto object-contain animate-aurelion-float"
+    />
+  ),
+});
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { evaluatePasswordStrength } from "@/lib/passwordStrength";
 import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Lock } from "lucide-react";
@@ -60,9 +73,9 @@ function ResetPasswordForm() {
   };
 
   return (
-    <div className="bg-[#101C2C]/85 backdrop-blur-xl border border-[#344A63]/70 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5">
+    <div className="aurelion-glass border-[#D6B36A]/25 rounded-2xl p-6 sm:p-8 space-y-5">
       <div className="space-y-1">
-        <h2 className="text-lg font-bold text-white tracking-tight">Choose a new password</h2>
+        <h2 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">Choose a new password</h2>
         <p className="text-xs text-[#9AA9BA] leading-relaxed">
           Completing this reset immediately signs out all previously active sessions.
         </p>
@@ -202,33 +215,32 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen bg-[#0A1422] text-[#F5F7FA] flex flex-col lg:flex-row">
-      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#243449] aurelion-hero-bg p-12 flex-col justify-between">
-        <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+    <div className="min-h-screen bg-[#040812] text-[#F5F7FA] flex flex-col lg:flex-row">
+      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#1E2E44] aurelion-3d-stage-bg p-12 flex-col justify-between">
+        <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
         <div className="relative z-10 flex items-center space-x-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/sentinel-logo.png"
             alt="SENTINEL ID Logo"
-            className="w-10 h-10 rounded-xl border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-0.5 mix-blend-lighten"
+            className="w-10 h-10 rounded-xl border border-[#22D3EE]/35 bg-[#070D19] object-contain p-0.5 mix-blend-lighten"
           />
           <div>
-            <div className="text-base font-black tracking-[0.18em] text-[#F5F7FA]">SENTINEL ID</div>
-            <div className="text-[11px] font-medium tracking-wider uppercase text-[#55D6C2]">
+            <div className="font-display text-base font-bold tracking-[0.16em] text-[#F5F7FA]">SENTINEL ID</div>
+            <div className="text-[11px] font-mono tracking-[0.12em] uppercase text-[#22D3EE]">
               Password Reset
             </div>
           </div>
         </div>
         <div className="relative z-10 flex flex-col items-center text-center space-y-5 my-auto">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/sentinel/password-recovery.svg"
-            alt="Secure password reset illustration"
-            className="w-full max-w-[330px] h-auto object-contain animate-aurelion-float"
+          <AuthShieldScene
+            fallbackSrc="/images/sentinel/password-recovery.svg"
+            fallbackAlt="Secure password reset illustration"
+            accent="blue"
           />
           <div className="space-y-2 max-w-sm">
-            <h1 className="text-2xl font-bold text-[#F5F7FA] tracking-tight">
-              Restore Protected <span className="text-[#D6B36A]">Access</span>
+            <h1 className="font-display text-2xl font-bold text-[#F5F7FA] tracking-tight">
+              Restore Protected <span className="aurelion-neon-gold">Access</span>
             </h1>
             <p className="text-sm text-[#9AA9BA] leading-relaxed">
               Setting a new password immediately invalidates all prior sessions across devices.

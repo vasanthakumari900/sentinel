@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ZoomIn, ZoomOut, RotateCcw, Layers, Eye, ShieldAlert } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ZoomIn, ZoomOut, RotateCcw, Layers, Eye, ShieldAlert, Box } from "lucide-react";
+
+const ForensicStackScene = dynamic(() => import("@/components/three/ForensicStackScene"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[360px] sm:h-[440px] flex items-center justify-center text-xs font-mono text-[#9AA9BA]">
+      Initializing 3D forensic layer stack…
+    </div>
+  ),
+});
 
 interface Region {
   x: number;
@@ -13,6 +23,7 @@ interface Region {
 
 interface Props {
   originalSrc: string;
+  originalLabel?: string;
   processedSrc?: string;
   derivedHeatmapSrc?: string;
   suspiciousRegions?: Region[];
@@ -21,6 +32,7 @@ interface Props {
 
 export default function ForensicViewer({
   originalSrc,
+  originalLabel = "01 Original",
   processedSrc,
   derivedHeatmapSrc,
   suspiciousRegions = [],
@@ -30,7 +42,10 @@ export default function ForensicViewer({
   const [opacity, setOpacity] = useState(0.6);
   const [showOverlay, setShowOverlay] = useState(true);
   const [showBoxes, setShowBoxes] = useState(true);
-  const [viewMode, setViewMode] = useState<"OVERLAY" | "COMPARE">("OVERLAY");
+  const [showOrigLayer, setShowOrigLayer] = useState(true);
+  const [showProcLayer, setShowProcLayer] = useState(true);
+  const [exploded3D, setExploded3D] = useState(true);
+  const [viewMode, setViewMode] = useState<"OVERLAY" | "COMPARE" | "STACK3D">("OVERLAY");
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -59,30 +74,41 @@ export default function ForensicViewer({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[#CBD5E1]">
-          {processedSrc && (
-            <div className="flex items-center bg-[#101C2C] border border-[#243449] rounded p-1 space-x-1">
-              <button
-                type="button"
-                onClick={() => setViewMode("OVERLAY")}
-                aria-pressed={viewMode === "OVERLAY"}
-                className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                  viewMode === "OVERLAY" ? "bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold" : "text-[#9AA9BA] hover:text-[#F5F7FA]"
-                }`}
-              >
-                OVERLAY
-              </button>
+          <div className="flex items-center bg-[#070D19] border border-[#1E2E44] rounded p-1 space-x-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("OVERLAY")}
+              aria-pressed={viewMode === "OVERLAY"}
+              className={`px-2 py-0.5 rounded text-[11px] font-mono ${
+                viewMode === "OVERLAY" ? "bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold" : "text-[#9AA9BA] hover:text-[#F5F7FA]"
+              }`}
+            >
+              OVERLAY
+            </button>
+            {processedSrc && (
               <button
                 type="button"
                 onClick={() => setViewMode("COMPARE")}
                 aria-pressed={viewMode === "COMPARE"}
                 className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                  viewMode === "COMPARE" ? "bg-[#55D6C2] text-[#0A1422] font-bold" : "text-[#9AA9BA] hover:text-[#F5F7FA]"
+                  viewMode === "COMPARE" ? "bg-[#55D6C2] text-[#040812] font-bold" : "text-[#9AA9BA] hover:text-[#F5F7FA]"
                 }`}
               >
                 ORIGINAL VS PROCESSED
               </button>
-            </div>
-          )}
+            )}
+            <button
+              type="button"
+              onClick={() => setViewMode("STACK3D")}
+              aria-pressed={viewMode === "STACK3D"}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono ${
+                viewMode === "STACK3D" ? "bg-[#22D3EE] text-[#040812] font-bold" : "text-[#9AA9BA] hover:text-[#E6FBFF]"
+              }`}
+            >
+              <Box className="w-3 h-3" aria-hidden="true" />
+              <span>3D LAYER STACK</span>
+            </button>
+          </div>
 
           <div className="flex items-center bg-[#101C2C] border border-[#243449] rounded p-1 space-x-1">
             <button
@@ -163,8 +189,92 @@ export default function ForensicViewer({
         </div>
       </div>
 
-      <div className="relative w-full min-h-[460px] bg-[#101C2C] overflow-auto flex items-center justify-center p-4 cyber-grid select-none">
-        {viewMode === "COMPARE" && processedSrc ? (
+      <div className="relative w-full min-h-[460px] bg-[#070D19] overflow-auto flex flex-col items-center justify-center p-4 cyber-grid select-none">
+        {viewMode === "STACK3D" ? (
+          <div className="w-full space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-mono">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowOrigLayer((v) => !v)}
+                  aria-pressed={showOrigLayer}
+                  className={`px-2.5 py-1 rounded border ${
+                    showOrigLayer
+                      ? "bg-[#1B2A3C] border-[#F0D9A3]/60 text-[#F0D9A3]"
+                      : "bg-[#040812] border-[#1E2E44] text-[#9AA9BA]"
+                  }`}
+                >
+                  {originalLabel}
+                </button>
+                <button
+                  type="button"
+                  disabled={!processedSrc}
+                  onClick={() => setShowProcLayer((v) => !v)}
+                  aria-pressed={Boolean(processedSrc && showProcLayer)}
+                  className={`px-2.5 py-1 rounded border disabled:opacity-45 disabled:cursor-not-allowed ${
+                    processedSrc && showProcLayer
+                      ? "bg-[#1B2A3C] border-[#55D6C2]/60 text-[#55D6C2]"
+                      : "bg-[#040812] border-[#1E2E44] text-[#9AA9BA]"
+                  }`}
+                >
+                  {processedSrc ? "02 Preprocessed" : "02 Preprocessed (Unavailable)"}
+                </button>
+                <button
+                  type="button"
+                  disabled={!derivedHeatmapSrc}
+                  onClick={() => setShowOverlay((v) => !v)}
+                  aria-pressed={Boolean(derivedHeatmapSrc && showOverlay)}
+                  className={`px-2.5 py-1 rounded border disabled:opacity-45 disabled:cursor-not-allowed ${
+                    derivedHeatmapSrc && showOverlay
+                      ? "bg-[#1B2A3C] border-[#22D3EE]/60 text-[#22D3EE]"
+                      : "bg-[#040812] border-[#1E2E44] text-[#9AA9BA]"
+                  }`}
+                >
+                  {derivedHeatmapSrc ? "03 ELA Heatmap" : "03 ELA Heatmap (Unavailable)"}
+                </button>
+                <button
+                  type="button"
+                  disabled={suspiciousRegions.length === 0}
+                  onClick={() => setShowBoxes((v) => !v)}
+                  aria-pressed={suspiciousRegions.length > 0 && showBoxes}
+                  className={`px-2.5 py-1 rounded border disabled:opacity-45 disabled:cursor-not-allowed ${
+                    suspiciousRegions.length > 0 && showBoxes
+                      ? "bg-[#1B2A3C] border-[#60A5FA]/60 text-[#DBEAFE]"
+                      : "bg-[#040812] border-[#1E2E44] text-[#9AA9BA]"
+                  }`}
+                >
+                  {suspiciousRegions.length > 0
+                    ? `04 Anomaly ROI (${suspiciousRegions.length})`
+                    : "04 Anomaly ROI (None Reported)"}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExploded3D((v) => !v)}
+                aria-pressed={exploded3D}
+                className="px-2.5 py-1 rounded border border-[#22D3EE]/45 bg-[#0D2136] text-[#E6FBFF]"
+              >
+                {exploded3D ? "Collapse Stack" : "Explode Stack"}
+              </button>
+            </div>
+            <div className="rounded-xl border border-[#1E2E44] bg-[#040812]/80 overflow-hidden">
+              <ForensicStackScene
+                originalSrc={originalSrc}
+                processedSrc={processedSrc}
+                heatmapSrc={derivedHeatmapSrc}
+                suspiciousRegions={suspiciousRegions}
+                showOriginal={showOrigLayer}
+                showProcessed={Boolean(processedSrc && showProcLayer)}
+                showHeatmap={Boolean(derivedHeatmapSrc && showOverlay)}
+                showRegions={suspiciousRegions.length > 0 && showBoxes}
+                exploded={exploded3D}
+              />
+            </div>
+            <div className="text-[10px] font-mono text-[#9AA9BA] text-center">
+              Drag to orbit • Displays actual authenticated evidence blobs only • Unavailable layers are never fabricated.
+            </div>
+          </div>
+        ) : viewMode === "COMPARE" && processedSrc ? (
           <div
             className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-4xl transition-transform duration-150 origin-center"
             style={{ transform: `scale(${zoom})` }}

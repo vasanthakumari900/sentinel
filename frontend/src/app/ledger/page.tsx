@@ -1,13 +1,23 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import AppShell from "@/components/AppShell";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/clientHelpers";
 import { useAuth } from "@/lib/auth-context";
 import { ChainVerifyResult, LedgerRecordItem, LedgerStatusInfo } from "@/lib/types";
-import { Search, ShieldCheck, Copy, Check, Info, AlertCircle, X } from "lucide-react";
+import { Search, ShieldCheck, Copy, Check, Info, AlertCircle, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/Skeleton";
+
+const AuditLedgerChainScene = dynamic(() => import("@/components/three/AuditLedgerChainScene"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[220px] sm:h-[260px] rounded-xl bg-[#050B16]/85 border border-[#1E2E44] flex items-center justify-center text-xs font-mono text-[#9AA9BA]">
+      Loading 3D hash-chain view…
+    </div>
+  ),
+});
 
 export default function IntegrityLedgerPage() {
   const [records, setRecords] = useState<LedgerRecordItem[]>([]);
@@ -18,6 +28,7 @@ export default function IntegrityLedgerPage() {
   const [copyError, setCopyError] = useState("");
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedChainIndex, setSelectedChainIndex] = useState(0);
   const { isInvestigator } = useAuth();
 
   useEffect(() => {
@@ -67,11 +78,13 @@ export default function IntegrityLedgerPage() {
       r.document_hash.toLowerCase().includes(search.toLowerCase()) ||
       r.case_reference.toLowerCase().includes(search.toLowerCase())
   );
+  const safeSelectedIdx = filtered.length > 0 ? Math.min(selectedChainIndex, filtered.length - 1) : 0;
+  const selectedRecord = filtered[safeSelectedIdx] ?? null;
 
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-hero-bg border border-[#D6B36A]/25 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -81,10 +94,10 @@ export default function IntegrityLedgerPage() {
               className="hidden sm:block w-16 h-14 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] font-mono text-[#D6B36A] tracking-widest uppercase">
+              <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
                 INTERNAL HASH-CHAINED INTEGRITY TRAIL
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
                 Internal Integrity Ledger
               </h1>
             </div>
@@ -201,6 +214,83 @@ export default function IntegrityLedgerPage() {
             </button>
           )}
         </div>
+
+        {!loading && !loadError && filtered.length > 0 && (
+          <div className="p-5 rounded-xl aurelion-glass border-[#1E2E44] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#22D3EE]">
+                  3D Cryptographic Hash-Chain Spine
+                </div>
+                <div className="text-xs text-[#9AA9BA] mt-0.5">
+                  Each block maps 1:1 to a real backend ledger entry ({filtered.length} shown). Click any block to inspect its digest.
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Previous ledger block"
+                  onClick={() => setSelectedChainIndex((i) => Math.max(0, i - 1))}
+                  disabled={safeSelectedIdx <= 0}
+                  className="w-8 h-8 rounded-lg bg-[#070D19] border border-[#1E2E44] flex items-center justify-center text-[#E6FBFF] disabled:opacity-40"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-mono text-[#9AA9BA] tabular-nums min-w-[68px] text-center">
+                  {safeSelectedIdx + 1} / {filtered.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next ledger block"
+                  onClick={() => setSelectedChainIndex((i) => Math.min(filtered.length - 1, i + 1))}
+                  disabled={safeSelectedIdx >= filtered.length - 1}
+                  className="w-8 h-8 rounded-lg bg-[#070D19] border border-[#1E2E44] flex items-center justify-center text-[#E6FBFF] disabled:opacity-40"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <AuditLedgerChainScene
+              records={filtered}
+              selectedIndex={safeSelectedIdx}
+              onSelectIndex={setSelectedChainIndex}
+            />
+
+            {selectedRecord && (
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 rounded-xl bg-[#070D19]/85 border border-[#1E2E44] font-mono text-xs">
+                <div>
+                  <div className="text-[10px] text-[#9AA9BA] uppercase">Selected Block</div>
+                  <div className="text-white font-bold mt-0.5">
+                    #{selectedRecord.block_index ?? selectedRecord.block_number ?? safeSelectedIdx} • {selectedRecord.case_reference}
+                  </div>
+                </div>
+                <div className="md:col-span-2 min-w-0">
+                  <div className="text-[10px] text-[#9AA9BA] uppercase">Document SHA-256 Digest</div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[#22D3EE] truncate" title={selectedRecord.document_hash}>
+                      {selectedRecord.document_hash}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Copy selected block SHA-256 hash"
+                      onClick={() => copyText(`sel-${selectedRecord.id}`, selectedRecord.document_hash)}
+                      className="text-[#9AA9BA] hover:text-white shrink-0"
+                    >
+                      {copiedId === `sel-${selectedRecord.id}` ? <Check className="w-3.5 h-3.5 text-[#22C55E]" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-[#9AA9BA] uppercase">Recorded / Status</div>
+                  <div className="text-[#E2E8F0] mt-0.5">
+                    {formatLocalDateTime(selectedRecord.timestamp)} • {selectedRecord.integrity_status || "UNSPECIFIED"}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="p-6 rounded-xl bg-card border border-border-subtle">
           {loading ? (

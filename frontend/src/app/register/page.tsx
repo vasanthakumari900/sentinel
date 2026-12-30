@@ -1,8 +1,21 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+const AuthShieldScene = dynamic(() => import("@/components/three/AuthShieldScene"), {
+  ssr: false,
+  loading: () => (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src="/images/sentinel/secure-registration.svg"
+      alt="Protected account registration illustration"
+      className="w-full max-w-[300px] h-auto object-contain animate-aurelion-float"
+    />
+  ),
+});
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { clearPendingChallenge } from "@/lib/auth-challenge";
 import { evaluatePasswordStrength } from "@/lib/passwordStrength";
@@ -89,40 +102,39 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A1422] text-[#F5F7FA] flex flex-col lg:flex-row relative overflow-hidden">
-      {/* Left AURELION Registration Illustration Panel */}
-      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#243449] aurelion-hero-bg p-12 flex-col justify-between">
-        <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+    <div className="min-h-screen bg-[#040812] text-[#F5F7FA] flex flex-col lg:flex-row relative overflow-hidden">
+      {/* Left AURELION 3D Registration Panel */}
+      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#1E2E44] aurelion-3d-stage-bg p-12 flex-col justify-between">
+        <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
         <div className="relative z-10 flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sentinel-logo.png"
               alt="SENTINEL ID Logo"
-              className="w-10 h-10 rounded-xl border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-0.5 mix-blend-lighten"
+              className="w-10 h-10 rounded-xl border border-[#22D3EE]/35 bg-[#070D19] object-contain p-0.5 mix-blend-lighten"
             />
             <div>
-              <div className="text-base font-black tracking-[0.18em] text-[#F5F7FA]">SENTINEL ID</div>
-              <div className="text-[11px] font-medium tracking-wider uppercase text-[#55D6C2]">
+              <div className="font-display text-base font-bold tracking-[0.16em] text-[#F5F7FA]">SENTINEL ID</div>
+              <div className="text-[11px] font-mono tracking-[0.12em] uppercase text-[#22D3EE]">
                 Identity Registration
               </div>
             </div>
           </Link>
-          <Link href="/" className="text-xs font-medium text-[#9AA9BA] hover:text-[#F0D9A3] transition-colors">
+          <Link href="/" className="text-xs font-medium text-[#9AA9BA] hover:text-[#E6FBFF] transition-colors">
             ← Overview
           </Link>
         </div>
 
         <div className="relative z-10 flex flex-col items-center text-center space-y-5 my-auto">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/sentinel/secure-registration.svg"
-            alt="Protected account registration illustration"
-            className="w-full max-w-[330px] h-auto object-contain animate-aurelion-float"
+          <AuthShieldScene
+            fallbackSrc="/images/sentinel/secure-registration.svg"
+            fallbackAlt="Protected account registration illustration"
+            accent="gold"
           />
           <div className="space-y-2 max-w-sm">
-            <h1 className="text-2xl font-bold text-[#F5F7FA] tracking-tight">
-              Protected Identity <span className="text-[#D6B36A]">Onboarding</span>
+            <h1 className="font-display text-2xl font-bold text-[#F5F7FA] tracking-tight">
+              Protected Identity <span className="aurelion-neon-gold">Onboarding</span>
             </h1>
             <p className="text-sm text-[#9AA9BA] leading-relaxed">
               Credentials are protected with bcrypt hashing. Every sign-in requires email OTP verification before any session begins.
@@ -156,9 +168,9 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          <div className="bg-[#1B2A3C]/90 border border-[#D6B36A]/30 rounded-2xl shadow-[0_20px_50px_-20px_rgba(4,10,20,0.85)] p-6 sm:p-8 space-y-5">
+          <div className="aurelion-glass border-[#D6B36A]/25 rounded-2xl p-6 sm:p-8 space-y-5">
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-[#F5F7FA] tracking-tight">Register for SENTINEL ID</h2>
+              <h2 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">Register for SENTINEL ID</h2>
               <p className="text-xs text-[#9AA9BA] leading-relaxed">
                 Create your account below. After registering, sign in on the login page to verify your email with a six-digit OTP.
               </p>

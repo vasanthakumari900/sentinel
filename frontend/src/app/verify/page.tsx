@@ -107,12 +107,12 @@ export default function DocumentVerificationPage() {
   return (
     <AppShell>
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-hero-bg border border-[#D6B36A]/25 px-5 py-4 flex items-center justify-between gap-4">
+        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-[11px] font-mono text-[#D6B36A] tracking-widest uppercase">
+            <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
               INTERNAL FILE-HASH LOOKUP &amp; INGESTION CHECK
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
               Check File Fingerprint in Internal Ledger
             </h1>
             <p className="text-xs sm:text-[13px] text-[#9AA9BA] mt-1">

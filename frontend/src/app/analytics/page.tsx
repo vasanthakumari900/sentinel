@@ -1,7 +1,18 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import AppShell from "@/components/AppShell";
+import type { AnalyticsBarDatum } from "@/components/three/AnalyticsBarScene";
+
+const AnalyticsBarScene = dynamic(() => import("@/components/three/AnalyticsBarScene"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[210px] sm:h-[235px] rounded-xl bg-[#050B16]/85 border border-[#1E2E44] flex items-center justify-center text-xs font-mono text-[#9AA9BA]">
+      Loading 3D outcome matrix…
+    </div>
+  ),
+});
 import { apiRequest } from "@/lib/api";
 import { formatNullableNumber, formatVerificationStatus } from "@/lib/statusDisplay";
 import { AnalyticsSummary } from "@/lib/types";
@@ -232,15 +243,26 @@ export default function AnalyticsPage() {
     ? Math.max(0, data.risk_distribution?.PENDING ?? pendingQueueCases ?? 0)
     : 0;
 
+  const outcome3DData = useMemo<AnalyticsBarDatum[]>(
+    () => [
+      { key: "LOW_RISK", label: "Low Risk", count: lowRiskCount, colorHex: "#3B82F6", colorNum: 0x3b82f6 },
+      { key: "REQUIRES_REVIEW", label: "Review", count: reviewCount, colorHex: "#FBBF24", colorNum: 0xfbbf24 },
+      { key: "SUSPICIOUS", label: "Suspicious", count: suspiciousCount, colorHex: "#FB923C", colorNum: 0xfb923c },
+      { key: "HIGH_FRAUD_RISK", label: "High Risk", count: highRiskDistCount, colorHex: "#F87171", colorNum: 0xf87171 },
+      { key: "INCONCLUSIVE", label: "Inconclusive", count: safeInconclusiveCount, colorHex: "#55D6C2", colorNum: 0x55d6c2 },
+    ],
+    [lowRiskCount, reviewCount, suspiciousCount, highRiskDistCount, safeInconclusiveCount]
+  );
+
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-hero-bg border border-[#D6B36A]/25 px-5 py-4 flex items-center justify-between gap-4">
+        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#D6B36A]">
+            <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#22D3EE]">
               Assurance Intelligence
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight mt-0.5">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-text-primary tracking-tight mt-0.5">
               Screening Outcomes &amp; Evidence Analytics
             </h1>
             <p className="text-xs sm:text-[13px] text-text-muted mt-1">
@@ -255,6 +277,30 @@ export default function AnalyticsPage() {
             className="hidden sm:block w-28 h-20 object-contain shrink-0"
           />
         </div>
+
+        {!loading && hasSummary && completedOutcomeSum > 0 && (
+          <div className="p-5 rounded-xl aurelion-glass border-[#1E2E44] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#22D3EE]">
+                  3D Outcome Distribution Matrix
+                </div>
+                <p className="text-xs text-[#9AA9BA] mt-0.5">
+                  Proportional 3D columns plotted exclusively from {completedOutcomeSum} completed backend case(s). Pair with exact counts below.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-[#CBD5E1]">
+                {outcome3DData.map((d) => (
+                  <span key={d.key} className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: d.colorHex }} aria-hidden="true" />
+                    <span>{d.label}: {d.count}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <AnalyticsBarScene data={outcome3DData} />
+          </div>
+        )}
 
         <Alert variant="info">
           Technical Trust Scores do not represent calibrated fraud or authenticity probabilities, and LOW INDICATIVE RISK outcomes never establish issuer-verified identity authenticity on their own.
@@ -712,7 +758,7 @@ export default function AnalyticsPage() {
                     <thead className="text-[10px] text-[#9AA9BA] border-b border-[#243449]">
                       <tr>
                         <th className="py-2 pr-3">CATEGORY</th>
-                        <th className="py-2 pr-3">VERIFIED</th>
+                        <th className="py-2 pr-3">CHECKS PASSED</th>
                         <th className="py-2 pr-3">FAILED</th>
                         <th className="py-2 pr-3">INCONCLUSIVE</th>
                         <th className="py-2 pr-3">NOT AVAILABLE</th>

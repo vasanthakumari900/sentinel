@@ -102,7 +102,7 @@ export default function AuditLogsPage() {
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-hero-bg border border-[#D6B36A]/25 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -112,10 +112,10 @@ export default function AuditLogsPage() {
               className="hidden sm:block w-16 h-14 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] font-mono text-[#D6B36A] tracking-widest uppercase">
+              <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
                 GOVERNANCE &amp; SECURITY AUDITING
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
                 System Audit Trail
               </h1>
               <p className="text-xs text-[#9AA9BA] mt-1">

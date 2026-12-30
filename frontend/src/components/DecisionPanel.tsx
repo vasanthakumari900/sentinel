@@ -301,7 +301,7 @@ export default function DecisionPanel({
   const meta = getDecisionBadgeMeta(decision.decision);
   const inconclusiveItems = (decision.evidence_items || []).filter((e) => e.result === "INCONCLUSIVE");
   const buckets: Record<EvidenceBucketKey, { label: string; items: DecisionEvidenceItem[] }> = {
-    verified: { label: "VERIFIED", items: decision.positive_evidence || [] },
+    verified: { label: "CHECKS PASSED", items: decision.positive_evidence || [] },
     failed: { label: "FAILED", items: decision.negative_evidence || [] },
     inconclusive: { label: "INCONCLUSIVE", items: inconclusiveItems },
     missing: { label: "MISSING / N/A", items: decision.missing_evidence || [] },

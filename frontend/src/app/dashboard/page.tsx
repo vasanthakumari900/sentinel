@@ -1,8 +1,19 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
+import type { CommandCenterMetric } from "@/components/three/CommandCenterScene";
+
+const CommandCenterScene = dynamic(() => import("@/components/three/CommandCenterScene"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[220px] sm:h-[240px] rounded-xl bg-[#050B16]/75 border border-[#1E2E44] flex items-center justify-center text-xs font-mono text-[#9AA9BA]">
+      Loading 3D activity rings…
+    </div>
+  ),
+});
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -315,12 +326,23 @@ export default function DashboardPage() {
       : []),
   ];
 
+  const commandMetrics = useMemo<CommandCenterMetric[]>(
+    () => [
+      { key: "LOW_RISK", label: "LOW INDICATIVE RISK", count: lowRiskCount, colorHex: "#22C55E", colorNum: 0x22c55e },
+      { key: "REQUIRES_REVIEW", label: "REQUIRES REVIEW", count: reviewCount, colorHex: "#FB923C", colorNum: 0xfb923c },
+      { key: "SUSPICIOUS", label: "SUSPICIOUS", count: suspiciousCount, colorHex: "#FBBF24", colorNum: 0xfbbf24 },
+      { key: "HIGH_FRAUD_RISK", label: "HIGH FRAUD RISK", count: highRiskDistCount, colorHex: "#F87171", colorNum: 0xf87171 },
+      { key: "INCONCLUSIVE", label: "INCONCLUSIVE", count: safeInconclusiveDistCount, colorHex: "#55D6C2", colorNum: 0x55d6c2 },
+    ],
+    [lowRiskCount, reviewCount, suspiciousCount, highRiskDistCount, safeInconclusiveDistCount]
+  );
+
   const combinedErrors = [summaryError, casesError].filter((msg): msg is string => Boolean(msg));
 
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-hero-bg border border-[#D6B36A]/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -330,10 +352,10 @@ export default function DashboardPage() {
               className="hidden sm:block w-14 h-12 object-contain shrink-0"
             />
             <div className="space-y-1 min-w-0">
-              <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#D6B36A]">
-                {user?.name ? `Command Center • Welcome, ${user.name}` : "Command Center"}
+              <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#22D3EE]">
+                {user?.name ? `Command Centre • Welcome, ${user.name}` : "Command Centre"}
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
                 Document Screening Dashboard
               </h1>
               <p className="text-xs sm:text-[13px] text-text-muted">{roleSubtitle}</p>
@@ -531,10 +553,10 @@ export default function DashboardPage() {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+          <div className="p-6 rounded-xl aurelion-glass border-[#1E2E44] space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2 text-sm font-bold text-white font-mono">
-                <Activity className="w-4 h-4 text-[#9AA9BA]" />
+                <Activity className="w-4 h-4 text-[#22D3EE]" />
                 <span>COMPLETED OUTCOME DISTRIBUTION</span>
               </div>
               <span className="text-[10px] font-mono text-[#9AA9BA]">
@@ -545,6 +567,22 @@ export default function DashboardPage() {
                   : "N/A"}
               </span>
             </div>
+
+            {!loading && hasSummary && (
+              <div className="space-y-1.5">
+                <CommandCenterScene
+                  metrics={commandMetrics}
+                  totalCases={riskDistributionTotal > 0 ? riskDistributionTotal : totalCasesCount}
+                  hasData={riskDistributionTotal > 0}
+                />
+                <div className="text-[10px] font-mono text-[#9AA9BA] flex items-center justify-between">
+                  <span>3D Activity Rings (live backend counts)</span>
+                  <span className="text-[#22D3EE]">
+                    {riskDistributionTotal > 0 ? `${riskDistributionTotal} completed` : "Standby"}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {loading ? (
               <div className="p-8 text-center text-xs font-mono text-[#9AA9BA]">
@@ -639,7 +677,7 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div className="lg:col-span-2 p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] flex flex-col justify-between">
+          <div className="lg:col-span-2 p-6 rounded-xl aurelion-glass border-[#1E2E44] flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2 text-sm font-bold text-white font-mono">

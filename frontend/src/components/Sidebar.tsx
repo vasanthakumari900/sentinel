@@ -107,7 +107,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
       <aside
         className={`${
           isRail ? "w-[72px]" : "w-64"
-        } h-full bg-surface border-r border-border-subtle flex flex-col justify-between shrink-0 select-none overflow-y-auto transition-[width] duration-200`}
+        } h-full bg-[#070D19] border-r border-[#1E2E44] flex flex-col justify-between shrink-0 select-none overflow-y-auto transition-[width] duration-200`}
       >
         <div>
           <div
@@ -129,11 +129,11 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
               />
               {!isRail && (
                 <div className="min-w-0">
-                  <span className="font-bold text-text-primary tracking-[0.14em] text-sm block leading-tight truncate">
+                  <span className="font-display font-bold text-text-primary tracking-[0.15em] text-sm block leading-tight truncate">
                     SENTINEL ID
                   </span>
-                  <div className="text-[11px] text-[#55D6C2] font-medium mt-0.5 truncate">
-                    Enterprise • Campus
+                  <div className="text-[11px] font-mono text-[#22D3EE] tracking-[0.1em] mt-0.5 truncate">
+                    AURELION 3D
                   </div>
                 </div>
               )}

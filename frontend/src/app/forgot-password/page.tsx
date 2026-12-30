@@ -1,7 +1,20 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+
+const AuthShieldScene = dynamic(() => import("@/components/three/AuthShieldScene"), {
+  ssr: false,
+  loading: () => (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src="/images/sentinel/password-recovery.svg"
+      alt="Secure password recovery vault and key illustration"
+      className="w-full max-w-[300px] h-auto object-contain animate-aurelion-float"
+    />
+  ),
+});
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { AlertCircle, ArrowLeft, CheckCircle2, Mail, Send } from "lucide-react";
 
@@ -41,21 +54,21 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A1422] text-[#F5F7FA] flex flex-col lg:flex-row">
-      {/* Left Recovery Illustration Panel */}
-      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#243449] aurelion-hero-bg p-12 flex-col justify-between">
-        <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+    <div className="min-h-screen bg-[#040812] text-[#F5F7FA] flex flex-col lg:flex-row">
+      {/* Left Recovery 3D Panel */}
+      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#1E2E44] aurelion-3d-stage-bg p-12 flex-col justify-between">
+        <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
         <div className="relative z-10 flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sentinel-logo.png"
               alt="SENTINEL ID Logo"
-              className="w-10 h-10 rounded-xl border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-0.5 mix-blend-lighten"
+              className="w-10 h-10 rounded-xl border border-[#22D3EE]/35 bg-[#070D19] object-contain p-0.5 mix-blend-lighten"
             />
             <div>
-              <div className="text-base font-black tracking-[0.18em] text-[#F5F7FA]">SENTINEL ID</div>
-              <div className="text-[11px] font-medium tracking-wider uppercase text-[#55D6C2]">
+              <div className="font-display text-base font-bold tracking-[0.16em] text-[#F5F7FA]">SENTINEL ID</div>
+              <div className="text-[11px] font-mono tracking-[0.12em] uppercase text-[#22D3EE]">
                 Account Recovery
               </div>
             </div>
@@ -63,15 +76,14 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div className="relative z-10 flex flex-col items-center text-center space-y-5 my-auto">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/sentinel/password-recovery.svg"
-            alt="Secure password recovery vault and key illustration"
-            className="w-full max-w-[330px] h-auto object-contain animate-aurelion-float"
+          <AuthShieldScene
+            fallbackSrc="/images/sentinel/password-recovery.svg"
+            fallbackAlt="Secure password recovery vault and key illustration"
+            accent="blue"
           />
           <div className="space-y-2 max-w-sm">
-            <h1 className="text-2xl font-bold text-[#F5F7FA] tracking-tight">
-              Secure Account <span className="text-[#D6B36A]">Recovery</span>
+            <h1 className="font-display text-2xl font-bold text-[#F5F7FA] tracking-tight">
+              Secure Account <span className="aurelion-neon-gold">Recovery</span>
             </h1>
             <p className="text-sm text-[#9AA9BA] leading-relaxed">
               Reset links are single-use, time-limited, and issued exclusively to registered email addresses.
@@ -104,9 +116,9 @@ export default function ForgotPasswordPage() {
             </p>
           </div>
 
-          <div className="bg-[#1B2A3C]/90 border border-[#D6B36A]/30 rounded-2xl shadow-[0_20px_50px_-20px_rgba(4,10,20,0.85)] p-6 sm:p-8 space-y-5">
+          <div className="aurelion-glass border-[#D6B36A]/25 rounded-2xl p-6 sm:p-8 space-y-5">
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-[#F5F7FA] tracking-tight">Forgot your password?</h2>
+              <h2 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">Forgot your password?</h2>
               <p className="text-xs text-[#9AA9BA] leading-relaxed">
                 Enter your registered email address and we will send a single-use password reset link.
               </p>

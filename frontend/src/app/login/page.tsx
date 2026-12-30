@@ -1,8 +1,21 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import OtpVerificationCard from "@/components/OtpVerificationCard";
+
+const AuthShieldScene = dynamic(() => import("@/components/three/AuthShieldScene"), {
+  ssr: false,
+  loading: () => (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src="/images/sentinel/secure-authentication.svg"
+      alt="Biometric fingerprint authentication illustration"
+      className="w-full max-w-[300px] h-auto object-contain animate-aurelion-float"
+    />
+  ),
+});
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import {
   AuthFlowState,
@@ -140,19 +153,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A1422] text-[#F5F7FA] flex flex-col lg:flex-row">
-      {/* AURELION Brand Panel */}
-      <div className="hidden lg:flex lg:w-1/2 xl:w-[54%] relative overflow-hidden border-r border-[#243449] aurelion-hero-bg p-10 xl:p-14 flex-col justify-between">
-        <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+    <div className="min-h-screen bg-[#040812] text-[#F5F7FA] flex flex-col lg:flex-row">
+      {/* AURELION 3D Brand Panel */}
+      <div className="hidden lg:flex lg:w-1/2 xl:w-[54%] relative overflow-hidden border-r border-[#1E2E44] aurelion-3d-stage-bg p-10 xl:p-14 flex-col justify-between">
+        <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
         <svg
           aria-hidden="true"
           viewBox="0 0 800 900"
           fill="none"
           preserveAspectRatio="none"
-          className="absolute inset-0 w-full h-full pointer-events-none opacity-60"
+          className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
         >
-          <path d="M-40 760 C220 560 480 820 840 420" stroke="#D6B36A" strokeOpacity="0.22" strokeWidth="1.4" />
-          <path d="M-40 820 C280 620 540 860 840 520" stroke="#55D6C2" strokeOpacity="0.14" strokeWidth="1.1" />
+          <path d="M-40 760 C220 560 480 820 840 420" stroke="#06B6D4" strokeOpacity="0.24" strokeWidth="1.2" />
+          <path d="M-40 820 C280 620 540 860 840 520" stroke="#D6B36A" strokeOpacity="0.18" strokeWidth="1.0" />
         </svg>
 
         <div className="relative z-10 flex items-center justify-between gap-4">
@@ -161,34 +174,33 @@ export default function LoginPage() {
             <img
               src="/sentinel-logo.png"
               alt="SENTINEL ID Logo"
-              className="w-11 h-11 rounded-xl border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-0.5 mix-blend-lighten shadow-lg"
+              className="w-11 h-11 rounded-xl border border-[#22D3EE]/35 bg-[#070D19] object-contain p-0.5 mix-blend-lighten shadow-lg"
             />
             <div>
-              <div className="text-lg font-black tracking-[0.18em] text-[#F5F7FA]">SENTINEL ID</div>
-              <div className="text-[11px] font-medium tracking-wider uppercase text-[#55D6C2]">
-                Identity Intelligence Platform
+              <div className="font-display text-lg font-bold tracking-[0.16em] text-[#F5F7FA]">SENTINEL ID</div>
+              <div className="text-[11px] font-mono tracking-[0.14em] uppercase text-[#22D3EE]">
+                AURELION 3D Access
               </div>
             </div>
           </Link>
           <Link
             href="/"
-            className="text-xs font-medium text-[#9AA9BA] hover:text-[#F0D9A3] transition-colors whitespace-nowrap"
+            className="text-xs font-medium text-[#9AA9BA] hover:text-[#E6FBFF] transition-colors whitespace-nowrap"
           >
             ← Overview
           </Link>
         </div>
 
-        <div className="relative z-10 flex flex-col items-center text-center space-y-6 my-auto py-6">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/sentinel/secure-authentication.svg"
-            alt="Biometric fingerprint authentication illustration"
-            className="w-full max-w-[340px] xl:max-w-[380px] h-auto object-contain animate-aurelion-float"
+        <div className="relative z-10 flex flex-col items-center text-center space-y-5 my-auto py-4">
+          <AuthShieldScene
+            fallbackSrc="/images/sentinel/secure-authentication.svg"
+            fallbackAlt="Biometric fingerprint authentication illustration"
+            accent="cyan"
           />
           <div className="space-y-2.5 max-w-md">
-            <h1 className="text-2xl xl:text-3xl font-bold tracking-tight text-[#F5F7FA] leading-tight">
+            <h1 className="font-display text-2xl xl:text-3xl font-bold tracking-tight text-[#F5F7FA] leading-tight">
               Protected Access.{" "}
-              <span className="text-[#D6B36A]">Verified Sessions.</span>
+              <span className="aurelion-neon-gold">Verified Sessions.</span>
             </h1>
             <p className="text-sm text-[#9AA9BA] leading-relaxed">
               Every login requires password authentication followed by a single-use six-digit email OTP code — recorded in the tamper-evident audit chain.
@@ -234,9 +246,9 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="bg-[#1B2A3C]/90 border border-[#D6B36A]/30 rounded-2xl shadow-[0_20px_50px_-20px_rgba(4,10,20,0.85)] p-7 sm:p-8 space-y-6">
+          <div className="aurelion-glass border-[#D6B36A]/25 rounded-2xl p-7 sm:p-8 space-y-6">
             <div className="space-y-1.5">
-              <h2 className="text-xl font-bold text-[#F5F7FA] tracking-tight">Sign in to your workspace</h2>
+              <h2 className="font-display text-xl font-bold text-[#F5F7FA] tracking-tight">Sign in to your workspace</h2>
               <p className="text-xs sm:text-[13px] text-[#9AA9BA] leading-relaxed">
                 Enter your registered credentials to receive a one-time six-digit email verification code.
               </p>

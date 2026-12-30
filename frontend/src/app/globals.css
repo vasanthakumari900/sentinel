@@ -25,6 +25,17 @@
   --sentinel-review: #FB923C;
   --sentinel-error: #F87171;
   --sentinel-error-text: #F87171;
+
+  /* AURELION 3D — Controlled Cyber Illumination Tokens */
+  --aurelion-void: #040812;
+  --aurelion-obsidian: #070D19;
+  --aurelion-cyan: #06B6D4;
+  --aurelion-cyan-bright: #22D3EE;
+  --aurelion-electric: #3B82F6;
+  --aurelion-electric-soft: #60A5FA;
+  --aurelion-glass-bg: rgba(10, 20, 34, 0.58);
+  --aurelion-glass-border: rgba(148, 163, 184, 0.16);
+  --aurelion-glass-highlight: rgba(34, 211, 238, 0.28);
 }
 
 @layer base {
@@ -93,6 +104,102 @@
     radial-gradient(62% 58% at 78% 36%, rgba(214, 179, 106, 0.11) 0%, rgba(214, 179, 106, 0) 70%),
     radial-gradient(48% 48% at 62% 72%, rgba(85, 214, 194, 0.08) 0%, rgba(85, 214, 194, 0) 72%),
     linear-gradient(160deg, #0A1422 0%, #101C2C 58%, #0A1422 100%);
+}
+
+/* AURELION 3D — Landing & Display Utilities */
+.aurelion-3d-stage-bg {
+  background:
+    radial-gradient(60% 56% at 74% 38%, rgba(6, 182, 212, 0.17) 0%, rgba(6, 182, 212, 0) 68%),
+    radial-gradient(48% 46% at 20% 24%, rgba(59, 130, 246, 0.14) 0%, rgba(59, 130, 246, 0) 70%),
+    radial-gradient(40% 38% at 62% 76%, rgba(214, 179, 106, 0.1) 0%, rgba(214, 179, 106, 0) 74%),
+    linear-gradient(180deg, #050a16 0%, #081120 48%, #0b1526 100%);
+}
+
+.aurelion-depth-grid {
+  background-size: 56px 56px;
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.055) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse 84% 76% at 50% 44%, #000 38%, transparent 100%);
+}
+
+.aurelion-glass {
+  background: linear-gradient(158deg, rgba(19, 34, 54, 0.78) 0%, rgba(8, 16, 30, 0.64) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.19);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 247, 250, 0.085),
+    inset 0 0 0 1px rgba(34, 211, 238, 0.03),
+    0 22px 48px -26px rgba(2, 6, 16, 0.92);
+}
+
+.aurelion-glass-interactive {
+  transition: border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aurelion-glass-interactive:hover {
+  border-color: rgba(34, 211, 238, 0.42);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(34, 211, 238, 0.18),
+    0 24px 50px -22px rgba(6, 182, 212, 0.28),
+    0 0 0 1px rgba(59, 130, 246, 0.16);
+}
+
+/* Restrained institutional neon text effects — display headings and selected technical labels only */
+.aurelion-neon-cyan {
+  color: #E6FBFF;
+  text-shadow:
+    0 0 12px rgba(34, 211, 238, 0.32),
+    0 0 30px rgba(6, 182, 212, 0.14);
+}
+
+.aurelion-neon-blue {
+  color: #E0EEFF;
+  text-shadow:
+    0 0 14px rgba(96, 165, 250, 0.3),
+    0 0 32px rgba(59, 130, 246, 0.14);
+}
+
+.aurelion-neon-gold {
+  color: #F8E9C4;
+  text-shadow:
+    0 0 12px rgba(214, 179, 106, 0.28),
+    0 0 26px rgba(214, 179, 106, 0.12);
+}
+
+.aurelion-cyan-divider {
+  background: linear-gradient(
+    90deg,
+    rgba(6, 182, 212, 0) 0%,
+    rgba(34, 211, 238, 0.55) 35%,
+    rgba(59, 130, 246, 0.55) 65%,
+    rgba(59, 130, 246, 0) 100%
+  );
+  height: 1px;
+}
+
+.aurelion-reveal {
+  opacity: 0.92;
+  transform: translateY(14px);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aurelion-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurelion-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

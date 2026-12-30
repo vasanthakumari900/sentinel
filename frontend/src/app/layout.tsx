@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 
@@ -12,6 +12,14 @@ const inter = Inter({
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
 });
 
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+  fallback: ["Inter", "system-ui", "sans-serif"],
+});
+
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
@@ -21,9 +29,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SENTINEL ID — Evidence-Based Document Screening & Integrity Assessment",
+  title: "SENTINEL ID — AURELION 3D | Intelligence Beyond Verification",
   description:
-    "Evidence-based document screening, non-probabilistic risk assessment, conditional QR/MRZ consistency checks, and internal SHA-256 hash-chain integrity logging.",
+    "Evidence-based identity and document screening platform featuring preprocessing, OCR extraction, classification, forensic diagnostics, non-probabilistic trust assessment, and HMAC-chained audit integrity.",
   icons: {
     icon: "/favicon.png",
     apple: "/sentinel-logo.png",
@@ -41,7 +49,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
       data-csp-nonce={nonce ? "active" : undefined}
     >
       <body className="bg-[#0A1422] text-[#F5F7FA] font-sans antialiased min-h-screen">

@@ -946,6 +946,13 @@ export default function ScreeningResultPage() {
             {(originalBlobUrl || processedBlobUrl || heatmapBlobUrl) && (
               <ForensicViewer
                 originalSrc={originalBlobUrl || processedBlobUrl || heatmapBlobUrl || ""}
+                originalLabel={
+                  originalBlobUrl
+                    ? undefined
+                    : processedBlobUrl
+                    ? "01 Preprocessed (PDF Base)"
+                    : "01 ELA Heatmap (PDF Base)"
+                }
                 processedSrc={originalBlobUrl ? processedBlobUrl : undefined}
                 derivedHeatmapSrc={originalBlobUrl ? heatmapBlobUrl : undefined}
                 suspiciousRegions={suspiciousRegions}

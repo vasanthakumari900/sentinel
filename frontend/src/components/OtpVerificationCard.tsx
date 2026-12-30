@@ -301,26 +301,26 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
   };
 
   return (
-    <div className="min-h-screen w-full relative overflow-hidden aurelion-hero-bg text-[#F5F7FA] flex items-center justify-center p-4 sm:p-8">
-      <div className="absolute inset-0 aurelion-grid opacity-30 pointer-events-none" aria-hidden="true" />
+    <div className="min-h-screen w-full relative overflow-hidden aurelion-3d-stage-bg text-[#F5F7FA] flex items-center justify-center p-4 sm:p-8">
+      <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
       <svg
         aria-hidden="true"
         viewBox="0 0 1440 900"
         fill="none"
         preserveAspectRatio="none"
-        className="absolute inset-0 w-full h-full pointer-events-none opacity-55"
+        className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
       >
-        <path d="M-40 760 C320 560 720 820 1480 380" stroke="#D6B36A" strokeOpacity="0.2" strokeWidth="1.4" />
-        <path d="M-40 820 C360 620 760 880 1480 460" stroke="#55D6C2" strokeOpacity="0.12" strokeWidth="1.1" />
+        <path d="M-40 760 C320 560 720 820 1480 380" stroke="#06B6D4" strokeOpacity="0.2" strokeWidth="1.2" />
+        <path d="M-40 820 C360 620 760 880 1480 460" stroke="#D6B36A" strokeOpacity="0.16" strokeWidth="1.0" />
       </svg>
 
-      <div className="relative z-10 w-full max-w-[448px]">
-        {/* Premium AURELION verification card */}
-        <div className="rounded-3xl border border-[#D6B36A]/35 bg-[#1B2A3C]/90 backdrop-blur-xl shadow-[0_24px_64px_rgba(4,10,20,0.72)] p-7 sm:p-9">
+      <div className="relative z-10 w-full max-w-[456px]">
+        {/* Premium AURELION 3D verification card */}
+        <div className="rounded-3xl aurelion-glass border-[#22D3EE]/25 p-7 sm:p-9">
           <OfficialLogoAndLockHeader isMfa={isMfaStage} />
 
           <div className="text-center space-y-2">
-            <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#F5F7FA]">
+            <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[#F5F7FA]">
               {isMfaStage ? "Authenticator code" : "Verify Your Email"}
             </h1>
             <p className="text-xs sm:text-[13px] text-[#9AA9BA] leading-relaxed">
@@ -388,12 +388,12 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
                   onPaste={handlePaste}
-                  className={`h-12 sm:h-14 w-full text-center font-mono text-xl sm:text-2xl font-bold rounded-xl bg-[#0A1422]/90 text-[#F5F7FA] border outline-none transition ${
+                  className={`h-12 sm:h-14 w-full text-center font-mono text-xl sm:text-2xl font-bold rounded-xl bg-[#070D19]/95 text-[#F5F7FA] border outline-none transition ${
                     errorMsg
                       ? "border-[#F87171]/80 focus:border-[#F87171] focus:ring-2 focus:ring-[#F87171]/30"
                       : digit
-                        ? "border-[#D6B36A]/80 focus:border-[#F0D9A3] focus:ring-2 focus:ring-[#D6B36A]/35"
-                        : "border-[#243449] focus:border-[#D6B36A] focus:ring-2 focus:ring-[#D6B36A]/30"
+                        ? "border-[#22D3EE]/70 focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30"
+                        : "border-[#243449] focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 focus:shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)]"
                   } disabled:opacity-50`}
                 />
               ))}

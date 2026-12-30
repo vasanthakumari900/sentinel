@@ -44,32 +44,32 @@ export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
   const ctx = getPageTitle(pathname || "");
 
   return (
-    <header className="h-14 bg-surface/95 backdrop-blur border-b border-border-subtle px-4 sm:px-6 flex items-center justify-between shrink-0 no-print relative">
-      <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#D6B36A]/25 to-transparent pointer-events-none" aria-hidden="true" />
+    <header className="h-14 bg-[#070D19]/92 backdrop-blur-xl border-b border-[#1E2E44] px-4 sm:px-6 flex items-center justify-between shrink-0 no-print relative">
+      <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#22D3EE]/25 via-50% to-[#D6B36A]/25 pointer-events-none" aria-hidden="true" />
       <div className="flex items-center space-x-3 min-w-0">
         {onOpenMobileMenu && (
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="lg:hidden p-2 rounded-lg bg-card border border-border-subtle text-text-muted hover:text-[#F0D9A3] hover:border-[#D6B36A]/40 transition-colors"
+            className="lg:hidden p-2 rounded-lg bg-[#0D1A2C] border border-[#1E2E44] text-text-muted hover:text-[#E6FBFF] hover:border-[#22D3EE]/40 transition-colors"
           >
             <Menu className="w-4 h-4" />
           </button>
         )}
         <div className="flex items-center space-x-2 text-xs sm:text-[13px] min-w-0">
           <span className="hidden sm:inline text-text-muted font-medium">{ctx.section}</span>
-          <span className="hidden sm:inline text-[#A98B51]" aria-hidden="true">
+          <span className="hidden sm:inline text-[#D6B36A]/70" aria-hidden="true">
             /
           </span>
-          <span className="text-text-primary font-semibold truncate">{ctx.title}</span>
+          <span className="font-display text-text-primary font-semibold truncate tracking-tight">{ctx.title}</span>
         </div>
       </div>
 
       <div className="flex items-center space-x-3 shrink-0">
-        <div className="hidden md:flex items-center space-x-1.5 bg-[#0A1422]/70 px-3 py-1 rounded-md border border-[#55D6C2]/25 text-text-muted text-xs">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#55D6C2] shrink-0" aria-hidden="true" />
-          <span>Evidence Console</span>
+        <div className="hidden md:flex items-center space-x-1.5 bg-[#040812]/80 px-3 py-1 rounded-md border border-[#22D3EE]/25 text-[#9AA9BA] text-xs font-mono">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" aria-hidden="true" />
+          <span>AURELION 3D</span>
         </div>
 
         {user && (
