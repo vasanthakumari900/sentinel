@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
+import { FacilityWorldProvider } from "@/components/world/FacilityWorldContext";
+import FacilityWorldCanvas from "@/components/world/FacilityWorldCanvas";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -52,8 +54,13 @@ export default async function RootLayout({
       className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
       data-csp-nonce={nonce ? "active" : undefined}
     >
-      <body className="bg-[#0A1422] text-[#F5F7FA] font-sans antialiased min-h-screen">
-        <AuthProvider>{children}</AuthProvider>
+      <body className="bg-[#040812] text-[#F5F7FA] font-sans antialiased min-h-screen">
+        <AuthProvider>
+          <FacilityWorldProvider>
+            <FacilityWorldCanvas />
+            {children}
+          </FacilityWorldProvider>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -63,8 +63,8 @@ function OfficialLogoAndLockHeader({ isMfa }: { isMfa: boolean }) {
         <span
           className={`absolute -bottom-2 -right-2 inline-flex items-center justify-center w-8 h-8 rounded-full border shadow-md ${
             isMfa
-              ? "bg-[#101C2C] border-[#55D6C2]/70 text-[#55D6C2]"
-              : "bg-[#101C2C] border-[#D6B36A]/70 text-[#F0D9A3]"
+              ? "bg-[#07111F] border-[#55D6C2]/70 text-[#55D6C2]"
+              : "bg-[#07111F] border-[#D6B36A]/70 text-[#F0D9A3]"
           }`}
           aria-hidden="true"
         >
@@ -331,14 +331,14 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
             {!isMfaStage && (
               <div
                 data-testid="masked-email-display"
-                className="inline-flex items-center gap-1.5 mt-1 px-3.5 py-1 rounded-full bg-[#101C2C] border border-[#D6B36A]/35 font-mono text-xs text-[#F0D9A3]"
+                className="inline-flex items-center gap-1.5 mt-1 px-3.5 py-1 rounded-full bg-[#07111F] border border-[#D6B36A]/35 font-mono text-xs text-[#F0D9A3]"
               >
                 <MailCheck className="w-3.5 h-3.5 text-[#55D6C2]" />
                 <span>{challenge.maskedEmail}</span>
               </div>
             )}
             {isMfaStage && (
-              <div className="inline-flex items-center gap-1.5 mt-1 px-3.5 py-1 rounded-full bg-[#101C2C] border border-[#55D6C2]/45 font-mono text-[11px] text-[#55D6C2]">
+              <div className="inline-flex items-center gap-1.5 mt-1 px-3.5 py-1 rounded-full bg-[#07111F] border border-[#55D6C2]/45 font-mono text-[11px] text-[#55D6C2]">
                 <Smartphone className="w-3.5 h-3.5" />
                 <span>TOTP MFA (AAL2) Required</span>
               </div>
@@ -393,7 +393,7 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
                       ? "border-[#F87171]/80 focus:border-[#F87171] focus:ring-2 focus:ring-[#F87171]/30"
                       : digit
                         ? "border-[#22D3EE]/70 focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30"
-                        : "border-[#243449] focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 focus:shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)]"
+                        : "border-[#1B2D45] focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 focus:shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)]"
                   } disabled:opacity-50`}
                 />
               ))}
@@ -434,11 +434,11 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
             <button
               type="submit"
               disabled={!isComplete || isVerifying || isExpired}
-              className="w-full py-3.5 rounded-xl bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-sm tracking-wide shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)] transition disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-xl bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-semibold text-sm tracking-wide shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)] transition disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isVerifying ? (
                 <>
-                  <span className="w-4 h-4 border-2 border-[#0A1422] border-t-transparent rounded-full animate-spin" />
+                  <span className="w-4 h-4 border-2 border-[#040812] border-t-transparent rounded-full animate-spin" />
                   <span>VERIFYING...</span>
                 </>
               ) : (
@@ -450,7 +450,7 @@ export default function OtpVerificationCard({ initialChallenge, onCancel }: OtpV
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#243449] flex items-center justify-between text-xs text-[#9AA9BA]">
+          <div className="mt-6 pt-4 border-t border-[#1B2D45] flex items-center justify-between text-xs text-[#9AA9BA]">
             <button
               type="button"
               onClick={handleCancel}

@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={clsx(
-        "rounded-xl bg-[#0D1A2C]/90 border border-[#1E2E44] shadow-[inset_0_1px_0_rgba(224,247,250,0.05),0_12px_32px_-18px_rgba(2,6,16,0.85)] p-5 sm:p-6",
+        "rounded-xl bg-[#0C1828]/88 backdrop-blur-md border border-[#1B2D45] shadow-[inset_0_1px_0_rgba(224,247,250,0.06),0_16px_40px_-22px_rgba(2,6,16,0.92)] p-5 sm:p-6",
         className
       )}
       {...props}
@@ -34,7 +34,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={clsx("text-sm sm:text-[15px] font-semibold text-text-primary tracking-tight", className)}
+      className={clsx("font-display text-sm sm:text-[15px] font-semibold text-text-primary tracking-tight", className)}
       {...props}
     />
   );

@@ -34,7 +34,7 @@ export function EmptyState({
           className="w-40 h-32 object-contain mb-3 opacity-95"
         />
       ) : (
-        <div className="w-12 h-12 rounded-full bg-inset border border-[#D6B36A]/25 flex items-center justify-center text-[#D6B36A] mb-3">
+        <div className="w-12 h-12 rounded-full bg-[#060E1C] border border-[#22D3EE]/30 flex items-center justify-center text-[#22D3EE] mb-3 shadow-[0_0_24px_-8px_rgba(34,211,238,0.45)]">
           {icon}
         </div>
       )}

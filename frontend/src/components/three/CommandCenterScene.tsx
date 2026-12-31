@@ -288,7 +288,7 @@ export default function CommandCenterScene({
   if (fallback) {
     return (
       <div
-        className="w-full h-[220px] rounded-xl bg-[#070D19] border border-[#1E2E44] flex flex-col items-center justify-center p-4 text-center gap-2"
+        className="w-full h-[220px] rounded-xl bg-[#070D19] border border-[#1B2D45] flex flex-col items-center justify-center p-4 text-center gap-2"
         data-testid="command-center-3d-fallback"
       >
         <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#22D3EE]">
@@ -304,7 +304,7 @@ export default function CommandCenterScene({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[220px] sm:h-[240px] rounded-xl overflow-hidden bg-[#050B16]/75 border border-[#1E2E44]"
+      className="relative w-full h-[220px] sm:h-[240px] rounded-xl overflow-hidden bg-[#050B16]/75 border border-[#1B2D45]"
       data-testid="command-center-3d-canvas"
     />
   );

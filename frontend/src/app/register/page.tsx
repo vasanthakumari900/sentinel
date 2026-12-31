@@ -104,7 +104,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-[#040812] text-[#F5F7FA] flex flex-col lg:flex-row relative overflow-hidden">
       {/* Left AURELION 3D Registration Panel */}
-      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#1E2E44] aurelion-3d-stage-bg p-12 flex-col justify-between">
+      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#1B2D45] aurelion-3d-stage-bg p-12 flex-col justify-between">
         <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
         <div className="relative z-10 flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-3">
@@ -152,7 +152,7 @@ export default function RegisterPage() {
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
         <div className="relative z-10 w-full max-w-md space-y-6">
           <div className="flex lg:hidden flex-col items-center text-center">
-            <div className="p-1.5 rounded-2xl bg-[#101C2C] border border-[#D6B36A]/35 shadow-lg mb-3">
+            <div className="p-1.5 rounded-2xl bg-[#07111F] border border-[#D6B36A]/35 shadow-lg mb-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/sentinel-logo.png"
@@ -215,7 +215,7 @@ export default function RegisterPage() {
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Enter your full name"
                     disabled={submitting}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-4 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none transition disabled:opacity-60"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-4 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -238,7 +238,7 @@ export default function RegisterPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     disabled={submitting}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-4 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-4 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -259,9 +259,9 @@ export default function RegisterPage() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="12–72 bytes, 3+ types or 16+ chars"
+                    placeholder="Enter a strong password"
                     disabled={submitting}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -299,7 +299,7 @@ export default function RegisterPage() {
                         <div
                           key={seg}
                           className={`h-1.5 rounded-full transition-colors ${
-                            strength.score >= seg ? strength.barClass : "bg-[#243449]"
+                            strength.score >= seg ? strength.barClass : "bg-[#1B2D45]"
                           }`}
                         />
                       ))}
@@ -329,7 +329,7 @@ export default function RegisterPage() {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
                     disabled={submitting}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -345,11 +345,11 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full mt-2 py-3 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-sm tracking-wide transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)]"
+                className="w-full mt-2 py-3 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-semibold text-sm tracking-wide transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)]"
               >
                 {submitting ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-[#0A1422] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-[#040812] border-t-transparent rounded-full animate-spin" />
                     <span>CREATING ACCOUNT...</span>
                   </>
                 ) : (
@@ -361,7 +361,7 @@ export default function RegisterPage() {
               </button>
             </form>
 
-            <div className="pt-4 border-t border-[#243449] flex items-center justify-between text-xs text-[#9AA9BA]">
+            <div className="pt-4 border-t border-[#1B2D45] flex items-center justify-between text-xs text-[#9AA9BA]">
               <span>Already have an account?</span>
               <Link href="/login" className="font-semibold text-[#F0D9A3] hover:text-[#D6B36A] transition">
                 Sign In

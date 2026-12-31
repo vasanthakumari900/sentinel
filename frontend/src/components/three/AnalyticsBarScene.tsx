@@ -209,7 +209,7 @@ export default function AnalyticsBarScene({ data }: AnalyticsBarSceneProps) {
 
   if (fallback) {
     return (
-      <div className="p-4 rounded-xl bg-[#070D19] border border-[#1E2E44] text-xs font-mono text-[#9AA9BA]">
+      <div className="p-4 rounded-xl bg-[#070D19] border border-[#1B2D45] text-xs font-mono text-[#9AA9BA]">
         3D distribution view inactive (WebGL unavailable). See 2D bars below.
       </div>
     );
@@ -218,7 +218,7 @@ export default function AnalyticsBarScene({ data }: AnalyticsBarSceneProps) {
   return (
     <div
       ref={containerRef}
-      className="w-full h-[210px] sm:h-[235px] rounded-xl overflow-hidden border border-[#1E2E44] bg-[#050B16]/85"
+      className="w-full h-[210px] sm:h-[235px] rounded-xl overflow-hidden border border-[#1B2D45] bg-[#050B16]/85"
       data-testid="analytics-3d-canvas"
     />
   );

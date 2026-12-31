@@ -5,7 +5,7 @@ import { AlertCircle, CheckCircle2, Info, AlertTriangle } from "lucide-react";
 export type AlertVariant = "info" | "success" | "warning" | "error";
 
 const ALERT_CLASSES: Record<AlertVariant, string> = {
-  info: "bg-[#1B2A3C] border-[#55D6C2]/35 text-[#9AA9BA]",
+  info: "bg-[#07111F]/90 border-[#22D3EE]/30 text-[#CBD5E1]",
   success: "bg-[#22C55E]/15 border-[#22C55E]/40 text-[#BBF7D0]",
   warning: "bg-[#FBBF24]/15 border-[#FBBF24]/40 text-[#FDE68A]",
   error: "bg-[#F87171]/15 border-[#F87171]/45 text-[#FECACA]",

@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { VerifyHashResult } from "@/lib/types";
 import { Upload, Search, CheckCircle2, HelpCircle, Info, Copy, Check, RefreshCw, X, AlertCircle } from "lucide-react";
@@ -24,6 +26,22 @@ export default function DocumentVerificationPage() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { setRoomSlice } = useFacilityWorld();
+
+  useEffect(() => {
+    setRoomSlice("verify", {
+      status: loading
+        ? "CHECKING"
+        : errorMsg
+        ? "ERROR"
+        : result?.status === "EXACT_MATCH"
+        ? "EXACT_MATCH"
+        : result
+        ? "NO_MATCH"
+        : "IDLE",
+      sha256: hashInput,
+    });
+  }, [setRoomSlice, loading, errorMsg, result, hashInput]);
 
   const copyValue = async (field: string, value: string) => {
     try {
@@ -106,32 +124,42 @@ export default function DocumentVerificationPage() {
 
   return (
     <AppShell>
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
-              INTERNAL FILE-HASH LOOKUP &amp; INGESTION CHECK
-            </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
-              Check File Fingerprint in Internal Ledger
-            </h1>
-            <p className="text-xs sm:text-[13px] text-[#9AA9BA] mt-1">
-              Check whether an exact file SHA-256 fingerprint exists in the system&apos;s internal integrity ledger from a previous screening intake.
-            </p>
+      <SpatialWorkspaceLayout
+        room="verify"
+        hint="16 vertical SHA-256 nibble columns mirror your digest • Drag to orbit"
+      >
+        <div className="space-y-4">
+        <div className="space-y-1">
+          <div className="text-[10px] font-mono text-[#55D6C2] tracking-[0.16em] uppercase">
+            Internal File-Hash Lookup
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/sentinel/evidence-integrity.svg"
-            alt=""
-            aria-hidden="true"
-            className="hidden sm:block w-24 h-20 object-contain shrink-0"
-          />
+          <h1 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">
+            Check File Fingerprint
+          </h1>
+          <p className="text-[11px] text-[#9AA9BA]">
+            Match exact SHA-256 bytes against SENTINEL&apos;s internal integrity ledger.
+          </p>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-[#1B2A3C] border border-[#243449] flex items-start space-x-3 text-xs font-mono text-[#9AA9BA]">
+        <div className="p-3.5 rounded-lg bg-[#0C1828] border border-[#1B2D45] flex items-start space-x-3 text-xs font-mono text-[#9AA9BA]">
           <Info className="w-4 h-4 text-[#9AA9BA] shrink-0 mt-0.5" />
           <span>
             A matching hash confirms prior ingestion of the same file bytes only. It does not establish document authenticity, issuer authenticity, or identity validity.
+          </span>
+        </div>
+
+        <div className="rounded-lg bg-[#07111F]/85 border border-[#1B2D45] px-3 py-2 flex items-center justify-between text-[10px] font-mono">
+          <span className="text-[#9AA9BA]">CHAMBER STATE</span>
+          <span className="text-[#55D6C2] font-bold">
+            {loading
+              ? "SCANNING LEDGER"
+              : errorMsg
+              ? "ERROR"
+              : result?.status === "EXACT_MATCH"
+              ? "EXACT MATCH"
+              : result
+              ? "NO MATCH"
+              : "STANDBY"}
           </span>
         </div>
 
@@ -142,7 +170,7 @@ export default function DocumentVerificationPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-4">
           <div
             onClick={() => fileInputRef.current?.click()}
             onDragOver={(e) => {
@@ -165,7 +193,7 @@ export default function DocumentVerificationPage() {
               onChange={(e) => handleFileChange(e.target.files)}
               className="hidden"
             />
-            <div className="w-12 h-12 rounded-full bg-[#101C2C] border border-[#344A63] flex items-center justify-center text-[#D6B36A]">
+            <div className="w-12 h-12 rounded-full bg-[#07111F] border border-[#263B56] flex items-center justify-center text-[#D6B36A]">
               <Upload className="w-5 h-5" />
             </div>
             <div className="text-xs font-mono text-white font-bold">
@@ -186,7 +214,7 @@ export default function DocumentVerificationPage() {
                       e.stopPropagation();
                       fileInputRef.current?.click();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-[11px] font-mono text-[#F5F7FA] transition"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-[11px] font-mono text-[#F5F7FA] transition"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>Replace</span>
@@ -197,7 +225,7 @@ export default function DocumentVerificationPage() {
                       e.stopPropagation();
                       clearSelection();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#101C2C] hover:bg-[#F87171]/15 border border-[#344A63] hover:border-[#F87171]/40 text-[11px] font-mono text-[#CBD5E1] hover:text-[#F87171] transition"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#07111F] hover:bg-[#F87171]/15 border border-[#263B56] hover:border-[#F87171]/40 text-[11px] font-mono text-[#CBD5E1] hover:text-[#F87171] transition"
                   >
                     <X className="w-3 h-3" />
                     <span>Clear</span>
@@ -211,7 +239,7 @@ export default function DocumentVerificationPage() {
             )}
           </div>
 
-          <div className="p-6 bg-[#1B2A3C] border border-[#243449] rounded-xl flex flex-col justify-between space-y-4">
+          <div className="p-6 bg-[#0C1828] border border-[#1B2D45] rounded-xl flex flex-col justify-between space-y-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="verify-sha256-input" className="block text-xs font-mono text-white font-bold uppercase">
@@ -255,10 +283,10 @@ export default function DocumentVerificationPage() {
             <button
               onClick={executeVerification}
               disabled={loading}
-              className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-[#0A1422] font-semibold text-sm transition flex items-center justify-center space-x-2 disabled:opacity-50"
+              className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-[#040812] font-semibold text-sm transition flex items-center justify-center space-x-2 disabled:opacity-50"
             >
               {loading ? (
-                <div className="w-4 h-4 border-2 border-[#0A1422] border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-[#040812] border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
                   <Search className="w-4 h-4" />
@@ -270,7 +298,7 @@ export default function DocumentVerificationPage() {
         </div>
 
         {result && (
-          <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+          <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
             <div className="text-xs font-mono text-[#9AA9BA] uppercase tracking-wider">INTERNAL LEDGER LOOKUP RESULT</div>
 
             {result.status === "EXACT_MATCH" && (
@@ -303,7 +331,7 @@ export default function DocumentVerificationPage() {
             )}
 
             {result.record && (
-              <div className="p-4 rounded-lg bg-[#101C2C] border border-[#243449] space-y-2 font-mono text-xs">
+              <div className="p-4 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-2 font-mono text-xs">
                 <div className="text-white font-bold mb-2">INTERNAL INTEGRITY LEDGER RECORD:</div>
                 <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-[#9AA9BA]">CASE REFERENCE:</span>
@@ -321,7 +349,7 @@ export default function DocumentVerificationPage() {
                   <span className="text-[#9AA9BA]">TIMESTAMP:</span>
                   <span className="text-white">{new Date(result.record.timestamp).toUTCString()}</span>
                 </div>
-                <div className="flex flex-wrap justify-between items-center gap-2 pt-1.5 border-t border-[#243449]">
+                <div className="flex flex-wrap justify-between items-center gap-2 pt-1.5 border-t border-[#1B2D45]">
                   <span className="text-[#9AA9BA]">CHAIN ENTRY REFERENCE:</span>
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-[#CBD5E1] truncate max-w-xs">{result.record.tx_hash || "N/A"}</span>
@@ -341,7 +369,8 @@ export default function DocumentVerificationPage() {
             )}
           </div>
         )}
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
     </AppShell>
   );
 }

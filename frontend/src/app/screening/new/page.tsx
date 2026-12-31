@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { ScreeningCaseItem } from "@/lib/types";
 import {
@@ -57,6 +59,19 @@ export default function NewScreeningPage() {
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const uploadsRef = useRef<UploadItem[]>([]);
   const router = useRouter();
+  const { setRoomSlice } = useFacilityWorld();
+
+  useEffect(() => {
+    const first = uploads[0];
+    setRoomSlice("screening", {
+      previewUrl: first && first.file.type.startsWith("image/") ? first.preview : null,
+      filename: first?.file.name ?? null,
+      fileSizeKB: first ? Math.max(1, Math.round(first.file.size / 1024)) : 0,
+      sha256Short: first?.sha256 ? first.sha256.slice(0, 22) + "…" : null,
+      stageCode: currentStageCode,
+      isProcessing,
+    });
+  }, [setRoomSlice, uploads, currentStageCode, isProcessing]);
 
   useEffect(() => {
     uploadsRef.current = uploads;
@@ -438,29 +453,24 @@ export default function NewScreeningPage() {
 
   return (
     <AppShell>
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase font-semibold">
-              FORENSIC ADMISSION INTAKE
-            </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
-              Initiate New Screening Case
-            </h1>
-            <p className="text-xs sm:text-[13px] text-[#9AA9BA] mt-1">
-              Upload identity documents (Aadhaar, PAN, Passport, Driving Licence) and an optional live facial photo for multi-layer evidence screening.
-            </p>
+      <SpatialWorkspaceLayout
+        room="screening"
+        hint="Uploaded evidence floats on the 3D optical platen • Drag to orbit • Scroll to zoom"
+      >
+        <div className="space-y-4">
+        <div className="space-y-1">
+          <div className="text-[10px] font-mono text-[#D6B36A] tracking-[0.16em] uppercase font-semibold">
+            Forensic Admission Intake
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/sentinel/document-scanning.svg"
-            alt=""
-            aria-hidden="true"
-            className="hidden sm:block w-28 h-20 object-contain shrink-0"
-          />
+          <h1 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">
+            Initiate New Screening Case
+          </h1>
+          <p className="text-[11px] text-[#9AA9BA]">
+            Attach Aadhaar, PAN, Passport, Driving Licence, or marksheet (+ optional selfie).
+          </p>
         </div>
 
-        <div className="rounded-xl bg-[#1B2A3C] border border-[#243449]">
+        <div className="rounded-xl bg-[#0C1828] border border-[#1B2D45]">
           <button
             type="button"
             onClick={() => setShowLimitations((v) => !v)}
@@ -477,7 +487,7 @@ export default function NewScreeningPage() {
             </span>
           </button>
           {showLimitations && (
-            <div className="px-4 pb-3.5 pt-2 border-t border-[#243449] text-[11px] font-mono text-[#9AA9BA] leading-relaxed">
+            <div className="px-4 pb-3.5 pt-2 border-t border-[#1B2D45] text-[11px] font-mono text-[#9AA9BA] leading-relaxed">
               QR payload checks and ICAO MRZ check digits evaluate syntactic structure and local OCR consistency only; they do not establish cryptographic issuer authenticity. Image forensics (ELA/Noise/ORB), OCR extraction confidence, HOG facial similarity, and FFT spectral checks are uncalibrated diagnostic signals, and the resulting numeric score is a non-probabilistic technical assessment index rather than a guarantee of identity authenticity.
             </div>
           )}
@@ -505,7 +515,7 @@ export default function NewScreeningPage() {
           return (
             <ol
               aria-label="Screening workflow steps"
-              className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-[10px]"
+              className="grid grid-cols-2 gap-1.5 font-mono text-[10px]"
             >
               {workflowSteps.map((step) => {
                 const isActive = step.num === activeStepNum;
@@ -519,7 +529,7 @@ export default function NewScreeningPage() {
                         ? "bg-[#D6B36A]/15 border-[#D6B36A]/50 text-[#F0D9A3]"
                         : isDone
                         ? "bg-[#22C55E]/10 border-[#22C55E]/35 text-[#34D399]"
-                        : "bg-[#1B2A3C] border-[#243449] text-[#9AA9BA]"
+                        : "bg-[#0C1828] border-[#1B2D45] text-[#9AA9BA]"
                     }`}
                   >
                     <span
@@ -527,8 +537,8 @@ export default function NewScreeningPage() {
                         isDone
                           ? "bg-[#22C55E]/25 text-[#34D399]"
                           : isActive
-                          ? "bg-[#D6B36A] text-[#0A1422]"
-                          : "bg-[#101C2C] text-[#9AA9BA]"
+                          ? "bg-[#D6B36A] text-[#040812]"
+                          : "bg-[#07111F] text-[#9AA9BA]"
                       }`}
                     >
                       {isDone ? <Check className="w-2.5 h-2.5" /> : step.num}
@@ -548,9 +558,16 @@ export default function NewScreeningPage() {
           </div>
         )}
 
-        <div className="p-5 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+        <div className="rounded-lg bg-[#07111F]/85 border border-[#1B2D45] px-3 py-2 flex items-center justify-between text-[10px] font-mono">
+          <span className="text-[#9AA9BA]">3D OPTICAL PLATEN</span>
+          <span className="text-[#22D3EE] truncate max-w-[230px]">
+            {uploads.length > 0 ? `${uploads[0].file.name} • ${currentStageCode}` : "AWAITING UPLOAD"}
+          </span>
+        </div>
+
+        <div className="p-5 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
           <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">CASE METADATA &amp; WORKFLOW MODE</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-3">
             <div>
               <label htmlFor="screening-case-title" className="block text-xs font-mono text-[#9AA9BA] uppercase mb-1">
                 CASE TITLE / REFERENCE
@@ -561,7 +578,7 @@ export default function NewScreeningPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Intake Review - Applicant Reference"
-                className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] rounded-lg px-3 py-2 text-xs text-white placeholder-[#9AA9BA] outline-none font-mono"
+                className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] rounded-lg px-3 py-2 text-xs text-white placeholder-[#9AA9BA] outline-none font-mono"
               />
             </div>
             <div>
@@ -574,18 +591,18 @@ export default function NewScreeningPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g., Document-only intake or selfie-corroborated workflow"
-                className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] rounded-lg px-3 py-2 text-xs text-white placeholder-[#9AA9BA] outline-none font-mono"
+                className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] rounded-lg px-3 py-2 text-xs text-white placeholder-[#9AA9BA] outline-none font-mono"
               />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-[#243449] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="pt-2 border-t border-[#1B2D45] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <label className="inline-flex items-start space-x-2.5 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={requireSelfie}
                 onChange={(e) => setRequireSelfie(e.target.checked)}
-                className="mt-0.5 rounded border-[#344A63] bg-[#101C2C] text-white focus:ring-0"
+                className="mt-0.5 rounded border-[#263B56] bg-[#07111F] text-white focus:ring-0"
               />
               <span className="text-xs font-mono text-[#CBD5E1]">
                 Require Live Selfie Check for this screening workflow
@@ -594,7 +611,7 @@ export default function NewScreeningPage() {
                 </span>
               </span>
             </label>
-            <span className="text-[10px] font-mono px-2 py-1 rounded border border-[#243449] bg-[#101C2C] text-[#CBD5E1] shrink-0">
+            <span className="text-[10px] font-mono px-2 py-1 rounded border border-[#1B2D45] bg-[#07111F] text-[#CBD5E1] shrink-0">
               MODE: {requireSelfie ? "SELFIE REQUIRED" : "DOCUMENT-ONLY (SELFIE OPTIONAL)"}
             </span>
           </div>
@@ -606,7 +623,7 @@ export default function NewScreeningPage() {
           )}
         </div>
 
-        <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+        <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
               EVIDENCE INGESTION (.JPG, .JPEG, .PNG, .WEBP, .PDF)
@@ -631,7 +648,7 @@ export default function NewScreeningPage() {
             className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition group ${
               dragging
                 ? "border-[#D6B36A] bg-[#D6B36A]/10"
-                : "border-[#243449] hover:border-[#D6B36A]/50 bg-[#101C2C]"
+                : "border-[#1B2D45] hover:border-[#D6B36A]/50 bg-[#07111F]"
             }`}
           >
             <input
@@ -649,7 +666,7 @@ export default function NewScreeningPage() {
               onChange={(e) => void handleReplaceFileSelected(e.target.files)}
               className="hidden"
             />
-            <div className="w-12 h-12 rounded-full bg-[#101C2C] border border-[#344A63] group-hover:border-white flex items-center justify-center mx-auto text-white mb-3 transition">
+            <div className="w-12 h-12 rounded-full bg-[#07111F] border border-[#263B56] group-hover:border-white flex items-center justify-center mx-auto text-white mb-3 transition">
               <Upload className="w-5 h-5" />
             </div>
             <p className="text-xs font-mono text-white font-bold">
@@ -670,7 +687,7 @@ export default function NewScreeningPage() {
             </div>
             <button
               onClick={() => startCamera()}
-              className="flex items-center space-x-2 px-3 py-1.5 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-xs font-mono text-[#E2E8F0] transition"
+              className="flex items-center space-x-2 px-3 py-1.5 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-xs font-mono text-[#E2E8F0] transition"
             >
               <Camera className="w-3.5 h-3.5 text-[#9AA9BA]" />
               <span>LIVE CAMERA SELFIE CAPTURE (OPTIONAL)</span>
@@ -678,18 +695,18 @@ export default function NewScreeningPage() {
           </div>
 
           {cameraActive && (
-            <div className="p-4 rounded-xl bg-[#101C2C] border border-[#344A63] flex flex-col items-center space-y-3">
-              <video ref={videoRef} autoPlay playsInline className="w-80 h-60 rounded border border-[#344A63] object-cover" />
+            <div className="p-4 rounded-xl bg-[#07111F] border border-[#263B56] flex flex-col items-center space-y-3">
+              <video ref={videoRef} autoPlay playsInline className="w-80 h-60 rounded border border-[#263B56] object-cover" />
               <div className="flex space-x-3">
                 <button
                   onClick={capturePhoto}
-                  className="px-4 py-1.5 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-mono text-xs font-bold"
+                  className="px-4 py-1.5 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-mono text-xs font-bold"
                 >
                   CAPTURE FRAME
                 </button>
                 <button
                   onClick={stopCameraStream}
-                  className="px-4 py-1.5 rounded bg-[#101C2C] text-[#CBD5E1] font-mono text-xs"
+                  className="px-4 py-1.5 rounded bg-[#07111F] text-[#CBD5E1] font-mono text-xs"
                 >
                   CANCEL
                 </button>
@@ -699,21 +716,21 @@ export default function NewScreeningPage() {
         </div>
 
         {uploads.length > 0 && (
-          <div className="p-5 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-3">
+          <div className="p-5 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-3">
             <div className="flex items-center justify-between text-xs font-mono text-white font-bold">
               <span>ATTACHED EVIDENCE QUEUE ({uploads.length})</span>
               <span className="text-[#9AA9BA] font-normal">CLIENT SHA-256 COMPUTED</span>
             </div>
 
-            <div className="divide-y divide-[#243449]">
+            <div className="divide-y divide-[#1B2D45]">
               {uploads.map((item, idx) => (
                 <div key={idx} className="py-3 flex items-center justify-between gap-4">
                   <div className="flex items-center space-x-3 overflow-hidden">
                     {item.preview ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.preview} alt="thumb" className="w-10 h-10 rounded object-cover border border-[#243449] shrink-0" />
+                      <img src={item.preview} alt="thumb" className="w-10 h-10 rounded object-cover border border-[#1B2D45] shrink-0" />
                     ) : (
-                      <div className="w-10 h-10 rounded bg-[#101C2C] border border-[#243449] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded bg-[#07111F] border border-[#1B2D45] flex items-center justify-center shrink-0">
                         <FileText className="w-5 h-5 text-[#9AA9BA]" />
                       </div>
                     )}
@@ -737,7 +754,7 @@ export default function NewScreeningPage() {
                           prev.map((u, i) => (i === idx ? { ...u, docType: newDocType } : u))
                         );
                       }}
-                      className="bg-[#101C2C] border border-[#344A63] text-[#CBD5E1] text-[11px] font-mono rounded px-2 py-1 outline-none"
+                      className="bg-[#07111F] border border-[#263B56] text-[#CBD5E1] text-[11px] font-mono rounded px-2 py-1 outline-none"
                     >
                       <option value="PRIMARY_IDENTITY">PRIMARY IDENTITY (AUTO-CLASSIFY)</option>
                       <option value="SUPPORTING_DOCUMENT">SUPPORTING DOC (AUTO-CLASSIFY)</option>
@@ -778,33 +795,77 @@ export default function NewScreeningPage() {
           </div>
         )}
 
-        {isProcessing && (
-          <div
-            data-testid="screening-stage-telemetry"
-            className="p-6 rounded-xl bg-[#1B2A3C] border border-[#344A63] shadow-lg space-y-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-white">
-              <span className="font-bold flex items-center space-x-2">
-                <div className="w-3.5 h-3.5 border-2 border-[#D6B36A] border-t-transparent rounded-full animate-spin" />
-                <span>EXECUTING EVIDENCE SCREENING PIPELINE</span>
-              </span>
-              <span className="text-[#55D6C2]">
-                STAGE: {currentStageCode} • ELAPSED: {elapsedSec}s
-              </span>
-            </div>
+        {isProcessing && (() => {
+          const LIVE_STAGES = [
+            { code: "UPLOAD_VALIDATION", label: "Validation" },
+            { code: "STORAGE_AND_FINGERPRINTING", label: "Encrypt & Hash" },
+            { code: "PREPROCESSING", label: "Preprocessing" },
+            { code: "OCR_EXTRACTION", label: "OCR & Signals" },
+            { code: "COMPLETED", label: "Decision & Trust" },
+          ];
+          const codeOrder = LIVE_STAGES.map((s) => s.code);
+          const activeIdx = currentStageCode === "FAILED" ? -1 : codeOrder.indexOf(currentStageCode);
+          return (
+            <div
+              data-testid="screening-stage-telemetry"
+              className="p-6 rounded-2xl aurelion-glass border-[#22D3EE]/35 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-white">
+                <span className="font-display font-bold flex items-center space-x-2.5 tracking-tight">
+                  <div className="w-3.5 h-3.5 border-2 border-[#22D3EE] border-t-transparent rounded-full animate-spin" />
+                  <span>EXECUTING EVIDENCE SCREENING PIPELINE</span>
+                </span>
+                <span className="text-[#22D3EE] bg-[#06B6D4]/10 border border-[#22D3EE]/30 px-2.5 py-0.5 rounded-md">
+                  STAGE: {currentStageCode} • ELAPSED: {elapsedSec}s
+                </span>
+              </div>
 
-            <div className="text-xs font-mono text-[#CBD5E1]">{currentStep}</div>
-            <div className="text-[10px] font-mono text-[#9AA9BA]">
-              Live backend stage status (no estimated percentages shown; completion displays only after backend confirms).
+              <ol className="grid grid-cols-2 sm:grid-cols-5 gap-2" aria-label="Live backend screening stages">
+                {LIVE_STAGES.map((st, idx) => {
+                  const isDone = activeIdx > idx || currentStageCode === "COMPLETED";
+                  const isCurrent = activeIdx === idx && currentStageCode !== "COMPLETED";
+                  return (
+                    <li
+                      key={st.code}
+                      aria-current={isCurrent ? "step" : undefined}
+                      className={`px-3 py-2 rounded-lg border font-mono text-[10px] flex items-center gap-2 transition-colors ${
+                        isCurrent
+                          ? "bg-[#06B6D4]/15 border-[#22D3EE]/60 text-[#E6FBFF]"
+                          : isDone
+                          ? "bg-[#22C55E]/12 border-[#22C55E]/40 text-[#86EFAC]"
+                          : "bg-[#060E1C]/80 border-[#1B2D45] text-[#9AA9BA]"
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-[9px] font-bold ${
+                          isDone
+                            ? "bg-[#22C55E]/25 text-[#86EFAC]"
+                            : isCurrent
+                            ? "bg-[#22D3EE] text-[#040812]"
+                            : "bg-[#0C1828] text-[#9AA9BA]"
+                        }`}
+                      >
+                        {isDone ? <Check className="w-2.5 h-2.5" /> : idx + 1}
+                      </span>
+                      <span className="truncate font-semibold">{st.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <div className="text-xs font-mono text-[#CBD5E1]">{currentStep}</div>
+              <div className="text-[10px] font-mono text-[#9AA9BA]">
+                Live backend stage status — no estimated percentages shown; completion displays only after backend confirms.
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {!isProcessing && (
           <button
             onClick={executePipeline}
             disabled={uploads.length === 0}
-            className="w-full py-4 rounded-xl bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-mono font-black text-xs tracking-wider uppercase shadow-md transition disabled:opacity-50 flex items-center justify-center space-x-2"
+            className="w-full py-4 rounded-xl bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-mono font-black text-xs tracking-wider uppercase shadow-md transition disabled:opacity-50 flex items-center justify-center space-x-2"
           >
             <Play className="w-4 h-4 fill-black" />
             <span>EXECUTE EVIDENCE SCREENING PIPELINE</span>
@@ -812,8 +873,8 @@ export default function NewScreeningPage() {
         )}
 
         {showBiometricConsent && (
-          <div className="fixed inset-0 bg-[#0A1422]/90 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="max-w-md w-full bg-[#1B2A3C] border border-[#344A63] rounded-xl p-6 space-y-4 shadow-lg">
+          <div className="fixed inset-0 bg-[#040812]/90 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+            <div className="max-w-md w-full bg-[#0C1828] border border-[#263B56] rounded-xl p-6 space-y-4 shadow-lg">
               <div className="flex items-center space-x-3 text-white">
                 <Fingerprint className="w-6 h-6 text-white" />
                 <h3 className="font-mono font-bold text-base text-white">BIOMETRIC CONSENT PROTOCOL</h3>
@@ -824,7 +885,7 @@ export default function NewScreeningPage() {
               <div className="pt-2 flex justify-end space-x-3 text-xs font-mono">
                 <button
                   onClick={() => setShowBiometricConsent(false)}
-                  className="px-3 py-1.5 rounded bg-[#101C2C] text-[#9AA9BA] hover:text-[#F5F7FA]"
+                  className="px-3 py-1.5 rounded bg-[#07111F] text-[#9AA9BA] hover:text-[#F5F7FA]"
                 >
                   DECLINE
                 </button>
@@ -838,7 +899,7 @@ export default function NewScreeningPage() {
                       void runScreeningSubmission(true);
                     }
                   }}
-                  className="px-4 py-1.5 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold"
+                  className="px-4 py-1.5 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold"
                 >
                   I CONSENT &amp; PROCEED
                 </button>
@@ -846,7 +907,8 @@ export default function NewScreeningPage() {
             </div>
           </div>
         )}
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
     </AppShell>
   );
 }

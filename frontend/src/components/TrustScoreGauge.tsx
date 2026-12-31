@@ -59,27 +59,42 @@ export default function TrustScoreGauge({
     : "#D6B36A";
 
   return (
-    <div className="flex flex-col items-center justify-between p-6 bg-[#1B2A3C] border border-[#243449] rounded-xl shadow-sm space-y-4">
-      <div className="text-[11px] font-semibold text-[#9AA9BA] tracking-widest uppercase text-center">
+    <div className="flex flex-col items-center justify-between p-6 aurelion-glass rounded-2xl border-[#1B2D45] space-y-4">
+      <div className="text-[11px] font-display font-semibold text-[#22D3EE] tracking-widest uppercase text-center">
         Identity Trust Score
-        <span className="block text-[9px] font-mono font-normal tracking-normal text-[#9AA9BA]/80 normal-case mt-0.5">
+        <span className="block text-[9px] font-mono font-normal tracking-normal text-[#9AA9BA]/85 normal-case mt-0.5">
           V9 additive index (distinct from Phase C Evidence Score)
         </span>
       </div>
 
-      <div className="relative w-44 h-44 flex items-center justify-center shrink-0">
-        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 160 160">
+      <div className="relative w-48 h-48 flex items-center justify-center shrink-0">
+        <div
+          aria-hidden="true"
+          className="absolute inset-4 rounded-full opacity-25 blur-2xl pointer-events-none"
+          style={{ background: ringStroke }}
+        />
+        <svg className="relative w-full h-full transform -rotate-90" viewBox="0 0 180 180">
+          {/* Outer precision tick ring */}
           <circle
-            cx="80"
-            cy="80"
+            cx="90"
+            cy="90"
+            r="80"
+            stroke="#1B2D45"
+            strokeWidth="1.25"
+            strokeDasharray="2 6.38"
+            fill="transparent"
+          />
+          <circle
+            cx="90"
+            cy="90"
             r={radius}
-            stroke="#243449"
+            stroke="#13233A"
             strokeWidth="9"
             fill="transparent"
           />
           <circle
-            cx="80"
-            cy="80"
+            cx="90"
+            cy="90"
             r={radius}
             stroke={ringStroke}
             strokeWidth="9"
@@ -88,11 +103,12 @@ export default function TrustScoreGauge({
             strokeLinecap="round"
             fill="transparent"
             className="transition-all duration-700 ease-out"
+            style={{ filter: `drop-shadow(0 0 6px ${ringStroke}66)` }}
           />
         </svg>
 
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-          <span className="text-4xl font-bold font-mono tracking-tight text-[#F5F7FA]">
+          <span className="text-4xl font-display font-bold tracking-tight text-[#F5F7FA] tabular-nums">
             {hasNumericScore ? clampedScore : "N/A"}
           </span>
           <span className="text-[10px] font-mono text-[#9AA9BA] uppercase mt-0.5">
@@ -115,7 +131,7 @@ export default function TrustScoreGauge({
         </div>
       </div>
 
-      <div className="w-full p-3.5 rounded-lg bg-[#101C2C] border border-[#243449] space-y-1.5 text-[11px] font-mono">
+      <div className="w-full p-3.5 rounded-xl bg-[#060E1C]/90 border border-[#1B2D45] space-y-1.5 text-[11px] font-mono">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[#9AA9BA]">SUFFICIENCY:</span>
           <span className="text-[#F5F7FA] text-right">{sufficiencyLabel}</span>
@@ -148,7 +164,7 @@ export default function TrustScoreGauge({
         </div>
       </div>
 
-      <div className="text-[11px] text-[#9AA9BA] text-center leading-relaxed border-t border-[#243449] pt-3">
+      <div className="text-[11px] text-[#9AA9BA] text-center leading-relaxed border-t border-[#1B2D45] pt-3">
         Non-probabilistic technical assessment score — not an authenticity probability or proof of issuer authenticity.
       </div>
     </div>

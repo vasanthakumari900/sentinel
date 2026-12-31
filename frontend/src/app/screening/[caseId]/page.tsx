@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import BiometricConsentPanel from "@/components/BiometricConsentPanel";
 import CaseGovernancePanel from "@/components/CaseGovernancePanel";
 import DecisionPanel from "@/components/DecisionPanel";
@@ -76,8 +78,8 @@ function renderQrCard(
   keyProp: string
 ) {
   return (
-    <div key={keyProp} className="p-4 rounded-xl bg-[#101C2C] border border-[#243449] space-y-2 font-mono text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#243449]/80 pb-2">
+    <div key={keyProp} className="p-4 rounded-xl bg-[#07111F] border border-[#1B2D45] space-y-2 font-mono text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1B2D45]/80 pb-2">
         <span className="text-white font-bold">{title}</span>
         <span
           className={`px-2 py-0.5 rounded border text-[10px] font-bold ${getPillarBadgeStyle(
@@ -129,8 +131,8 @@ function renderMrzCard(
 ) {
   const mrzAuthVerified = isCryptographicallyVerified && mrz.document_authenticity_verified === true;
   return (
-    <div key={keyProp} className="p-4 rounded-xl bg-[#101C2C] border border-[#243449] space-y-2 font-mono text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#243449]/80 pb-2">
+    <div key={keyProp} className="p-4 rounded-xl bg-[#07111F] border border-[#1B2D45] space-y-2 font-mono text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1B2D45]/80 pb-2">
         <span className="text-white font-bold">{title}</span>
         <span
           className={`px-2 py-0.5 rounded border text-[10px] font-bold ${getPillarBadgeStyle(
@@ -323,6 +325,97 @@ export default function ScreeningResultPage() {
     }
   };
 
+  const { setRoomSlice } = useFacilityWorld();
+  const [explodeFactor, setExplodeFactor] = useState(1.0);
+  const [labViewTab, setLabViewTab] = useState<"layers" | "trust">("layers");
+
+  const activeElaStatus = formatElaStatusDisplay(activeDoc?.forensic_result?.ela_anomaly_detected);
+  const activeRegionsRaw = activeDoc?.forensic_result?.suspicious_regions;
+  const activeRegionCount = activeRegionsRaw?.length ?? 0;
+  const activeOrigRes = activeDoc?.forensic_result?.compression_artifacts?.preprocessing?.original_resolution;
+  const activeProcRes = activeDoc?.forensic_result?.compression_artifacts?.preprocessing?.processed_resolution;
+
+  useEffect(() => {
+    if (!caseData) return;
+    const mappedRegions = (activeRegionsRaw || []).map((rg, idx) => ({
+      id: `roi-${idx}`,
+      x: rg.x,
+      y: rg.y,
+      w: rg.w,
+      h: rg.h,
+      reason: rg.reason,
+    }));
+    setRoomSlice("forensics", (prev) => {
+      const sameCase = prev?.mode === "case" && prev.caseId === caseData.case_id;
+      return {
+        ...(sameCase ? prev : {}),
+        mode: "case",
+        caseId: caseData.case_id,
+        explodeFactor,
+        viewTab: labViewTab,
+        layers: [
+          {
+            id: "layer-original",
+            label: "01 ORIGINAL EVIDENCE",
+            sub: activeDoc?.original_filename || "SHA-256 Preserved Source",
+            status: originalBlobUrl ? "ORIGINAL IMAGE" : activeDoc ? "PDF / NO RASTER" : "NONE",
+            imageUrl: originalBlobUrl || null,
+            naturalWidth: activeOrigRes?.width ?? null,
+            naturalHeight: activeOrigRes?.height ?? null,
+            regions: originalBlobUrl ? mappedRegions : undefined,
+            colorHex: "#D6B36A",
+            colorNum: 0xd6b36a,
+          },
+          {
+            id: "layer-preprocess",
+            label: "02 ALIGNED / PREPROCESSED",
+            sub: activeDoc?.doc_type || "Geometric Normalization",
+            status: processedBlobUrl ? "PREPROCESSED" : "NOT GENERATED",
+            imageUrl: processedBlobUrl || null,
+            naturalWidth: activeProcRes?.width ?? null,
+            naturalHeight: activeProcRes?.height ?? null,
+            colorHex: "#22D3EE",
+            colorNum: 0x22d3ee,
+          },
+          {
+            id: "layer-ela",
+            label: "03 ELA HEATMAP",
+            sub: activeElaStatus,
+            status: heatmapBlobUrl ? "HEATMAP IMAGE" : "UNAVAILABLE",
+            imageUrl: heatmapBlobUrl || null,
+            regions: heatmapBlobUrl ? mappedRegions : undefined,
+            naturalWidth: activeOrigRes?.width ?? null,
+            naturalHeight: activeOrigRes?.height ?? null,
+            colorHex: "#60A5FA",
+            colorNum: 0x60a5fa,
+          },
+          {
+            id: "layer-roi",
+            label: "04 DIAGNOSTIC SIGNALS",
+            sub: `${activeRegionCount} region(s) flagged (wt 0.0)`,
+            status: "DIAGNOSTIC",
+            colorHex: "#FBBF24",
+            colorNum: 0xfbbf24,
+          },
+        ],
+      };
+    });
+  }, [
+    setRoomSlice,
+    caseData,
+    explodeFactor,
+    labViewTab,
+    activeDoc,
+    originalBlobUrl,
+    processedBlobUrl,
+    heatmapBlobUrl,
+    activeElaStatus,
+    activeRegionsRaw,
+    activeRegionCount,
+    activeOrigRes,
+    activeProcRes,
+  ]);
+
   if (loading) {
     return (
       <AppShell>
@@ -339,11 +432,11 @@ export default function ScreeningResultPage() {
   if (error || !caseData) {
     return (
       <AppShell>
-        <div className="p-8 max-w-lg mx-auto text-center space-y-4 font-mono bg-[#1B2A3C] border border-[#243449] rounded-xl mt-12">
+        <div className="p-8 max-w-lg mx-auto text-center space-y-4 font-mono bg-[#0C1828] border border-[#1B2D45] rounded-xl mt-12">
           <div className="text-white text-sm">{error || "Case record not found."}</div>
           <button
             onClick={() => router.push("/dashboard")}
-            className="px-4 py-2 bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold text-xs rounded hover:bg-[#D6B36A] transition"
+            className="px-4 py-2 bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold text-xs rounded hover:bg-[#D6B36A] transition"
           >
             RETURN TO DASHBOARD
           </button>
@@ -401,10 +494,10 @@ export default function ScreeningResultPage() {
   const workflowBadgeStyle = isFailedWorkflow
     ? "bg-[#F87171]/15 text-[#FCA5A5] border-[#F87171]/40"
     : isProcessingWorkflow
-    ? "bg-[#101C2C] text-[#55D6C2] border-[#55D6C2]/60"
+    ? "bg-[#07111F] text-[#55D6C2] border-[#55D6C2]/60"
     : isPendingWorkflow
-    ? "bg-[#101C2C] text-[#9AA9BA] border-[#243449]"
-    : "bg-[#101C2C] text-[#CBD5E1] border-[#344A63]";
+    ? "bg-[#07111F] text-[#9AA9BA] border-[#1B2D45]"
+    : "bg-[#07111F] text-[#CBD5E1] border-[#263B56]";
 
   const scoreDims = isNonCompletedWorkflow ? {} : breakdown.score_dimensions || {};
   const evidenceChecks: EvidenceCheckItem[] = Array.isArray(breakdown.evidence_checks)
@@ -476,15 +569,57 @@ export default function ScreeningResultPage() {
 
   return (
     <AppShell>
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#243449] pb-4">
+      <SpatialWorkspaceLayout
+        room="forensics"
+        title={`Case ${caseData.case_id}`}
+        hint="Switch Layers / Evidence Chamber • Adjust Layer Separation • Drag to orbit"
+      >
+        <div className="space-y-4">
+        <div className="rounded-xl bg-[#07111F]/80 border border-[#60A5FA]/30 p-3 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setLabViewTab("layers")}
+              className={`px-2.5 py-1 rounded border transition-colors ${
+                labViewTab === "layers" ? "bg-[#0C1D33] border-[#60A5FA]/60 text-white" : "bg-[#040812]/70 border-[#1B2D45] text-[#9AA9BA]"
+              }`}
+            >
+              3D Evidence Layers
+            </button>
+            <button
+              type="button"
+              onClick={() => setLabViewTab("trust")}
+              className={`px-2.5 py-1 rounded border transition-colors ${
+                labViewTab === "trust" ? "bg-[#0C1D33] border-[#D6B36A]/60 text-[#F0D9A3]" : "bg-[#040812]/70 border-[#1B2D45] text-[#9AA9BA]"
+              }`}
+            >
+              Evidence Chamber
+            </button>
+          </div>
+          {labViewTab === "layers" && (
+            <label className="inline-flex items-center gap-2 text-[#CBD5E1]">
+              <span>Spread</span>
+              <input
+                type="range"
+                min={0}
+                max={1.8}
+                step={0.1}
+                value={explodeFactor}
+                onChange={(e) => setExplodeFactor(parseFloat(e.target.value))}
+                className="w-20 accent-[#60A5FA]"
+                aria-label="3D layer separation"
+              />
+            </label>
+          )}
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1B2D45] pb-4">
           <div className="flex items-center space-x-3">
             <button
               type="button"
               aria-label="Back to screening history"
               title="Back to screening history"
               onClick={() => router.push("/history")}
-              className="p-2 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#243449] text-[#9AA9BA] hover:text-[#F5F7FA] transition"
+              className="p-2 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#1B2D45] text-[#9AA9BA] hover:text-[#F5F7FA] transition"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -511,7 +646,7 @@ export default function ScreeningResultPage() {
             <button
               onClick={handleDownloadPdf}
               disabled={downloadingPdf || !caseData.analysis || isNonCompletedWorkflow}
-              className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold hover:bg-[#D6B36A] transition disabled:opacity-50"
+              className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold hover:bg-[#D6B36A] transition disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{downloadingPdf ? "DECRYPTING PDF..." : "EXPORT OFFICIAL PDF"}</span>
@@ -525,8 +660,8 @@ export default function ScreeningResultPage() {
               isFailedWorkflow
                 ? "bg-[#F87171]/15 border-[#F87171]/40 text-red-200"
                 : isProcessingWorkflow
-                ? "bg-[#1B2A3C] border-[#55D6C2]/60 text-sky-200"
-                : "bg-[#1B2A3C] border-[#344A63] text-[#CBD5E1]"
+                ? "bg-[#0C1828] border-[#55D6C2]/60 text-sky-200"
+                : "bg-[#0C1828] border-[#263B56] text-[#CBD5E1]"
             }`}
           >
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
@@ -543,7 +678,7 @@ export default function ScreeningResultPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4">
           <TrustScoreGauge
             score={rawTrustScore}
             riskLevel={riskLevel}
@@ -554,15 +689,15 @@ export default function ScreeningResultPage() {
             calibratedProbability={calibratedProb}
           />
 
-          <div className="lg:col-span-2 p-6 bg-[#1B2A3C] border border-[#243449] rounded-xl flex flex-col justify-between space-y-5">
+          <div className="p-4 bg-[#0C1828] border border-[#1B2D45] rounded-xl flex flex-col justify-between space-y-4">
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono border-b border-[#243449] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono border-b border-[#1B2D45] pb-3">
                 <span className="text-white font-bold">EVIDENCE-BASED ASSESSMENT SUMMARY</span>
                 <span className="text-[#9AA9BA]">{new Date(caseData.created_at).toUTCString()}</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 font-mono text-xs">
-                <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs">
+                <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                   <div className="text-[10px] text-[#9AA9BA] uppercase">IDENTITY TRUST SCORE (V9)</div>
                   <div className="text-base font-bold text-white mt-0.5">
                     {formatNullableNumber(rawTrustScore, " / 100", "NOT SCORED")}
@@ -572,7 +707,7 @@ export default function ScreeningResultPage() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+                <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                   <div className="text-[10px] text-[#9AA9BA] uppercase">
                     {isNonCompletedWorkflow ? "WORKFLOW STATUS" : "RISK CLASSIFICATION"}
                   </div>
@@ -587,11 +722,11 @@ export default function ScreeningResultPage() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+                <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                   <div className="text-[10px] text-[#9AA9BA] uppercase">AUTHENTICITY ASSURANCE</div>
                   <div className="mt-1">
                     {isNonCompletedWorkflow ? (
-                      <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-bold bg-[#101C2C] text-[#9AA9BA] border-[#344A63]">
+                      <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-bold bg-[#07111F] text-[#9AA9BA] border-[#263B56]">
                         UNAVAILABLE ({workflowStatus})
                       </span>
                     ) : (
@@ -602,7 +737,7 @@ export default function ScreeningResultPage() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+                <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                   <div className="text-[10px] text-[#9AA9BA] uppercase">EVIDENCE SUFFICIENCY STATE</div>
                   <div className="text-[#E2E8F0] font-semibold mt-1 text-[11px]">
                     {isNonCompletedWorkflow
@@ -611,7 +746,7 @@ export default function ScreeningResultPage() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+                <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                   <div className="text-[10px] text-[#9AA9BA] uppercase">INSUFFICIENT USABLE EVIDENCE</div>
                   <div
                     className={`font-bold mt-1 text-[11px] ${
@@ -628,7 +763,7 @@ export default function ScreeningResultPage() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+                <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                   <div className="text-[10px] text-[#9AA9BA] uppercase">INSUFFICIENT FOR ASSURANCE</div>
                   <div
                     className={`font-bold mt-1 text-[11px] ${
@@ -650,7 +785,7 @@ export default function ScreeningResultPage() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#101C2C] border border-[#243449] font-mono text-xs space-y-1.5">
+              <div className="p-3.5 rounded-lg bg-[#07111F] border border-[#1B2D45] font-mono text-xs space-y-1.5">
                 <div className="text-[10px] text-[#9AA9BA] uppercase">EVIDENCE STATE REASON & INTERPRETATION</div>
                 <div className="text-[#E2E8F0] leading-relaxed">
                   {evidenceStateReason ||
@@ -668,21 +803,21 @@ export default function ScreeningResultPage() {
                   SCORE DIMENSIONS (TECHNICAL ASSESSMENT BREAKDOWN)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
-                  <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+                  <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                     <div className="text-[10px] text-[#9AA9BA] uppercase">EVIDENCE COVERAGE</div>
                     <div className="text-lg font-bold text-white mt-0.5">
                       {formatNullableNumber(scoreDims.evidence_coverage_score, " / 100", "N/A")}
                     </div>
                     <div className="text-[10px] text-[#9AA9BA] mt-0.5">Required applicable checks executed</div>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+                  <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                     <div className="text-[10px] text-[#9AA9BA] uppercase">TECHNICAL VALIDITY</div>
                     <div className="text-lg font-bold text-white mt-0.5">
                       {formatNullableNumber(scoreDims.technical_validity_score, " / 100", "N/A")}
                     </div>
                     <div className="text-[10px] text-[#9AA9BA] mt-0.5">Format & eligible technical checks</div>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]">
+                  <div className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]">
                     <div className="text-[10px] text-[#9AA9BA] uppercase">CONSISTENCY SCORE</div>
                     <div className="text-lg font-bold text-white mt-0.5">
                       {formatNullableNumber(scoreDims.consistency_score, " / 100", "N/A")}
@@ -719,7 +854,7 @@ export default function ScreeningResultPage() {
             </div>
 
             {activeDoc && (
-              <div className="p-3 bg-[#101C2C] border border-[#243449] rounded-lg text-xs font-mono flex items-center justify-between gap-2">
+              <div className="p-3 bg-[#07111F] border border-[#1B2D45] rounded-lg text-xs font-mono flex items-center justify-between gap-2">
                 <div className="overflow-hidden">
                   <span className="text-[10px] text-[#9AA9BA] uppercase block">
                     ACTIVE DOCUMENT SHA-256 FINGERPRINT ({activeDoc.original_filename})
@@ -730,7 +865,7 @@ export default function ScreeningResultPage() {
                   type="button"
                   aria-label="Copy SHA-256 fingerprint"
                   onClick={() => copyHash(activeDoc.sha256_hash)}
-                  className="p-1.5 rounded hover:bg-[#243449] text-[#9AA9BA] hover:text-[#F5F7FA] shrink-0"
+                  className="p-1.5 rounded hover:bg-[#1B2D45] text-[#9AA9BA] hover:text-[#F5F7FA] shrink-0"
                   title="Copy SHA-256"
                 >
                   {copiedHash ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4" />}
@@ -763,8 +898,8 @@ export default function ScreeningResultPage() {
         <CaseGovernancePanel caseData={caseData} onUpdated={reloadCase} />
 
         {/* Stage 3 Evidence Checks Ledger */}
-        <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#243449] pb-3">
+        <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2D45] pb-3">
             <div>
               <h2 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
                 STAGE 3 EVIDENCE CHECKS LEDGER
@@ -779,8 +914,8 @@ export default function ScreeningResultPage() {
                   onClick={() => setSelectedLedgerDoc("ALL")}
                   className={`px-2.5 py-1 rounded border transition ${
                     activeLedgerFilter === "ALL"
-                      ? "bg-[#D6B36A] text-white border-white font-bold"
-                      : "bg-[#101C2C] text-[#9AA9BA] border-[#243449] hover:text-[#F5F7FA]"
+                      ? "bg-[#D6B36A] text-[#040812] border-[#F0D9A3]/60 font-bold"
+                      : "bg-[#07111F] text-[#9AA9BA] border-[#1B2D45] hover:text-[#F5F7FA]"
                   }`}
                 >
                   ALL ({evidenceChecks.length})
@@ -791,8 +926,8 @@ export default function ScreeningResultPage() {
                     onClick={() => setSelectedLedgerDoc(docId)}
                     className={`px-2.5 py-1 rounded border transition ${
                       activeLedgerFilter === docId
-                        ? "bg-[#D6B36A] text-white border-white font-bold"
-                        : "bg-[#101C2C] text-[#9AA9BA] border-[#243449] hover:text-[#F5F7FA]"
+                        ? "bg-[#D6B36A] text-[#040812] border-[#F0D9A3]/60 font-bold"
+                        : "bg-[#07111F] text-[#9AA9BA] border-[#1B2D45] hover:text-[#F5F7FA]"
                     }`}
                   >
                     {docId}
@@ -806,7 +941,7 @@ export default function ScreeningResultPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left font-mono text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#243449] text-[10px] text-[#9AA9BA] uppercase">
+                  <tr className="border-b border-[#1B2D45] text-[10px] text-[#9AA9BA] uppercase">
                     <th className="py-2 pr-3">DOCUMENT / TYPE</th>
                     <th className="py-2 pr-3">CHECK / DIMENSION</th>
                     <th className="py-2 pr-3">AVAILABILITY</th>
@@ -818,9 +953,9 @@ export default function ScreeningResultPage() {
                     <th className="py-2">EXPLANATION</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#243449]/80 text-[11px]">
+                <tbody className="divide-y divide-[#1B2D45]/80 text-[11px]">
                   {filteredChecks.map((chk, idx) => (
-                    <tr key={`${chk.document_id}-${chk.check_id}-${idx}`} className="align-top hover:bg-[#243449]/40">
+                    <tr key={`${chk.document_id}-${chk.check_id}-${idx}`} className="align-top hover:bg-[#1B2D45]/40">
                       <td className="py-2.5 pr-3 whitespace-nowrap">
                         <div className="text-white font-semibold">{chk.document_id}</div>
                         <div className="text-[10px] text-[#9AA9BA]">{chk.document_type}</div>
@@ -844,8 +979,8 @@ export default function ScreeningResultPage() {
                         <span
                           className={`px-2 py-0.5 rounded border text-[10px] font-bold ${
                             chk.scoring_eligible
-                              ? "bg-[#101C2C] text-[#E2E8F0] border-[#344A63]"
-                              : "bg-[#101C2C] text-[#9AA9BA] border-[#243449]"
+                              ? "bg-[#07111F] text-[#E2E8F0] border-[#263B56]"
+                              : "bg-[#07111F] text-[#9AA9BA] border-[#1B2D45]"
                           }`}
                         >
                           {chk.scoring_eligible ? "ELIGIBLE" : "EXCLUDED"}
@@ -866,13 +1001,13 @@ export default function ScreeningResultPage() {
               </table>
             </div>
           ) : (
-            <div className="p-4 rounded-lg bg-[#101C2C] border border-[#243449] text-xs font-mono text-[#9AA9BA]">
+            <div className="p-4 rounded-lg bg-[#07111F] border border-[#1B2D45] text-xs font-mono text-[#9AA9BA]">
               No Stage 3 structured evidence checks recorded for this case (historical record prior to evidence-ledger tracking).
             </div>
           )}
 
           {/* Part 4: Excluded Diagnostic Signals */}
-          <div className="pt-3 border-t border-[#243449] space-y-2.5">
+          <div className="pt-3 border-t border-[#1B2D45] space-y-2.5">
             <div className="flex items-center space-x-2 text-xs font-mono font-bold text-white uppercase">
               <ShieldAlert className="w-4 h-4 text-[#9AA9BA]" />
               <span>EXCLUDED DIAGNOSTIC SIGNALS</span>
@@ -886,12 +1021,12 @@ export default function ScreeningResultPage() {
                     ? "ORB Copy-Move"
                     : sig.check_id;
                 return (
-                  <div key={`${sig.check_id}-${sig.document_id}-${idx}`} className="p-3 rounded-lg bg-[#101C2C] border border-[#243449] space-y-1.5">
+                  <div key={`${sig.check_id}-${sig.document_id}-${idx}`} className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-white font-bold">
                         {displayName} ({sig.document_id})
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-[#101C2C] border border-[#344A63] text-[10px] text-[#CBD5E1] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-[#07111F] border border-[#263B56] text-[10px] text-[#CBD5E1] font-bold">
                         {DIAGNOSTIC_ZERO_BADGE}
                       </span>
                     </div>
@@ -912,8 +1047,8 @@ export default function ScreeningResultPage() {
                 onClick={() => setSelectedDocIndex(idx)}
                 className={`px-3 py-1.5 rounded border flex items-center space-x-2 transition ${
                   idx === selectedDocIndex
-                    ? "bg-[#D6B36A] text-white border-white font-bold"
-                    : "bg-[#1B2A3C] text-[#CBD5E1] border-[#243449] hover:border-[#344A63]"
+                    ? "bg-[#D6B36A] text-[#040812] border-[#F0D9A3]/60 font-bold"
+                    : "bg-[#0C1828] text-[#CBD5E1] border-[#1B2D45] hover:border-[#263B56]"
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -925,14 +1060,14 @@ export default function ScreeningResultPage() {
           </div>
         )}
 
-        <div className="flex flex-wrap border-b border-[#243449] gap-2 font-mono text-xs">
+        <div className="flex flex-wrap border-b border-[#1B2D45] gap-2 font-mono text-xs">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`px-4 py-2.5 rounded-t-lg transition-all ${
                 activeTab === tab.id
-                  ? "bg-[#101C2C] text-white border-t-2 border-white border-x border-[#243449] font-bold"
+                  ? "bg-[#07111F] text-white border-t-2 border-white border-x border-[#1B2D45] font-bold"
                   : "text-[#9AA9BA] hover:text-[#E2E8F0]"
               }`}
             >
@@ -984,8 +1119,8 @@ export default function ScreeningResultPage() {
               const origQual = preproc?.quality_original;
 
               return (
-                <div className="p-5 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#243449] pb-3">
+                <div className="p-5 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1B2D45] pb-3">
                     <div>
                       <h3 className="text-xs font-mono font-bold text-[#F5F7FA] uppercase tracking-wider">
                         DOCUMENT PREPROCESSING &amp; CLASSIFICATION
@@ -1000,7 +1135,7 @@ export default function ScreeningResultPage() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
-                    <div className="p-3.5 rounded-lg bg-[#101C2C] border border-[#243449] space-y-1">
+                    <div className="p-3.5 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-1">
                       <div className="text-[10px] text-[#9AA9BA] uppercase">CLASSIFICATION</div>
                       <div className="text-[#F5F7FA] font-bold">
                         {clsInfo?.document_type || activeDoc?.doc_type || "UNKNOWN / REQUIRES REVIEW"}
@@ -1014,7 +1149,7 @@ export default function ScreeningResultPage() {
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-[#101C2C] border border-[#243449] space-y-1">
+                    <div className="p-3.5 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-1">
                       <div className="text-[10px] text-[#9AA9BA] uppercase">ALIGNMENT &amp; PERSPECTIVE</div>
                       <div className={`font-bold ${perspStyle}`}>
                         {perspStatus.replace(/_/g, " ")}
@@ -1035,7 +1170,7 @@ export default function ScreeningResultPage() {
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-[#101C2C] border border-[#243449] space-y-1">
+                    <div className="p-3.5 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-1">
                       <div className="text-[10px] text-[#9AA9BA] uppercase">IMAGE QUALITY</div>
                       <div className="text-[#F5F7FA] font-bold">
                         {formatVerificationStatus(
@@ -1075,7 +1210,7 @@ export default function ScreeningResultPage() {
             })()}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-1.5">
                 <div className="text-[11px] font-mono text-[#9AA9BA] uppercase">ERROR LEVEL ANALYSIS (ELA)</div>
                 <div className="text-xl font-bold font-mono text-white">
                   {formatNullableNumber(activeDoc?.forensic_result?.ela_score, "", "N/A")}
@@ -1088,7 +1223,7 @@ export default function ScreeningResultPage() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="text-[11px] font-mono text-[#9AA9BA] uppercase">NOISE FLOOR VARIANCE</span>
                 </div>
@@ -1098,18 +1233,18 @@ export default function ScreeningResultPage() {
                 <div className="text-xs font-mono text-[#CBD5E1]">
                   Status: {formatVerificationStatus(activeDoc?.forensic_result?.noise_status || null)}
                 </div>
-                <div className="inline-block px-2 py-0.5 rounded bg-[#101C2C] border border-[#243449] text-[10px] font-mono text-[#FCD34D] font-bold">
+                <div className="inline-block px-2 py-0.5 rounded bg-[#07111F] border border-[#1B2D45] text-[10px] font-mono text-[#FCD34D] font-bold">
                   {DIAGNOSTIC_ZERO_BADGE}
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-1.5">
                 <div className="text-[11px] font-mono text-[#9AA9BA] uppercase">COPY-MOVE / CLONED FEATURES</div>
                 <div className="text-xl font-bold font-mono text-white">
                   {formatNullableNumber(activeDoc?.forensic_result?.copy_move_clones_found, " detected", "N/A")}
                 </div>
                 <div className="text-xs font-mono text-[#9AA9BA]">ORB Feature Keypoint Matching</div>
-                <div className="inline-block px-2 py-0.5 rounded bg-[#101C2C] border border-[#243449] text-[10px] font-mono text-[#FCD34D] font-bold">
+                <div className="inline-block px-2 py-0.5 rounded bg-[#07111F] border border-[#1B2D45] text-[10px] font-mono text-[#FCD34D] font-bold">
                   {DIAGNOSTIC_ZERO_BADGE}
                 </div>
               </div>
@@ -1119,13 +1254,13 @@ export default function ScreeningResultPage() {
 
         {activeTab === "OCR" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+            <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
               <h3 className="text-xs font-mono font-bold text-white uppercase">STRUCTURED IDENTITY FIELDS & EXTRACTION METADATA</h3>
               <div className="space-y-3">
                 {Object.entries(activeDoc?.ocr_result?.structured_fields || {}).map(([key, val]) => {
                   if (key === "raw_matches") return null;
                   return (
-                    <div key={key} className="flex justify-between items-center py-2 border-b border-[#243449] text-xs font-mono">
+                    <div key={key} className="flex justify-between items-center py-2 border-b border-[#1B2D45] text-xs font-mono">
                       <span className="text-[#9AA9BA] uppercase">{key.replace(/_/g, " ")}:</span>
                       <span className="text-white font-bold">{String(val || "Not Detected")}</span>
                     </div>
@@ -1133,7 +1268,7 @@ export default function ScreeningResultPage() {
                 })}
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#101C2C] border border-[#243449] space-y-1.5 font-mono text-xs">
+              <div className="p-3.5 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-1.5 font-mono text-xs">
                 <div className="flex justify-between">
                   <span className="text-[#9AA9BA]">ANALYSIS STATE:</span>
                   <span className="text-white font-bold">{ocrStateLabel}</span>
@@ -1170,16 +1305,16 @@ export default function ScreeningResultPage() {
                     {formatVerificationStatus(ocrMeta?.extraction_scope || "TEXT_EXTRACTION_ONLY_NOT_AUTHENTICITY_PROOF")}
                   </span>
                 </div>
-                <div className="pt-1.5 border-t border-[#243449] text-[11px] text-[#9AA9BA] leading-relaxed">
+                <div className="pt-1.5 border-t border-[#1B2D45] text-[11px] text-[#9AA9BA] leading-relaxed">
                   {ocrMeta?.status_note ||
                     "Extraction confidence reflects stream or OCR readability only — not a calibrated probability and not proof of identity or issuer authenticity."}
                 </div>
               </div>
             </div>
 
-            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-3">
+            <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-3">
               <h3 className="text-xs font-mono font-bold text-white uppercase">RAW EXTRACTED TEXT STREAM</h3>
-              <div className="p-4 rounded bg-[#101C2C] border border-[#243449] max-h-80 overflow-y-auto font-mono text-xs text-[#CBD5E1] whitespace-pre-wrap leading-relaxed">
+              <div className="p-4 rounded bg-[#07111F] border border-[#1B2D45] max-h-80 overflow-y-auto font-mono text-xs text-[#CBD5E1] whitespace-pre-wrap leading-relaxed">
                 {activeDoc?.ocr_result?.extracted_text || "No OCR text extracted."}
               </div>
             </div>
@@ -1230,7 +1365,7 @@ export default function ScreeningResultPage() {
                   cls:
                     synthStatusRaw === "MISSING_REQUIRED_SELFIE"
                       ? "border-[#FBBF24]/40 text-[#FCD34D]"
-                      : "border-[#344A63] text-[#9AA9BA]",
+                      : "border-[#263B56] text-[#9AA9BA]",
                 };
               }
               if (
@@ -1240,7 +1375,7 @@ export default function ScreeningResultPage() {
               ) {
                 return {
                   label: "NOT EXECUTED / NOT APPLICABLE",
-                  cls: "border-[#344A63] text-[#9AA9BA]",
+                  cls: "border-[#263B56] text-[#9AA9BA]",
                 };
               }
               if (
@@ -1251,17 +1386,17 @@ export default function ScreeningResultPage() {
               ) {
                 return {
                   label: "NOT CONFIGURED",
-                  cls: "border-[#344A63] text-[#9AA9BA]",
+                  cls: "border-[#263B56] text-[#9AA9BA]",
                 };
               }
               if (synthStateRaw === "EXECUTED" || !synthStateRaw) {
                 return synthData.calibrated
                   ? { label: "CALIBRATED", cls: "border-[#22C55E]/40 text-[#22C55E]" }
-                  : { label: "UNCALIBRATED FFT HEURISTIC", cls: "border-[#344A63] text-[#FCD34D]" };
+                  : { label: "UNCALIBRATED FFT HEURISTIC", cls: "border-[#263B56] text-[#FCD34D]" };
               }
               return {
                 label: formatVerificationStatus(synthStateRaw),
-                cls: "border-[#344A63] text-[#CBD5E1]",
+                cls: "border-[#263B56] text-[#CBD5E1]",
               };
             })();
 
@@ -1270,26 +1405,26 @@ export default function ScreeningResultPage() {
               : isFaceFailed
               ? "bg-[#F87171]/15 text-[#FCA5A5] border-[#F87171]/40"
               : isFaceNotApplicable || !faceData?.match_status
-              ? "bg-[#101C2C] text-[#CBD5E1] border-[#344A63]"
-              : "bg-[#101C2C] text-white border-[#344A63]";
+              ? "bg-[#07111F] text-[#CBD5E1] border-[#263B56]"
+              : "bg-[#07111F] text-white border-[#263B56]";
 
             return (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+                <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-white uppercase">
                     <div className="flex items-center space-x-2">
                       <Fingerprint className="w-4 h-4 text-[#CBD5E1]" />
                       <span>FACIAL SIMILARITY CHECK</span>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded bg-[#101C2C] border text-[10px] ${
+                      className={`px-2 py-0.5 rounded bg-[#07111F] border text-[10px] ${
                         isFaceConsentBlocked
                           ? "border-[#FBBF24]/40 text-[#FCD34D]"
                           : faceData?.calibrated
                           ? "border-[#22C55E]/40 text-[#22C55E]"
                           : isFaceNotApplicable
-                          ? "border-[#344A63] text-[#9AA9BA]"
-                          : "border-[#344A63] text-[#FCD34D]"
+                          ? "border-[#263B56] text-[#9AA9BA]"
+                          : "border-[#263B56] text-[#FCD34D]"
                       }`}
                     >
                       {isFaceConsentBlocked
@@ -1308,7 +1443,7 @@ export default function ScreeningResultPage() {
                     </div>
                   )}
 
-                  <div className="p-4 rounded-xl bg-[#101C2C] border border-[#243449] space-y-2.5 font-mono text-xs">
+                  <div className="p-4 rounded-xl bg-[#07111F] border border-[#1B2D45] space-y-2.5 font-mono text-xs">
                     <div className="flex justify-between">
                       <span className="text-[#9AA9BA]">BIOMETRIC CONSENT:</span>
                       <span
@@ -1392,7 +1527,7 @@ export default function ScreeningResultPage() {
                           : "NO"}
                       </span>
                     </div>
-                    <div className="pt-2 border-t border-[#243449] text-[#9AA9BA] text-[11px] leading-relaxed">
+                    <div className="pt-2 border-t border-[#1B2D45] text-[#9AA9BA] text-[11px] leading-relaxed">
                       {faceData?.details ||
                         (isFaceConsentBlocked
                           ? "Biometric facial comparison was blocked pending case biometric consent."
@@ -1401,18 +1536,18 @@ export default function ScreeningResultPage() {
                   </div>
                 </div>
 
-                <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+                <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-white uppercase">
                     <div className="flex items-center space-x-2">
                       <Scan className="w-4 h-4 text-[#CBD5E1]" />
                       <span>SYNTHETIC MEDIA & SPECTRAL ANALYSIS</span>
                     </div>
-                    <span className={`px-2 py-0.5 rounded bg-[#101C2C] border text-[10px] ${synthHeaderMeta.cls}`}>
+                    <span className={`px-2 py-0.5 rounded bg-[#07111F] border text-[10px] ${synthHeaderMeta.cls}`}>
                       {synthHeaderMeta.label}
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#101C2C] border border-[#243449] space-y-2.5 font-mono text-xs">
+                  <div className="p-4 rounded-xl bg-[#07111F] border border-[#1B2D45] space-y-2.5 font-mono text-xs">
                     <div className="flex justify-between">
                       <span className="text-[#9AA9BA]">ANALYSIS STATE:</span>
                       <span className={isSynthConsentBlocked ? "text-[#FCD34D] font-bold" : "text-white font-bold"}>
@@ -1461,7 +1596,7 @@ export default function ScreeningResultPage() {
                         {isSynthConsentBlocked ? "N/A" : formatNullableNumber(synthData?.azimuthal_variance, "", "N/A")}
                       </span>
                     </div>
-                    <div className="pt-2 border-t border-[#243449] text-[#CBD5E1] text-[11px] leading-relaxed">
+                    <div className="pt-2 border-t border-[#1B2D45] text-[#CBD5E1] text-[11px] leading-relaxed">
                       {synthData?.explanation ||
                         synthData?.status_explanation ||
                         (isSynthConsentBlocked
@@ -1479,7 +1614,7 @@ export default function ScreeningResultPage() {
 
         {activeTab === "CONSISTENCY" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+            <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
               <div className="space-y-1">
                 <h3 className="text-xs font-mono font-bold text-white uppercase">
                   QR CODE & BARCODE CONSISTENCY ({perDocQr.length > 0 ? "PER-DOCUMENT" : "AGGREGATE"})
@@ -1529,11 +1664,11 @@ export default function ScreeningResultPage() {
                   )}
             </div>
 
-            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+            <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
               <h3 className="text-xs font-mono font-bold text-white uppercase">
                 CROSS-DOCUMENT IDENTITY RECONCILIATION
               </h3>
-              <div className="p-4 rounded-xl bg-[#101C2C] border border-[#243449] space-y-3 font-mono text-xs">
+              <div className="p-4 rounded-xl bg-[#07111F] border border-[#1B2D45] space-y-3 font-mono text-xs">
                 <div className="flex justify-between">
                   <span className="text-[#9AA9BA]">RECONCILIATION STATUS:</span>
                   <span className="text-white font-bold">
@@ -1548,7 +1683,7 @@ export default function ScreeningResultPage() {
                 </div>
                 {analysis.cross_document_analysis?.discrepancies &&
                   analysis.cross_document_analysis.discrepancies.length > 0 && (
-                    <div className="p-3 bg-[#101C2C] border border-[#344A63] rounded text-[#E2E8F0] text-xs">
+                    <div className="p-3 bg-[#07111F] border border-[#263B56] rounded text-[#E2E8F0] text-xs">
                       {analysis.cross_document_analysis.discrepancies.map((d: string, i: number) => (
                         <div key={i}>• {d}</div>
                       ))}
@@ -1560,13 +1695,13 @@ export default function ScreeningResultPage() {
         )}
 
         {activeTab === "BLOCKCHAIN" && (
-          <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+          <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center space-x-2 text-xs font-mono font-bold text-white uppercase">
                 <Blocks className="w-4 h-4 text-[#CBD5E1]" />
                 <span>INTERNAL INTEGRITY LEDGER (HASH-CHAINED EVIDENCE)</span>
               </div>
-              <span className="text-[11px] font-mono text-[#CBD5E1] border border-[#344A63] bg-[#101C2C] px-2 py-0.5 rounded">
+              <span className="text-[11px] font-mono text-[#CBD5E1] border border-[#263B56] bg-[#07111F] px-2 py-0.5 rounded">
                 INTERNAL DB ONLY • NOT EXTERNALLY ANCHORED
               </span>
             </div>
@@ -1577,7 +1712,7 @@ export default function ScreeningResultPage() {
               </div>
             )}
 
-            <div className="divide-y divide-[#243449]/80 font-mono text-xs">
+            <div className="divide-y divide-[#1B2D45]/80 font-mono text-xs">
               {docs.map((doc, i) => {
                 const matchedRecord = ledgerRecords.find(
                   (rec) => rec.document_id === doc.document_id || rec.document_hash === doc.sha256_hash
@@ -1614,8 +1749,8 @@ export default function ScreeningResultPage() {
 
         {/* Part 9: Legacy Pillar Compatibility View (Historical Only) */}
         {breakdown.pillars && breakdown.pillars.length > 0 && (
-          <div className="p-6 rounded-xl bg-[#1B2A3C]/70 border border-[#243449]/80 space-y-3">
-            <div className="border-b border-[#243449]/80 pb-2">
+          <div className="p-6 rounded-xl bg-[#0C1828]/70 border border-[#1B2D45]/80 space-y-3">
+            <div className="border-b border-[#1B2D45]/80 pb-2">
               <h2 className="text-xs font-mono font-bold text-[#CBD5E1] uppercase tracking-wider">
                 LEGACY PILLAR COMPATIBILITY VIEW
               </h2>
@@ -1627,7 +1762,7 @@ export default function ScreeningResultPage() {
               {breakdown.pillars.map((pillar) => (
                 <div
                   key={pillar.name}
-                  className="p-3 rounded-lg bg-[#101C2C] border border-[#243449]/90 font-mono text-xs flex flex-col gap-1"
+                  className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45]/90 font-mono text-xs flex flex-col gap-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#CBD5E1] truncate">{pillar.display_name || pillar.name}</span>
@@ -1648,7 +1783,8 @@ export default function ScreeningResultPage() {
             </div>
           </div>
         )}
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
     </AppShell>
   );
 }

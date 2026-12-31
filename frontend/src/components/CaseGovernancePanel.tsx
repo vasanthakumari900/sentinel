@@ -315,8 +315,8 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
   };
 
   return (
-    <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-5 font-mono text-xs">
-      <div className="border-b border-[#243449] pb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-5 font-mono text-xs">
+      <div className="border-b border-[#1B2D45] pb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-bold text-white uppercase tracking-wider flex items-center space-x-2">
             <History className="w-4 h-4 text-[#CBD5E1]" />
@@ -337,7 +337,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
               type="button"
               disabled={submitting}
               onClick={() => void handleCloseCase()}
-              className="px-3 py-1 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-[#E2E8F0] text-[10px] font-bold uppercase disabled:opacity-50"
+              className="px-3 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-[#E2E8F0] text-[10px] font-bold uppercase disabled:opacity-50"
             >
               CLOSE CASE (RETAIN EVIDENCE)
             </button>
@@ -347,7 +347,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
               type="button"
               disabled={submitting}
               onClick={() => void handleReopenCase()}
-              className="px-3 py-1 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] text-[10px] font-bold uppercase disabled:opacity-50"
+              className="px-3 py-1 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] text-[10px] font-bold uppercase disabled:opacity-50"
             >
               REOPEN CASE
             </button>
@@ -362,7 +362,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
         </div>
       )}
       {actionMsg && (
-        <div className="p-2.5 rounded bg-[#101C2C] border border-[#344A63] text-white flex items-center space-x-2">
+        <div className="p-2.5 rounded bg-[#07111F] border border-[#263B56] text-white flex items-center space-x-2">
           <Check className="w-4 h-4 shrink-0" />
           <span>{actionMsg}</span>
         </div>
@@ -380,9 +380,9 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
           ANALYSIS RUN HISTORY ({runs.length})
         </div>
         {runs.length > 0 ? (
-          <div className="overflow-x-auto border border-[#243449] rounded-lg">
+          <div className="overflow-x-auto border border-[#1B2D45] rounded-lg">
             <table className="w-full text-left text-[11px]">
-              <thead className="bg-[#101C2C] border-b border-[#243449] text-[#9AA9BA]">
+              <thead className="bg-[#07111F] border-b border-[#1B2D45] text-[#9AA9BA]">
                 <tr>
                   <th className="p-2">RUN</th>
                   <th className="p-2">TRIGGER</th>
@@ -393,9 +393,9 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                   <th className="p-2">RECORDED</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#243449]">
+              <tbody className="divide-y divide-[#1B2D45]">
                 {runs.map((run) => (
-                  <tr key={run.id} className="bg-[#0A1422]/60">
+                  <tr key={run.id} className="bg-[#040812]/60">
                     <td className="p-2 text-white font-bold">#{run.run_number}</td>
                     <td className="p-2 text-[#CBD5E1]">{run.trigger}</td>
                     <td className="p-2 text-[#CBD5E1]">{run.evidence_count}</td>
@@ -425,7 +425,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
             </table>
           </div>
         ) : (
-          <div className="p-3 rounded bg-[#101C2C] border border-[#243449] text-[#9AA9BA] text-[11px]">
+          <div className="p-3 rounded bg-[#07111F] border border-[#1B2D45] text-[#9AA9BA] text-[11px]">
             No analysis runs recorded for this case yet.
           </div>
         )}
@@ -433,7 +433,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
 
       {/* Cross-Case Duplicate Fingerprint Check */}
       {(caseData.documents?.length || 0) > 0 && (
-        <div className="space-y-2 pt-2 border-t border-[#243449]">
+        <div className="space-y-2 pt-2 border-t border-[#1B2D45]">
           <div className="text-[11px] text-[#9AA9BA] uppercase font-bold">
             PRIVACY-PRESERVING DUPLICATE FINGERPRINT CHECK (SHA-256)
           </div>
@@ -443,7 +443,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
               return (
                 <div
                   key={doc.document_id}
-                  className="p-3 rounded-lg bg-[#101C2C] border border-[#243449] flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                  className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45] flex flex-wrap items-center justify-between gap-2 text-[11px]"
                 >
                   <div>
                     <span className="text-[#E2E8F0] font-semibold">{doc.original_filename}</span>
@@ -458,7 +458,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                   <button
                     type="button"
                     onClick={() => void handleCheckDuplicates(doc.document_id)}
-                    className="px-2.5 py-1 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-[#E2E8F0] uppercase text-[10px]"
+                    className="px-2.5 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-[#E2E8F0] uppercase text-[10px]"
                   >
                     CHECK DUPLICATES
                   </button>
@@ -473,7 +473,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
       {canRequestOverride && caseData.status !== "CLOSED" && (
         <form
           onSubmit={handleUpdateMetadata}
-          className="p-4 rounded-lg bg-[#101C2C] border border-[#243449] grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+          className="p-4 rounded-lg bg-[#07111F] border border-[#1B2D45] grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
         >
           <div>
             <label htmlFor="governance-case-title" className="block text-[10px] text-[#9AA9BA] uppercase mb-1">
@@ -486,7 +486,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
               maxLength={200}
               value={caseTitle}
               onChange={(e) => setTitleDraft(e.target.value)}
-              className="w-full bg-[#1B2A3C] border border-[#243449] rounded px-2.5 py-1.5 text-[#E2E8F0] outline-none"
+              className="w-full bg-[#0C1828] border border-[#1B2D45] rounded px-2.5 py-1.5 text-[#E2E8F0] outline-none"
             />
           </div>
           <div className="md:col-span-2">
@@ -499,13 +499,13 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
               value={caseNotes}
               onChange={(e) => setNotesDraft(e.target.value)}
               placeholder="Optional case notes..."
-              className="w-full bg-[#1B2A3C] border border-[#243449] rounded px-2.5 py-1.5 text-[#E2E8F0] outline-none"
+              className="w-full bg-[#0C1828] border border-[#1B2D45] rounded px-2.5 py-1.5 text-[#E2E8F0] outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={submitting}
-            className="py-1.5 px-3 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-white font-bold uppercase disabled:opacity-50"
+            className="py-1.5 px-3 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-white font-bold uppercase disabled:opacity-50"
           >
             SAVE DETAILS
           </button>
@@ -514,8 +514,8 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
 
       {/* Admin Controls: Assignment & Legal Hold */}
       {isAdmin && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#243449]">
-          <div className="p-4 rounded-lg bg-[#101C2C] border border-[#243449] space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#1B2D45]">
+          <div className="p-4 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-2.5">
             <div className="flex items-center space-x-2 text-white font-bold uppercase text-[11px]">
               <UserCheck className="w-3.5 h-3.5 text-[#9AA9BA]" />
               <span>CASE ASSIGNMENT</span>
@@ -525,7 +525,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                 aria-label="Assign case operator"
                 value={assignUserId}
                 onChange={(e) => setAssignDraft(e.target.value)}
-                className="flex-1 bg-[#1B2A3C] border border-[#243449] rounded px-2 py-1.5 text-[#E2E8F0] outline-none"
+                className="flex-1 bg-[#0C1828] border border-[#1B2D45] rounded px-2 py-1.5 text-[#E2E8F0] outline-none"
               >
                 <option value="">Unassigned</option>
                 {users
@@ -540,14 +540,14 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleAssignCase()}
-                className="px-3 py-1.5 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase disabled:opacity-50"
+                className="px-3 py-1.5 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold uppercase disabled:opacity-50"
               >
                 SAVE
               </button>
             </div>
           </div>
 
-          <div className="p-4 rounded-lg bg-[#101C2C] border border-[#243449] space-y-2.5">
+          <div className="p-4 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-2.5">
             <div className="flex items-center space-x-2 text-white font-bold uppercase text-[11px]">
               <Lock className="w-3.5 h-3.5 text-[#9AA9BA]" />
               <span>CASE LEGAL HOLD</span>
@@ -559,13 +559,13 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                 value={holdReason}
                 onChange={(e) => setHoldReasonDraft(e.target.value)}
                 placeholder="Reason for hold / release (optional)"
-                className="flex-1 bg-[#1B2A3C] border border-[#243449] rounded px-2 py-1.5 text-[#E2E8F0] outline-none"
+                className="flex-1 bg-[#0C1828] border border-[#1B2D45] rounded px-2 py-1.5 text-[#E2E8F0] outline-none"
               />
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleToggleLegalHold()}
-                className="px-3 py-1.5 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-white font-bold uppercase disabled:opacity-50 whitespace-nowrap"
+                className="px-3 py-1.5 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-white font-bold uppercase disabled:opacity-50 whitespace-nowrap"
               >
                 {caseData.legal_hold ? "RELEASE HOLD" : "ENABLE HOLD"}
               </button>
@@ -575,7 +575,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
       )}
 
       {/* Manual Risk Overrides */}
-      <div className="space-y-3 pt-2 border-t border-[#243449]">
+      <div className="space-y-3 pt-2 border-t border-[#1B2D45]">
         <div className="flex items-center space-x-2 text-[11px] text-[#9AA9BA] uppercase font-bold">
           <ShieldAlert className="w-3.5 h-3.5 text-[#9AA9BA]" />
           <span>MANUAL RISK OVERRIDES ({overrides.length})</span>
@@ -588,14 +588,14 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
               return (
                 <div
                   key={ov.id}
-                  className="p-3 rounded-lg bg-[#101C2C] border border-[#243449] space-y-2 text-[11px]"
+                  className="p-3 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-2 text-[11px]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-white font-bold">
                       {formatVerificationStatus(ov.original_risk_level)} →{" "}
                       {formatVerificationStatus(ov.requested_risk_level)}
                     </span>
-                    <span className="px-2 py-0.5 rounded border border-[#344A63] bg-[#101C2C] text-[#E2E8F0] text-[10px]">
+                    <span className="px-2 py-0.5 rounded border border-[#263B56] bg-[#07111F] text-[#E2E8F0] text-[10px]">
                       {ov.status}
                     </span>
                   </div>
@@ -617,13 +617,13 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                         value={decisionNote}
                         onChange={(e) => setDecisionNote(e.target.value)}
                         placeholder="Decision note (optional)"
-                        className="flex-1 min-w-[180px] bg-[#1B2A3C] border border-[#243449] rounded px-2 py-1 text-[#E2E8F0] outline-none"
+                        className="flex-1 min-w-[180px] bg-[#0C1828] border border-[#1B2D45] rounded px-2 py-1 text-[#E2E8F0] outline-none"
                       />
                       <button
                         type="button"
                         disabled={submitting}
                         onClick={() => void handleDecision(ov.id, "approve")}
-                        className="px-3 py-1 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase disabled:opacity-50"
+                        className="px-3 py-1 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold uppercase disabled:opacity-50"
                       >
                         APPROVE
                       </button>
@@ -631,7 +631,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                         type="button"
                         disabled={submitting}
                         onClick={() => void handleDecision(ov.id, "reject")}
-                        className="px-3 py-1 rounded bg-[#101C2C] border border-[#344A63] text-white uppercase disabled:opacity-50"
+                        className="px-3 py-1 rounded bg-[#07111F] border border-[#263B56] text-white uppercase disabled:opacity-50"
                       >
                         REJECT
                       </button>
@@ -670,7 +670,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
         {canRequestOverride && (
           <form
             onSubmit={handleRequestOverride}
-            className="p-4 rounded-lg bg-[#101C2C] border border-[#243449] grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+            className="p-4 rounded-lg bg-[#07111F] border border-[#1B2D45] grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
           >
             <div>
               <label htmlFor="governance-requested-risk" className="block text-[10px] text-[#9AA9BA] uppercase mb-1">
@@ -680,7 +680,7 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                 id="governance-requested-risk"
                 value={reqRiskLevel}
                 onChange={(e) => setReqRiskLevel(e.target.value)}
-                className="w-full bg-[#1B2A3C] border border-[#243449] rounded px-2.5 py-2 text-[#E2E8F0] outline-none"
+                className="w-full bg-[#0C1828] border border-[#1B2D45] rounded px-2.5 py-2 text-[#E2E8F0] outline-none"
               >
                 {RISK_LEVEL_OPTIONS.map((lvl) => (
                   <option key={lvl} value={lvl}>
@@ -701,13 +701,13 @@ export default function CaseGovernancePanel({ caseData, onUpdated }: CaseGoverna
                 value={reqReason}
                 onChange={(e) => setReqReason(e.target.value)}
                 placeholder="State objective evidence supporting this override request..."
-                className="w-full bg-[#1B2A3C] border border-[#243449] rounded px-2.5 py-2 text-[#E2E8F0] outline-none"
+                className="w-full bg-[#0C1828] border border-[#1B2D45] rounded px-2.5 py-2 text-[#E2E8F0] outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={submitting}
-              className="py-2 px-3 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase disabled:opacity-50"
+              className="py-2 px-3 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold uppercase disabled:opacity-50"
             >
               REQUEST OVERRIDE
             </button>

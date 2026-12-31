@@ -38,7 +38,7 @@ export function SceneFallback({ compact = false, reason = "loading" }: SceneFall
           className="w-full h-auto object-contain drop-shadow-[0_24px_48px_rgba(4,10,20,0.75)] animate-aurelion-float"
         />
         {reason !== "loading" && (
-          <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0A1422]/85 border border-[#22D3EE]/30 text-[11px] font-mono text-[#9AA9BA]">
+          <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#040812]/85 border border-[#22D3EE]/30 text-[11px] font-mono text-[#9AA9BA]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
             <span>Interactive 2D schematic mode (WebGL inactive)</span>
           </div>

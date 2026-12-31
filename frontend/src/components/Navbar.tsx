@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { Menu, ShieldCheck } from "lucide-react";
+import { Menu, ShieldCheck, Compass } from "lucide-react";
+import CommandHubModal from "@/components/CommandHubModal";
 
 interface NavbarProps {
   onOpenMobileMenu?: () => void;
@@ -42,9 +43,22 @@ export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
   const ctx = getPageTitle(pathname || "");
+  const [hubOpen, setHubOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setHubOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
-    <header className="h-14 bg-[#070D19]/92 backdrop-blur-xl border-b border-[#1E2E44] px-4 sm:px-6 flex items-center justify-between shrink-0 no-print relative">
+    <>
+    <header className="h-14 bg-[#070D19]/92 backdrop-blur-xl border-b border-[#1B2D45] px-4 sm:px-6 flex items-center justify-between shrink-0 no-print relative">
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#22D3EE]/25 via-50% to-[#D6B36A]/25 pointer-events-none" aria-hidden="true" />
       <div className="flex items-center space-x-3 min-w-0">
         {onOpenMobileMenu && (
@@ -52,7 +66,7 @@ export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="lg:hidden p-2 rounded-lg bg-[#0D1A2C] border border-[#1E2E44] text-text-muted hover:text-[#E6FBFF] hover:border-[#22D3EE]/40 transition-colors"
+            className="lg:hidden p-2 rounded-lg bg-[#0D1A2C] border border-[#1B2D45] text-text-muted hover:text-[#E6FBFF] hover:border-[#22D3EE]/40 transition-colors"
           >
             <Menu className="w-4 h-4" />
           </button>
@@ -66,8 +80,21 @@ export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
         </div>
       </div>
 
-      <div className="flex items-center space-x-3 shrink-0">
-        <div className="hidden md:flex items-center space-x-1.5 bg-[#040812]/80 px-3 py-1 rounded-md border border-[#22D3EE]/25 text-[#9AA9BA] text-xs font-mono">
+      <div className="flex items-center space-x-2.5 shrink-0">
+        {user && (
+          <button
+            type="button"
+            onClick={() => setHubOpen(true)}
+            data-testid="open-global-3d-hub"
+            className="inline-flex items-center space-x-1.5 bg-[#06B6D4]/12 hover:bg-[#06B6D4]/22 px-2.5 py-1 rounded-md border border-[#22D3EE]/35 text-[#E6FBFF] text-xs font-mono transition-colors"
+            title="Open Global 3D Intelligence Hub (Ctrl+K)"
+          >
+            <Compass className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">3D HUB</span>
+          </button>
+        )}
+
+        <div className="hidden lg:flex items-center space-x-1.5 bg-[#040812]/80 px-3 py-1 rounded-md border border-[#22D3EE]/25 text-[#9AA9BA] text-xs font-mono">
           <ShieldCheck className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" aria-hidden="true" />
           <span>AURELION 3D</span>
         </div>
@@ -79,5 +106,7 @@ export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
         )}
       </div>
     </header>
+    <CommandHubModal open={hubOpen} onClose={() => setHubOpen(false)} />
+    </>
   );
 }

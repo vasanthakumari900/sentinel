@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import { apiRequest, downloadProtectedFile, getErrorMessage } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/clientHelpers";
 import { useAuth } from "@/lib/auth-context";
@@ -18,7 +20,49 @@ export default function AuditLogsPage() {
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);
   const [chainStatus, setChainStatus] = useState<ChainVerifyResult | null>(null);
+  const [timelineIdx, setTimelineIdx] = useState(0);
   const { isAdmin } = useAuth();
+  const { setRoomSlice, registerSelectHandler } = useFacilityWorld();
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const events = logs.slice(0, 18).map((l) => {
+      const st = String(l.status || "").toUpperCase();
+      const tone: "success" | "warning" | "error" | "info" =
+        st === "FAILURE" || st === "DENIED" || st === "ERROR"
+          ? "error"
+          : st === "WARNING"
+          ? "warning"
+          : st === "SUCCESS"
+          ? "success"
+          : "info";
+      return {
+        id: String(l.sequence_num ?? l.id),
+        label: `#${l.sequence_num ?? "?"}`,
+        subLabel: l.action,
+        meta: `${l.user_name || "System"} • ${formatLocalDateTime(l.timestamp)}`,
+        statusLabel: st || "LOGGED",
+        classification: l.user_role || undefined,
+        tone,
+      };
+    });
+    setRoomSlice("timeline", {
+      variant: "audit",
+      events,
+      selectedIndex: Math.min(timelineIdx, Math.max(0, events.length - 1)),
+      chainValid: chainStatus ? Boolean(chainStatus.valid) : null,
+    });
+  }, [setRoomSlice, isAdmin, logs, timelineIdx, chainStatus]);
+
+  useEffect(() => {
+    registerSelectHandler((id) => {
+      const idx = Number(id);
+      if (!Number.isNaN(idx) && idx >= 0 && idx < Math.min(logs.length, 18)) {
+        setTimelineIdx(idx);
+      }
+    });
+    return () => registerSelectHandler(null);
+  }, [registerSelectHandler, logs.length]);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -88,7 +132,7 @@ export default function AuditLogsPage() {
   if (!isAdmin) {
     return (
       <AppShell>
-        <div className="p-8 max-w-lg mx-auto text-center space-y-3 font-mono bg-[#1B2A3C] border border-[#243449] rounded-xl mt-12">
+        <div className="p-8 max-w-lg mx-auto text-center space-y-3 font-mono bg-[#0C1828] border border-[#1B2D45] rounded-xl mt-12">
           <ShieldAlert className="w-8 h-8 text-white mx-auto" />
           <h2 className="text-white font-bold text-sm">ACCESS RESTRICTED</h2>
           <p className="text-xs text-[#9AA9BA]">
@@ -101,53 +145,46 @@ export default function AuditLogsPage() {
 
   return (
     <AppShell>
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/sentinel/audit-security.svg"
-              alt=""
-              aria-hidden="true"
-              className="hidden sm:block w-16 h-14 object-contain shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
-                GOVERNANCE &amp; SECURITY AUDITING
-              </div>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
-                System Audit Trail
-              </h1>
-              <p className="text-xs text-[#9AA9BA] mt-1">
-                HMAC-SHA256 hash-chained activity logs recording authentication, access denials, analysis runs, and evidence exports.
-              </p>
+      <SpatialWorkspaceLayout
+        room="timeline"
+        title="HMAC Audit Event Hall"
+        hint="Click any 3D audit stanchion along the curved hall • Run HMAC verification"
+      >
+        <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[10px] font-mono text-[#22D3EE] tracking-[0.16em] uppercase">
+              Governance &amp; Security Auditing
             </div>
+            <h1 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">
+              System Audit Trail
+            </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               disabled={exporting}
               onClick={() => void handleExport("csv")}
-              className="px-3 py-2 rounded-lg bg-[#101C2C] border border-[#344A63] text-[#E2E8F0] font-mono font-bold text-xs uppercase flex items-center space-x-1.5 hover:bg-[#243449] disabled:opacity-50 transition"
+              className="px-2.5 py-1.5 rounded-lg bg-[#07111F] border border-[#263B56] text-[#E2E8F0] font-mono font-bold text-[10px] uppercase flex items-center space-x-1 hover:bg-[#1B2D45] disabled:opacity-50 transition"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3 h-3" />
               <span>CSV</span>
             </button>
             <button
               type="button"
               disabled={exporting}
               onClick={() => void handleExport("json")}
-              className="px-3 py-2 rounded-lg bg-[#101C2C] border border-[#344A63] text-[#E2E8F0] font-mono font-bold text-xs uppercase flex items-center space-x-1.5 hover:bg-[#243449] disabled:opacity-50 transition"
+              className="px-2.5 py-1.5 rounded-lg bg-[#07111F] border border-[#263B56] text-[#E2E8F0] font-mono font-bold text-[10px] uppercase flex items-center space-x-1 hover:bg-[#1B2D45] disabled:opacity-50 transition"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3 h-3" />
               <span>JSON</span>
             </button>
             <button
               onClick={verifyAuditChain}
-              className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-[#0A1422] font-semibold text-xs sm:text-[13px] flex items-center space-x-2 transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-[#040812] font-semibold text-xs flex items-center space-x-1.5 transition-colors"
             >
-              <ShieldCheck className="w-4 h-4" />
-              <span>VERIFY HMAC CHAIN</span>
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>VERIFY HMAC</span>
             </button>
           </div>
         </div>
@@ -166,11 +203,54 @@ export default function AuditLogsPage() {
           </div>
         )}
 
+        {isAdmin && !loading && logs.length > 0 && (() => {
+          const tlCount = Math.min(logs.length, 18);
+          const safeIdx = Math.min(timelineIdx, Math.max(0, tlCount - 1));
+          const selLog = logs[safeIdx];
+          return (
+            <div className="p-3 rounded-xl bg-[#07111F]/80 border border-[#22D3EE]/25 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                <span className="text-[#22D3EE] uppercase tracking-wider font-semibold">
+                  Audit Event Focus
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setTimelineIdx((i) => Math.max(0, i - 1))}
+                    className="px-2 py-0.5 rounded bg-[#040812] border border-[#1B2D45] text-[#CBD5E1] hover:border-[#22D3EE]/50"
+                  >
+                    Prev
+                  </button>
+                  <span className="text-[#9AA9BA]">
+                    {safeIdx + 1} / {tlCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTimelineIdx((i) => Math.min(tlCount - 1, i + 1))}
+                    className="px-2 py-0.5 rounded bg-[#040812] border border-[#1B2D45] text-[#CBD5E1] hover:border-[#22D3EE]/50"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+              {selLog && (
+                <div className="text-xs font-mono">
+                  <span className="text-[#22D3EE] font-bold">#{selLog.sequence_num}</span>
+                  <span className="text-[#F5F7FA] ml-2 font-semibold">{selLog.action}</span>
+                  <span className="block text-[10px] text-[#9AA9BA] mt-0.5">
+                    {selLog.user_name || "System"} • {formatLocalDateTime(selLog.timestamp)}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {chainStatus && (
           <div
             className={`p-4 rounded-lg border text-xs font-mono space-y-2 ${
               chainStatus.valid
-                ? "bg-[#101C2C] border-[#344A63] text-white"
+                ? "bg-[#07111F] border-[#263B56] text-white"
                 : "bg-[#F87171]/15 border-[#F87171]/40 text-red-100"
             }`}
           >
@@ -179,7 +259,7 @@ export default function AuditLogsPage() {
               <span className="font-normal">{chainStatus.message}</span>
             </div>
             {(chainStatus.checked_entries !== undefined || chainStatus.legacy_history) && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[#243449] text-[11px] text-[#CBD5E1]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#1B2D45] text-[11px] text-[#CBD5E1] break-words">
                 <div>
                   <span className="text-[#9AA9BA] block">CHECKED / HMAC-VERIFIED:</span>
                   <span>
@@ -235,7 +315,7 @@ export default function AuditLogsPage() {
         )}
 
         <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-          <div className="flex-1 min-w-[220px] flex items-center space-x-2 bg-[#1B2A3C] border border-[#243449] rounded-xl px-4 py-2.5">
+          <div className="flex-1 min-w-[220px] flex items-center space-x-2 bg-[#0C1828] border border-[#1B2D45] rounded-xl px-4 py-2.5">
             <Search className="w-4 h-4 text-[#9AA9BA]" />
             <input
               type="text"
@@ -250,7 +330,7 @@ export default function AuditLogsPage() {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="Filter audit logs by status"
-            className="bg-[#1B2A3C] border border-[#243449] rounded-xl px-3 py-2.5 text-[#E2E8F0] outline-none"
+            className="bg-[#0C1828] border border-[#1B2D45] rounded-xl px-3 py-2.5 text-[#E2E8F0] outline-none"
           >
             <option value="ALL">ALL STATUSES</option>
             <option value="SUCCESS">SUCCESS</option>
@@ -271,7 +351,7 @@ export default function AuditLogsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-[#243449] text-[#9AA9BA]">
+                  <tr className="border-b border-[#1B2D45] text-[#9AA9BA]">
                     <th className="pb-3 pr-3">SEQ</th>
                     <th className="pb-3 pr-3">TIMESTAMP</th>
                     <th className="pb-3 pr-3">ACTION</th>
@@ -282,9 +362,9 @@ export default function AuditLogsPage() {
                     <th className="pb-3">DETAILS</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#243449]/80">
+                <tbody className="divide-y divide-[#1B2D45]/80">
                   {filteredLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-[#243449]/60 transition">
+                    <tr key={log.id} className="hover:bg-[#1B2D45]/60 transition">
                       <td className="py-3 pr-3 text-[#9AA9BA]">#{log.sequence_num ?? "-"}</td>
                       <td className="py-3 pr-3 text-[#9AA9BA] whitespace-nowrap">
                         {formatLocalDateTime(log.timestamp)}
@@ -297,8 +377,8 @@ export default function AuditLogsPage() {
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             log.status === "SUCCESS"
-                              ? "bg-[#101C2C] text-white border border-[#344A63]"
-                              : "bg-[#1B2A3C] text-[#CBD5E1] border border-[#344A63]"
+                              ? "bg-[#07111F] text-white border border-[#263B56]"
+                              : "bg-[#0C1828] text-[#CBD5E1] border border-[#263B56]"
                           }`}
                         >
                           {log.status}
@@ -318,7 +398,8 @@ export default function AuditLogsPage() {
             </div>
           )}
         </div>
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
     </AppShell>
   );
 }

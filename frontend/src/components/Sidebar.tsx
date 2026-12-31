@@ -24,6 +24,7 @@ import {
 interface SidebarProps {
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  overlayOnly?: boolean;
 }
 
 interface NavItem {
@@ -38,7 +39,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
+export default function Sidebar({ mobileOpen = false, onCloseMobile, overlayOnly = false }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout, isAdmin, isInvestigator } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
@@ -107,7 +108,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
       <aside
         className={`${
           isRail ? "w-[72px]" : "w-64"
-        } h-full bg-[#070D19] border-r border-[#1E2E44] flex flex-col justify-between shrink-0 select-none overflow-y-auto transition-[width] duration-200`}
+        } h-full bg-[#070D19] border-r border-[#1B2D45] flex flex-col justify-between shrink-0 select-none overflow-y-auto transition-[width] duration-200`}
       >
         <div>
           <div
@@ -145,7 +146,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close navigation menu"
-                className="lg:hidden p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-card transition-colors"
+                className={`${overlayOnly ? "" : "lg:hidden"} p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-card transition-colors`}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -268,9 +269,14 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
 
   return (
     <>
-      <div className="hidden lg:flex h-full shrink-0">{renderAside(false)}</div>
+      {!overlayOnly && <div className="hidden lg:flex h-full shrink-0">{renderAside(false)}</div>}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div
+          className={`fixed inset-0 z-50 flex ${overlayOnly ? "" : "lg:hidden"}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
           <div
             className="fixed inset-0 bg-background/80 backdrop-blur-sm"
             onClick={onCloseMobile}

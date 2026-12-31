@@ -1,19 +1,11 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
-import type { CommandCenterMetric } from "@/components/three/CommandCenterScene";
-
-const CommandCenterScene = dynamic(() => import("@/components/three/CommandCenterScene"), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-[220px] sm:h-[240px] rounded-xl bg-[#050B16]/75 border border-[#1E2E44] flex items-center justify-center text-xs font-mono text-[#9AA9BA]">
-      Loading 3D activity rings…
-    </div>
-  ),
-});
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
+import type { CommandStationPayload } from "@/components/world/types";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -49,9 +41,20 @@ export default function DashboardPage() {
   const [recentCases, setRecentCases] = useState<ScreeningCaseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDisclosure, setShowDisclosure] = useState(false);
+  const [selectedStationId, setSelectedStationId] = useState("screening");
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [casesError, setCasesError] = useState<string | null>(null);
+  const [runtimeHealth, setRuntimeHealth] = useState<{
+    database_dialect?: string;
+    environment?: string;
+    rate_limiter?: { status?: string; configured_mode?: string };
+    ocr_runtime?: { pdf_native_extraction_ready?: boolean; image_ocr_ready?: boolean };
+    email_otp_smtp?: { configured?: boolean; status?: string };
+    advanced_verification?: { external_blockchain_anchoring?: string };
+  } | null>(null);
   const { user, isInvestigator } = useAuth();
+  const { setRoomSlice, registerSelectHandler } = useFacilityWorld();
+  const isAdmin = user?.role === "ADMINISTRATOR";
   const canScreen = isInvestigator || user?.role === "CUSTOMER";
   const isCustomer = user?.role === "CUSTOMER";
   const roleSubtitle = isCustomer
@@ -104,6 +107,28 @@ export default function DashboardPage() {
     loadDashboardData();
   }, [user]);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    apiRequest<{
+      database_dialect?: string;
+      environment?: string;
+      rate_limiter?: { status?: string; configured_mode?: string };
+      ocr_runtime?: { pdf_native_extraction_ready?: boolean; image_ocr_ready?: boolean };
+      email_otp_smtp?: { configured?: boolean; status?: string };
+      advanced_verification?: { external_blockchain_anchoring?: string };
+    }>("/api/v1/settings/runtime-health")
+      .then((res) => {
+        if (active) setRuntimeHealth(res ?? null);
+      })
+      .catch(() => {
+        if (active) setRuntimeHealth(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin]);
+
   const getStatusAndRiskBadge = (caseItem: ScreeningCaseItem) => {
     const workflowStatus = (caseItem.status || "").trim().toUpperCase();
     const riskLevel = (caseItem.final_risk_level || "").trim().toUpperCase();
@@ -122,7 +147,7 @@ export default function DashboardPage() {
     if (workflowStatus === "PROCESSING") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#55D6C2] border-[#55D6C2]/60">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#07111F] text-[#55D6C2] border-[#55D6C2]/60">
             PROCESSING
           </span>
           <div className="text-[10px] font-mono text-[#9AA9BA]">Analysis in progress</div>
@@ -133,7 +158,7 @@ export default function DashboardPage() {
     if (workflowStatus === "CLOSED") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#E2E8F0] border-[#344A63]">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#07111F] text-[#E2E8F0] border-[#263B56]">
             CLOSED
           </span>
           <div className="text-[10px] font-mono text-[#9AA9BA]">Evidence retained</div>
@@ -144,7 +169,7 @@ export default function DashboardPage() {
     if (workflowStatus === "PENDING" || riskLevel === "PENDING" || !riskLevel) {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#9AA9BA] border-[#243449]">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#07111F] text-[#9AA9BA] border-[#1B2D45]">
             PENDING
           </span>
           <div className="text-[10px] font-mono text-[#9AA9BA]">Awaiting execution</div>
@@ -326,51 +351,150 @@ export default function DashboardPage() {
       : []),
   ];
 
-  const commandMetrics = useMemo<CommandCenterMetric[]>(
+  const commandStations = useMemo<Array<CommandStationPayload & { description: string }>>(
     () => [
-      { key: "LOW_RISK", label: "LOW INDICATIVE RISK", count: lowRiskCount, colorHex: "#22C55E", colorNum: 0x22c55e },
-      { key: "REQUIRES_REVIEW", label: "REQUIRES REVIEW", count: reviewCount, colorHex: "#FB923C", colorNum: 0xfb923c },
-      { key: "SUSPICIOUS", label: "SUSPICIOUS", count: suspiciousCount, colorHex: "#FBBF24", colorNum: 0xfbbf24 },
-      { key: "HIGH_FRAUD_RISK", label: "HIGH FRAUD RISK", count: highRiskDistCount, colorHex: "#F87171", colorNum: 0xf87171 },
-      { key: "INCONCLUSIVE", label: "INCONCLUSIVE", count: safeInconclusiveDistCount, colorHex: "#55D6C2", colorNum: 0x55d6c2 },
+      {
+        id: "screening",
+        label: "Identity Screening",
+        shortLabel: "SCREENING",
+        href: canScreen ? "/screening/new" : "/history",
+        metric: `${formatNullableNumber(totalCasesCount)} cases`,
+        sub: "INTAKE BAY",
+        colorHex: "#D6B36A",
+        colorNum: 0xd6b36a,
+        description: "Enter the 3D Inspection Lab to upload and execute screening.",
+      },
+      {
+        id: "forensics",
+        label: "Document Forensics",
+        shortLabel: "FORENSICS",
+        href: "/forensics",
+        metric: `${formatNullableNumber(totalDocumentsCount)} docs`,
+        sub: "OPTICS LAB",
+        colorHex: "#22D3EE",
+        colorNum: 0x22d3ee,
+        description: "Inspect ELA, noise, copy-move, and FFT optical layers.",
+      },
+      {
+        id: "trust",
+        label: "Trust Assessment",
+        shortLabel: "TRUST",
+        href: "/analytics",
+        metric: `Mean ${averageTrustDisplay}`,
+        sub: "EVIDENCE",
+        colorHex: "#55D6C2",
+        colorNum: 0x55d6c2,
+        description: "Evidence-based non-probabilistic trust scoring and coverage.",
+      },
+      {
+        id: "verify",
+        label: "Integrity Verification",
+        shortLabel: "HASH CHECK",
+        href: "/verify",
+        metric: "SHA-256",
+        sub: "CIPHER VAULT",
+        colorHex: "#60A5FA",
+        colorNum: 0x60a5fa,
+        description: "Match exact file bytes against the internal integrity ledger.",
+      },
+      {
+        id: "ledger",
+        label: "Security Ledger",
+        shortLabel: "LEDGER",
+        href: "/ledger",
+        metric: `${formatNullableNumber(hasSummary ? stats?.total_ledger_records ?? 0 : null)} blocks`,
+        sub: "CHAIN HALL",
+        colorHex: "#22C55E",
+        colorNum: 0x22c55e,
+        description: "Sequential internal HMAC-SHA256 hash-chain monolith vault.",
+      },
+      {
+        id: "analytics",
+        label: "Analytics",
+        shortLabel: "ANALYTICS",
+        href: "/analytics",
+        metric: `${formatNullableNumber(processedCount)} scored`,
+        sub: "OBSERVATORY",
+        colorHex: "#FBBF24",
+        colorNum: 0xfbbf24,
+        description: "Full-scale 3D outcome distribution observatory.",
+      },
+      {
+        id: "history",
+        label: "Investigation History",
+        shortLabel: "HISTORY",
+        href: "/history",
+        metric: `${formatNullableNumber(pendingQueueCount)} queue`,
+        sub: "ARCHIVE HALL",
+        colorHex: "#94A3B8",
+        colorNum: 0x94a3b8,
+        description: "Chronological spatial event gallery of screening dossiers.",
+      },
+      {
+        id: "settings",
+        label: "System Settings",
+        shortLabel: "SETTINGS",
+        href: "/settings",
+        metric: user?.mfa_enabled ? "MFA ON" : "MFA OFF",
+        sub: "OPS CORE",
+        colorHex: "#F0D9A3",
+        colorNum: 0xf0d9a3,
+        description: "6-station security administration and policy core.",
+      },
     ],
-    [lowRiskCount, reviewCount, suspiciousCount, highRiskDistCount, safeInconclusiveDistCount]
+    [canScreen, totalCasesCount, totalDocumentsCount, averageTrustDisplay, hasSummary, stats?.total_ledger_records, processedCount, pendingQueueCount, user?.mfa_enabled]
   );
+
+  useEffect(() => {
+    setRoomSlice("command", {
+      totalCases: totalCasesCount ?? 0,
+      processedCases: processedCount ?? 0,
+      pendingCases: pendingQueueCount ?? 0,
+      stations: commandStations,
+    });
+  }, [setRoomSlice, totalCasesCount, processedCount, pendingQueueCount, commandStations]);
+
+  useEffect(() => {
+    registerSelectHandler((id) => {
+      if (commandStations.some((s) => s.id === id)) {
+        setSelectedStationId(id);
+      }
+    });
+    return () => registerSelectHandler(null);
+  }, [registerSelectHandler, commandStations]);
+
+  const activeStation = commandStations.find((s) => s.id === selectedStationId) || commandStations[0];
 
   const combinedErrors = [summaryError, casesError].filter((msg): msg is string => Boolean(msg));
 
   return (
     <AppShell>
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/sentinel/evidence-integrity.svg"
-              alt=""
-              aria-hidden="true"
-              className="hidden sm:block w-14 h-12 object-contain shrink-0"
-            />
-            <div className="space-y-1 min-w-0">
-              <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#22D3EE]">
-                {user?.name ? `Command Centre • Welcome, ${user.name}` : "Command Centre"}
+      <SpatialWorkspaceLayout
+        room="command"
+        hint="Click any 3D console station • Drag to orbit • Scroll to zoom • Ctrl+K for Portal Hub"
+      >
+        <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#22D3EE]">
+                {user?.name ? `Welcome, ${user.name}` : "Central Atrium"}
               </div>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
-                Document Screening Dashboard
+              <h1 className="font-display text-lg font-bold text-text-primary tracking-tight">
+                Command Centre Telemetry
               </h1>
-              <p className="text-xs sm:text-[13px] text-text-muted">{roleSubtitle}</p>
+              <p className="text-[11px] text-text-muted mt-0.5 leading-snug">{roleSubtitle}</p>
             </div>
+            {canScreen && (
+              <Link
+                href="/screening/new"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-semibold text-[11px] transition-colors shrink-0"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Screen</span>
+              </Link>
+            )}
           </div>
-
-          {canScreen && (
-            <Link
-              href="/screening/new"
-              className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-xs sm:text-[13px] transition-colors shrink-0 shadow-[0_6px_18px_-8px_rgba(214,179,106,0.55)]"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>NEW SCREENING CASE</span>
-            </Link>
-          )}
         </div>
 
         <div className="rounded-lg bg-card border border-border-subtle">
@@ -404,7 +528,7 @@ export default function DashboardPage() {
           </Alert>
         )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" aria-label="Quick access shortcuts">
+        <div className="grid grid-cols-2 gap-2" aria-label="Quick access shortcuts">
           {[
             ...(canScreen
               ? [{ href: "/screening/new", label: "New Screening", sub: "Upload evidence", icon: PlusCircle }]
@@ -419,13 +543,13 @@ export default function DashboardPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group p-3 rounded-xl bg-card border border-border-subtle hover:border-[#D6B36A]/45 transition-colors flex items-center gap-2.5 min-w-0"
+                className="group p-3.5 rounded-xl aurelion-glass aurelion-glass-interactive flex items-center gap-2.5 min-w-0"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#101C2C] border border-[#243449] group-hover:border-[#D6B36A]/40 flex items-center justify-center text-[#D6B36A] shrink-0 transition-colors">
+                <div className="w-8 h-8 rounded-lg bg-[#060E1C] border border-[#1B2D45] group-hover:border-[#22D3EE]/45 flex items-center justify-center text-[#22D3EE] shrink-0 transition-colors">
                   <Icon className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#F5F7FA] truncate">{item.label}</div>
+                  <div className="font-display text-xs font-semibold text-[#F5F7FA] truncate">{item.label}</div>
                   <div className="text-[11px] text-[#9AA9BA] truncate">{item.sub}</div>
                 </div>
               </Link>
@@ -436,13 +560,14 @@ export default function DashboardPage() {
         {loading ? (
           <KpiGridSkeleton count={4} />
         ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-xl bg-card border border-border-subtle">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="p-5 rounded-xl aurelion-kpi-card">
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#22D3EE]/55 to-transparent" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text-muted">Total Screenings</span>
-              <FileText className="w-4 h-4 text-accent" aria-hidden="true" />
+              <FileText className="w-4 h-4 text-[#22D3EE]" aria-hidden="true" />
             </div>
-            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+            <div className="text-3xl font-display font-bold tabular-nums text-text-primary mt-2">
               {formatNullableNumber(totalCasesCount)}
             </div>
             <div className="text-xs text-text-muted mt-1.5">
@@ -452,12 +577,13 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-card border border-border-subtle">
+          <div className="p-5 rounded-xl aurelion-kpi-card">
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#22C55E]/55 to-transparent" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text-muted">Completed Screenings</span>
               <ShieldCheck className="w-4 h-4 text-status-success" aria-hidden="true" />
             </div>
-            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+            <div className="text-3xl font-display font-bold tabular-nums text-text-primary mt-2">
               {formatNullableNumber(processedCount)}
             </div>
             <div className="text-xs text-text-muted mt-1.5 tabular-nums">
@@ -466,12 +592,13 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-card border border-border-subtle">
+          <div className="p-5 rounded-xl aurelion-kpi-card">
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F87171]/55 to-transparent" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text-muted">High Fraud Risks</span>
               <ShieldAlert className="w-4 h-4 text-status-error-text" aria-hidden="true" />
             </div>
-            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+            <div className="text-3xl font-display font-bold tabular-nums text-text-primary mt-2">
               {formatNullableNumber(highRiskCasesCount)}
             </div>
             <div className="text-xs text-text-muted mt-1.5 tabular-nums">
@@ -479,12 +606,13 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-card border border-border-subtle">
+          <div className="p-5 rounded-xl aurelion-kpi-card">
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D6B36A]/55 to-transparent" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text-muted">Pending / Processing</span>
-              <Clock className="w-4 h-4 text-status-warning" aria-hidden="true" />
+              <Clock className="w-4 h-4 text-[#F0D9A3]" aria-hidden="true" />
             </div>
-            <div className="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
+            <div className="text-3xl font-display font-bold tabular-nums text-text-primary mt-2">
               {formatNullableNumber(pendingQueueCount)}
             </div>
             <div className="text-xs text-text-muted mt-1.5 tabular-nums">
@@ -498,8 +626,101 @@ export default function DashboardPage() {
         </div>
         )}
 
+        {isAdmin && runtimeHealth && (
+          <div
+            data-testid="dashboard-runtime-health-strip"
+            className="rounded-xl aurelion-glass border-[#1B2D45] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono"
+          >
+            <div className="flex items-center gap-2 text-[#22D3EE] uppercase tracking-widest font-semibold shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" aria-hidden="true" />
+              <span>Runtime Health</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#CBD5E1]">
+              <span>
+                DB: <strong className="text-[#F5F7FA] uppercase">{runtimeHealth.database_dialect || "unknown"}</strong>
+              </span>
+              <span>
+                Limiter:{" "}
+                <strong className="text-[#F5F7FA] uppercase">
+                  {runtimeHealth.rate_limiter?.configured_mode || "unknown"} ({runtimeHealth.rate_limiter?.status || "N/A"})
+                </strong>
+              </span>
+              <span>
+                PDF:{" "}
+                <strong className={runtimeHealth.ocr_runtime?.pdf_native_extraction_ready ? "text-[#86EFAC]" : "text-[#FDE68A]"}>
+                  {runtimeHealth.ocr_runtime?.pdf_native_extraction_ready ? "READY" : "UNAVAILABLE"}
+                </strong>
+              </span>
+              <span>
+                OCR:{" "}
+                <strong className={runtimeHealth.ocr_runtime?.image_ocr_ready ? "text-[#86EFAC]" : "text-[#FDE68A]"}>
+                  {runtimeHealth.ocr_runtime?.image_ocr_ready ? "READY" : "UNAVAILABLE"}
+                </strong>
+              </span>
+              <span>
+                Anchoring:{" "}
+                <strong className="text-[#F0D9A3]">
+                  {runtimeHealth.advanced_verification?.external_blockchain_anchoring === "NOT_IMPLEMENTED"
+                    ? "INTERNAL ONLY"
+                    : runtimeHealth.advanced_verification?.external_blockchain_anchoring || "N/A"}
+                </strong>
+              </span>
+            </div>
+          </div>
+        )}
+
+          <section
+            aria-label="Selected 3D Station Console"
+            className="p-3.5 rounded-xl bg-[#07111F]/80 border border-[#22D3EE]/25 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-mono text-[#22D3EE] uppercase tracking-wider">
+                  Selected Console Station
+                </div>
+                <h2 className="font-display text-sm font-bold text-[#F5F7FA]">{activeStation.label}</h2>
+              </div>
+              <span
+                className="px-2 py-0.5 rounded border text-[10px] font-mono font-semibold shrink-0"
+                style={{
+                  color: activeStation.colorHex,
+                  borderColor: `${activeStation.colorHex}55`,
+                  backgroundColor: `${activeStation.colorHex}18`,
+                }}
+              >
+                {activeStation.metric}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#9AA9BA] leading-relaxed">{activeStation.description}</p>
+            <Link
+              href={activeStation.href}
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] text-xs font-semibold transition-colors"
+            >
+              <span>Enter {activeStation.label}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+            <div className="grid grid-cols-2 gap-1.5" role="tablist" aria-label="Command Centre stations">
+              {commandStations.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={st.id === activeStation.id}
+                  onClick={() => setSelectedStationId(st.id)}
+                  className={`px-2 py-1.5 rounded border text-[10px] font-mono truncate text-left transition-colors ${
+                    st.id === activeStation.id
+                      ? "bg-[#0C1D33] border-[#22D3EE]/60 text-[#F5F7FA]"
+                      : "bg-[#040812]/70 border-[#1B2D45] text-[#9AA9BA] hover:text-[#F5F7FA]"
+                  }`}
+                >
+                  {st.shortLabel}
+                </button>
+              ))}
+            </div>
+          </section>
+
         {hasSummary && stats?.decision_distribution && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 gap-2.5">
             <div className="p-4 rounded-xl bg-card border border-[#22C55E]/35">
               <div className="text-xs font-medium text-text-muted">
                 {isCustomer ? "Decision: Pass" : "PHASE B: PASS"}
@@ -552,8 +773,8 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl aurelion-glass border-[#1E2E44] space-y-4">
+        <div className="grid grid-cols-1 gap-4">
+          <div className="p-4 rounded-xl aurelion-glass border-[#1B2D45] space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2 text-sm font-bold text-white font-mono">
                 <Activity className="w-4 h-4 text-[#22D3EE]" />
@@ -570,13 +791,8 @@ export default function DashboardPage() {
 
             {!loading && hasSummary && (
               <div className="space-y-1.5">
-                <CommandCenterScene
-                  metrics={commandMetrics}
-                  totalCases={riskDistributionTotal > 0 ? riskDistributionTotal : totalCasesCount}
-                  hasData={riskDistributionTotal > 0}
-                />
-                <div className="text-[10px] font-mono text-[#9AA9BA] flex items-center justify-between">
-                  <span>3D Activity Rings (live backend counts)</span>
+                <div className="rounded-lg bg-[#060E1C] border border-[#1B2D45] px-3 py-2 text-[10px] font-mono text-[#9AA9BA] flex items-center justify-between">
+                  <span>Outcome breakdown synced to live backend API</span>
                   <span className="text-[#22D3EE]">
                     {riskDistributionTotal > 0 ? `${riskDistributionTotal} completed` : "Standby"}
                   </span>
@@ -614,13 +830,13 @@ export default function DashboardPage() {
                               {item.count} ({pct}%)
                             </span>
                           </div>
-                          <div className="w-full h-2 bg-[#101C2C] rounded-full overflow-hidden">
+                          <div className="w-full h-2 bg-[#07111F] rounded-full overflow-hidden">
                             <div className={`h-full ${item.color}`} style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       );
                     })}
-                    <div className="flex justify-between text-[11px] font-mono text-[#9AA9BA] pt-1 border-t border-[#243449]">
+                    <div className="flex justify-between text-[11px] font-mono text-[#9AA9BA] pt-1 border-t border-[#1B2D45]">
                       <span>DISPLAYED CLASSIFICATION TOTAL</span>
                       <span className="text-white font-bold">{riskDistributionTotal}</span>
                     </div>
@@ -631,12 +847,12 @@ export default function DashboardPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="p-4 rounded bg-[#101C2C]/50 border border-[#243449] text-xs font-mono text-[#9AA9BA]">
+                  <div className="p-4 rounded bg-[#07111F]/50 border border-[#1B2D45] text-xs font-mono text-[#9AA9BA]">
                     No completed screening outcomes yet. Active cases remain in workflow execution.
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-[#243449] space-y-1.5 text-[11px] font-mono">
+                <div className="pt-3 border-t border-[#1B2D45] space-y-1.5 text-[11px] font-mono">
                   <div className="flex items-center justify-between text-[#9AA9BA] font-bold uppercase tracking-wider">
                     <span>Workflow Lifecycle Totals</span>
                     <span className="text-[#CBD5E1]">{formatNullableNumber(lifecycleTotalCount)} total</span>
@@ -677,7 +893,7 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div className="lg:col-span-2 p-6 rounded-xl aurelion-glass border-[#1E2E44] flex flex-col justify-between">
+          <div className="p-4 rounded-xl aurelion-glass border-[#1B2D45] flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2 text-sm font-bold text-white font-mono">
@@ -700,7 +916,7 @@ export default function DashboardPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs font-mono">
                     <thead>
-                      <tr className="border-b border-[#243449] text-[#9AA9BA]">
+                      <tr className="border-b border-[#1B2D45] text-[#9AA9BA]">
                         <th className="pb-2 pr-3">CASE ID</th>
                         <th className="pb-2 pr-3">TITLE</th>
                         <th className="pb-2 pr-3">DOCUMENTS</th>
@@ -710,7 +926,7 @@ export default function DashboardPage() {
                         <th className="pb-2 text-right">ACTION</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#243449]">
+                    <tbody className="divide-y divide-[#1B2D45]">
                       {recentCases.map((c) => {
                         const rb = c.analysis?.risk_breakdown;
                         const resolvedScore =
@@ -730,7 +946,7 @@ export default function DashboardPage() {
                         const hasAssuranceGap = rb?.insufficient_for_assurance === true;
 
                         return (
-                          <tr key={c.case_id} className="hover:bg-[#243449]/60 transition">
+                          <tr key={c.case_id} className="hover:bg-[#1B2D45]/60 transition">
                             <td className="py-3 pr-3 font-semibold text-white whitespace-nowrap">{c.case_id}</td>
                             <td className="py-3 pr-3 text-[#CBD5E1] truncate max-w-[140px]">
                               {c.title || "Untitled"}
@@ -753,11 +969,11 @@ export default function DashboardPage() {
                                 </div>
                               )}
                             </td>
-                            <td className="py-3 pr-3">
+                            <td className="py-3 pr-3 min-w-[165px]">
                               {assuranceMeta ? (
                                 <div className="space-y-1">
                                   <span
-                                    className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold ${assuranceMeta.badgeStyle}`}
+                                    className={`inline-block max-w-[170px] leading-snug px-2 py-0.5 rounded border text-[10px] font-bold ${assuranceMeta.badgeStyle}`}
                                   >
                                     {assuranceMeta.label}
                                   </span>
@@ -784,7 +1000,7 @@ export default function DashboardPage() {
                             <td className="py-3 text-right whitespace-nowrap">
                               <Link
                                 href={`/screening/${c.case_id}`}
-                                className="px-2.5 py-1 rounded bg-[#101C2C] hover:bg-[#243449] text-white text-[11px] font-mono border border-[#344A63] transition"
+                                className="px-2.5 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] text-white text-[11px] font-mono border border-[#263B56] transition"
                               >
                                 OPEN
                               </Link>
@@ -804,7 +1020,7 @@ export default function DashboardPage() {
                     canScreen ? (
                       <Link
                         href="/screening/new"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] text-xs sm:text-[13px] font-semibold transition-colors"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] text-xs sm:text-[13px] font-semibold transition-colors"
                       >
                         <PlusCircle className="w-4 h-4" />
                         <span>CREATE FIRST CASE</span>
@@ -816,7 +1032,8 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
     </AppShell>
   );
 }

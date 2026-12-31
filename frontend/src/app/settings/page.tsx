@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/AppShell";
 import AdminOperationsPanel from "@/components/AdminOperationsPanel";
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { SystemSettingsData } from "@/lib/types";
@@ -195,25 +197,83 @@ export default function SettingsPage() {
   };
 
   const newPasswordStrength = evaluatePasswordStrength(newPassword);
+  const { setRoomSlice, registerSelectHandler, selectedItemId, setSelectedItemId } = useFacilityWorld();
+
+  const settingsStations = useMemo(
+    () => [
+      { id: "auth", label: "Authentication", shortLabel: "AUTH", statusText: user ? "ACTIVE" : "ANON", ok: Boolean(user) },
+      { id: "mfa", label: "TOTP MFA", shortLabel: "MFA", statusText: user?.mfa_enabled ? "ENROLLED" : "NOT SET", ok: Boolean(user?.mfa_enabled) },
+      { id: "password", label: "Password Policy", shortLabel: "PASSWORD", statusText: "MIN 12B", ok: true },
+      { id: "sessions", label: "Session Control", shortLabel: "SESSIONS", statusText: "ROTATING", ok: true },
+      { id: "policy", label: "Thresholds & Policy", shortLabel: "POLICY", statusText: isAdmin ? "ADMIN" : "VIEW", ok: isAdmin },
+      {
+        id: "capabilities",
+        label: "Runtime Capabilities",
+        shortLabel: "RUNTIME",
+        statusText: `${capabilities.length} PROBES`,
+        ok: capabilities.length > 0 && !capabilitiesError,
+      },
+    ],
+    [user, isAdmin, capabilities.length, capabilitiesError]
+  );
+
+  useEffect(() => {
+    setRoomSlice("settings", {
+      mfaEnabled: Boolean(user?.mfa_enabled),
+      stations: settingsStations,
+    });
+  }, [setRoomSlice, user?.mfa_enabled, settingsStations]);
+
+  useEffect(() => {
+    registerSelectHandler((id) => {
+      if (settingsStations.some((s) => s.id === id)) {
+        const el = document.getElementById(`settings-station-${id}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    return () => registerSelectHandler(null);
+  }, [registerSelectHandler, settingsStations]);
 
   return (
     <AppShell>
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
-              ACCOUNT SECURITY &amp; HEURISTIC THRESHOLDS
-            </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
-              Security &amp; Platform Settings
-            </h1>
-            <p className="text-xs sm:text-[13px] text-[#9AA9BA] mt-1">
-              Manage credentials, multi-factor authentication, retention policies, and runtime capability disclosures.
-            </p>
+      <SpatialWorkspaceLayout
+        room="settings"
+        hint="Click any of the 6 physical 3D Security Console Stations to jump directly to its controls"
+      >
+        <div className="space-y-4">
+        <div className="space-y-1">
+          <div className="text-[10px] font-mono text-[#F0D9A3] tracking-[0.16em] uppercase">
+            Security Operations Core
           </div>
-          <div className="hidden sm:flex w-11 h-11 rounded-xl bg-[#D6B36A]/15 border border-[#D6B36A]/30 items-center justify-center text-[#D6B36A] shrink-0">
-            <Shield className="w-5 h-5" aria-hidden="true" />
-          </div>
+          <h1 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">
+            Security &amp; Platform Settings
+          </h1>
+          <p className="text-[11px] text-[#9AA9BA]">
+            Credentials, TOTP MFA, session revocation, policies, and runtime posture.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Security stations">
+          {settingsStations.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              role="tab"
+              aria-selected={selectedItemId === st.id}
+              onClick={() => {
+                setSelectedItemId(st.id);
+                const target = document.getElementById(`settings-station-${st.id}`);
+                target?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className={`px-2 py-1.5 rounded-lg border text-[10px] font-mono truncate transition-colors ${
+                selectedItemId === st.id
+                  ? "bg-[#0C1D33] border-[#F0D9A3]/60 text-white"
+                  : "bg-[#07111F]/80 border-[#1B2D45] text-[#CBD5E1] hover:border-[#22D3EE]/45"
+              }`}
+            >
+              {st.shortLabel}
+            </button>
+          ))}
         </div>
 
         {statusMsg && (
@@ -224,8 +284,15 @@ export default function SettingsPage() {
           <Alert variant="error">{errorMsg}</Alert>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-mono text-xs">
-          <form onSubmit={handlePasswordChange} className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+        <div id="settings-station-auth" className="rounded-lg bg-[#07111F]/75 border border-[#1B2D45] px-3 py-2 flex items-center justify-between text-[10px] font-mono">
+          <span className="text-[#9AA9BA]">CORE POSTURE • {user?.email || "AUTHENTICATED"}</span>
+          <span className={user?.mfa_enabled ? "text-[#86EFAC] font-bold" : "text-[#F0D9A3] font-bold"}>
+            {user?.mfa_enabled ? "MFA ON" : "MFA OFF"}
+          </span>
+        </div>
+
+        <div id="settings-station-password" className="grid grid-cols-1 gap-4 font-mono text-xs">
+          <form onSubmit={handlePasswordChange} className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
             <div className="flex items-center space-x-2 text-white font-bold uppercase">
               <Lock className="w-4 h-4 text-[#D6B36A]" />
               <span>CHANGE SECURITY PASSWORD</span>
@@ -241,7 +308,7 @@ export default function SettingsPage() {
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] rounded-lg p-2.5 pr-10 text-white outline-none transition-colors"
+                  className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] rounded-lg p-2.5 pr-10 text-white outline-none transition-colors"
                 />
                 <button
                   type="button"
@@ -265,7 +332,7 @@ export default function SettingsPage() {
                   minLength={12}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] rounded-lg p-2.5 pr-10 text-white outline-none transition-colors"
+                  className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] rounded-lg p-2.5 pr-10 text-white outline-none transition-colors"
                 />
                 <button
                   type="button"
@@ -287,7 +354,7 @@ export default function SettingsPage() {
                       <div
                         key={seg}
                         className={`h-1 rounded-full transition-colors ${
-                          newPasswordStrength.score >= seg ? newPasswordStrength.barClass : "bg-[#101C2C]"
+                          newPasswordStrength.score >= seg ? newPasswordStrength.barClass : "bg-[#07111F]"
                         }`}
                       />
                     ))}
@@ -310,7 +377,7 @@ export default function SettingsPage() {
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#243449]">
+            <div id="settings-station-sessions" className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1B2D45]">
               <button
                 type="button"
                 onClick={() => setShowRevokeModal(true)}
@@ -321,14 +388,14 @@ export default function SettingsPage() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase transition"
+                className="px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold uppercase transition"
               >
                 UPDATE PASSWORD
               </button>
             </div>
           </form>
 
-          <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+          <div id="settings-station-mfa" className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
             <div className="flex items-center justify-between text-white font-bold uppercase gap-2">
               <span className="flex items-center space-x-2">
                 <Smartphone className="w-4 h-4 text-[#D6B36A]" />
@@ -366,11 +433,11 @@ export default function SettingsPage() {
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value)}
                     placeholder="Enter 6-digit code"
-                    className="w-full bg-[#101C2C] border border-[#243449] rounded-lg p-2.5 text-white outline-none text-center tracking-widest"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] rounded-lg p-2.5 text-white outline-none text-center tracking-widest"
                   />
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase"
+                    className="w-full py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold uppercase"
                   >
                     VERIFY & ACTIVATE MFA
                   </button>
@@ -382,7 +449,7 @@ export default function SettingsPage() {
                   </p>
                   <button
                     onClick={startMfaSetup}
-                    className="px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase transition"
+                    className="px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold uppercase transition"
                   >
                     ENROLL AUTHENTICATOR APP
                   </button>
@@ -398,7 +465,7 @@ export default function SettingsPage() {
                   value={disablePassword}
                   onChange={(e) => setDisablePassword(e.target.value)}
                   placeholder="Current password"
-                  className="w-full bg-[#101C2C] border border-[#243449] rounded-lg p-2 text-white outline-none"
+                  className="w-full bg-[#07111F] border border-[#1B2D45] rounded-lg p-2 text-white outline-none"
                 />
                 <input
                   type="text"
@@ -409,11 +476,11 @@ export default function SettingsPage() {
                   value={disableCode}
                   onChange={(e) => setDisableCode(e.target.value)}
                   placeholder="6-digit TOTP code"
-                  className="w-full bg-[#101C2C] border border-[#243449] rounded-lg p-2 text-white outline-none"
+                  className="w-full bg-[#07111F] border border-[#1B2D45] rounded-lg p-2 text-white outline-none"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#101C2C] border border-[#344A63] text-white font-bold uppercase"
+                  className="px-4 py-2 rounded-lg bg-[#07111F] border border-[#263B56] text-white font-bold uppercase"
                 >
                   DISABLE MFA
                 </button>
@@ -422,9 +489,10 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        <div id="settings-station-policy">
         {isAdmin ? (
           <form onSubmit={handleSaveThresholds} className="space-y-6">
-            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 font-mono text-xs">
+            <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Sliders className="w-4 h-4 text-[#CBD5E1]" />
                 <span>HEURISTIC &amp; DIAGNOSTIC DETECTION THRESHOLDS (ADMINISTRATION)</span>
@@ -443,7 +511,7 @@ export default function SettingsPage() {
                     max="0.95"
                     value={faceThreshold}
                     onChange={(e) => setFaceThreshold(e.target.value)}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
                   <p className="text-[10px] text-[#9AA9BA] mt-1">
                     Applies to uncalibrated HOG/grayscale cosine similarity heuristic only; not calibrated biometric verification.
@@ -462,7 +530,7 @@ export default function SettingsPage() {
                     max="60"
                     value={elaThreshold}
                     onChange={(e) => setElaThreshold(e.target.value)}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
                   <p className="text-[10px] text-[#9AA9BA] mt-1">
                     Uncalibrated JPEG recompression variance heuristic cutoff.
@@ -481,7 +549,7 @@ export default function SettingsPage() {
                     max="60"
                     value={noiseThreshold}
                     onChange={(e) => setNoiseThreshold(e.target.value)}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
                   <p className="text-[10px] text-[#9AA9BA] mt-1">
                     Diagnostic telemetry only — scoring weight 0.0 (excluded from Identity Trust Score).
@@ -496,7 +564,7 @@ export default function SettingsPage() {
                     id="settings-ocr-engine"
                     value={ocrEngine}
                     onChange={(e) => setOcrEngine(e.target.value)}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   >
                     <option value="AUTO_SELECT">Auto-Detect & Fallback</option>
                     <option value="EASYOCR_DEEP_NEURAL">EasyOCR Deep Neural Reader</option>
@@ -506,7 +574,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 font-mono text-xs">
+            <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Shield className="w-4 h-4 text-[#CBD5E1]" />
                 <span>DOCUMENT &amp; REPORT RETENTION POLICY</span>
@@ -523,7 +591,7 @@ export default function SettingsPage() {
                     max="3650"
                     value={evidenceRetentionDays}
                     onChange={(e) => setEvidenceRetentionDays(e.target.value)}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
                 </div>
                 <div>
@@ -537,7 +605,7 @@ export default function SettingsPage() {
                     max="3650"
                     value={reportRetentionDays}
                     onChange={(e) => setReportRetentionDays(e.target.value)}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
                   />
                 </div>
                 <label className="inline-flex items-center space-x-2 pb-2.5 cursor-pointer">
@@ -545,14 +613,14 @@ export default function SettingsPage() {
                     type="checkbox"
                     checked={autoPurgeEnabled}
                     onChange={(e) => setAutoPurgeEnabled(e.target.checked)}
-                    className="rounded border-[#344A63] bg-[#101C2C] text-white"
+                    className="rounded border-[#263B56] bg-[#07111F] text-white"
                   />
                   <span className="text-[#CBD5E1]">Auto-purge expired records</span>
                 </label>
               </div>
             </div>
 
-            <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 font-mono text-xs">
+            <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4 font-mono text-xs">
               <div className="flex items-center space-x-2 text-white font-bold uppercase">
                 <Database className="w-4 h-4 text-[#CBD5E1]" />
                 <span>INTEGRITY LEDGER RPC ENDPOINT (OPTIONAL)</span>
@@ -563,7 +631,7 @@ export default function SettingsPage() {
                 value={blockchainRpc}
                 onChange={(e) => setBlockchainRpc(e.target.value)}
                 placeholder="Leave blank for internal sequential SHA-256 hash-chain ledger"
-                className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
+                className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#475569] rounded-lg p-2.5 text-white outline-none"
               />
               <p className="text-[10px] text-[#9AA9BA]">
                 External blockchain anchoring is currently NOT IMPLEMENTED; entries are stored in the internal sequential SHA-256 / HMAC-SHA256 hash-chain ledger regardless of RPC URL configuration.
@@ -573,7 +641,7 @@ export default function SettingsPage() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-mono font-bold text-xs tracking-wider uppercase transition flex items-center space-x-2"
+                className="px-6 py-2.5 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-mono font-bold text-xs tracking-wider uppercase transition flex items-center space-x-2"
               >
                 <Save className="w-4 h-4" />
                 <span>SAVE SYSTEM THRESHOLDS</span>
@@ -581,19 +649,21 @@ export default function SettingsPage() {
             </div>
           </form>
         ) : (
-          <div className="p-5 rounded-xl bg-[#1B2A3C] border border-[#243449] text-xs font-mono text-[#9AA9BA] flex items-center space-x-2">
+          <div className="p-5 rounded-xl bg-[#0C1828] border border-[#1B2D45] text-xs font-mono text-[#9AA9BA] flex items-center space-x-2">
             <Shield className="w-4 h-4 text-[#9AA9BA]" />
             <span>Global forensic thresholds and RPC settings are managed exclusively by Administrators.</span>
           </div>
         )}
+        </div>
         {isAdmin && <AdminOperationsPanel />}
 
         {/* Phase D.4 Read-Only Capability Readiness Disclosures */}
         <section
+          id="settings-station-capabilities"
           aria-label="Verification Capability Readiness"
-          className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 font-mono text-xs"
+          className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4 font-mono text-xs"
         >
-          <div className="flex items-center justify-between border-b border-[#243449] pb-3">
+          <div className="flex items-center justify-between border-b border-[#1B2D45] pb-3">
             <div className="flex items-center space-x-2 text-white font-bold uppercase">
               <Shield className="w-4 h-4 text-[#55D6C2]" />
               <span>VERIFICATION CAPABILITY READINESS (READ-ONLY)</span>
@@ -619,7 +689,7 @@ export default function SettingsPage() {
                 return (
                   <div
                     key={cap.id}
-                    className="p-3.5 rounded-lg bg-[#101C2C] border border-[#243449] space-y-1.5"
+                    className="p-3.5 rounded-lg bg-[#07111F] border border-[#1B2D45] space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[#F5F7FA] font-semibold">{cap.label}</span>
@@ -638,7 +708,8 @@ export default function SettingsPage() {
             <p className="text-[10px] text-[#9AA9BA] pt-1">{capabilitiesDisclaimer}</p>
           )}
         </section>
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
 
       <Modal
         open={showRevokeModal}
@@ -653,7 +724,7 @@ export default function SettingsPage() {
             type="button"
             disabled={revokingSessions}
             onClick={() => setShowRevokeModal(false)}
-            className="px-4 py-2 rounded-lg bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-[#F5F7FA] text-xs font-semibold transition-colors disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-[#F5F7FA] text-xs font-semibold transition-colors disabled:opacity-50"
           >
             Cancel
           </button>

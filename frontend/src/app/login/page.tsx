@@ -155,7 +155,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#040812] text-[#F5F7FA] flex flex-col lg:flex-row">
       {/* AURELION 3D Brand Panel */}
-      <div className="hidden lg:flex lg:w-1/2 xl:w-[54%] relative overflow-hidden border-r border-[#1E2E44] aurelion-3d-stage-bg p-10 xl:p-14 flex-col justify-between">
+      <div className="hidden lg:flex lg:w-1/2 xl:w-[54%] relative overflow-hidden border-r border-[#1B2D45] aurelion-3d-stage-bg p-10 xl:p-14 flex-col justify-between">
         <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
         <svg
           aria-hidden="true"
@@ -238,7 +238,7 @@ export default function LoginPage() {
             <img
               src="/sentinel-logo.png"
               alt="SENTINEL ID Logo"
-              className="w-14 h-14 rounded-2xl border border-[#D6B36A]/35 bg-[#101C2C] object-contain p-1 mix-blend-lighten shadow-md mb-3"
+              className="w-14 h-14 rounded-2xl border border-[#D6B36A]/35 bg-[#07111F] object-contain p-1 mix-blend-lighten shadow-md mb-3"
             />
             <h1 className="text-2xl font-black tracking-[0.16em] text-[#F5F7FA]">SENTINEL ID</h1>
             <div className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#55D6C2] mt-1">
@@ -293,7 +293,7 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     disabled={isLoading}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-4 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-4 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -324,7 +324,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
                     disabled={isLoading}
-                    className="w-full bg-[#101C2C] border border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
+                    className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -340,11 +340,11 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full mt-2 py-3 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold text-sm tracking-wide transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)]"
+                className="w-full mt-2 py-3 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-semibold text-sm tracking-wide transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)]"
               >
                 {isLoading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-[#0A1422] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-[#040812] border-t-transparent rounded-full animate-spin" />
                     <span>
                       {flowState === "OTP_EMAIL_SENDING" ? "SENDING CODE..." : "SIGNING IN..."}
                     </span>
@@ -358,7 +358,7 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="pt-4 border-t border-[#243449] flex items-center justify-between text-xs text-[#9AA9BA]">
+            <div className="pt-4 border-t border-[#1B2D45] flex items-center justify-between text-xs text-[#9AA9BA]">
               <span>New to SENTINEL ID?</span>
               <Link
                 href="/register"

@@ -233,7 +233,7 @@ export default function AdminOperationsPanel() {
   return (
     <div className="space-y-6 font-mono text-xs">
       {actionMsg && (
-        <div className="p-3 rounded-lg bg-[#101C2C] border border-[#344A63] text-white flex items-center space-x-2">
+        <div className="p-3 rounded-lg bg-[#07111F] border border-[#263B56] text-white flex items-center space-x-2">
           <Check className="w-4 h-4 shrink-0" />
           <span>{actionMsg}</span>
         </div>
@@ -246,7 +246,7 @@ export default function AdminOperationsPanel() {
       )}
 
       {/* User Directory & Provisioning */}
-      <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4">
+      <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center space-x-2 text-white font-bold uppercase">
             <Users className="w-4 h-4 text-[#CBD5E1]" />
@@ -255,7 +255,7 @@ export default function AdminOperationsPanel() {
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="px-2.5 py-1 rounded bg-[#101C2C] border border-[#344A63] text-[#CBD5E1] hover:text-[#F5F7FA] flex items-center space-x-1"
+            className="px-2.5 py-1 rounded bg-[#07111F] border border-[#263B56] text-[#CBD5E1] hover:text-[#F5F7FA] flex items-center space-x-1"
           >
             <RefreshCw className="w-3 h-3" />
             <span>REFRESH</span>
@@ -270,7 +270,7 @@ export default function AdminOperationsPanel() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[11px]">
               <thead>
-                <tr className="border-b border-[#243449] text-[#9AA9BA]">
+                <tr className="border-b border-[#1B2D45] text-[#9AA9BA]">
                   <th className="pb-2 pr-3">OPERATOR</th>
                   <th className="pb-2 pr-3">ROLE</th>
                   <th className="pb-2 pr-3">MFA</th>
@@ -278,7 +278,7 @@ export default function AdminOperationsPanel() {
                   <th className="pb-2 text-right">ACTIONS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#243449]">
+              <tbody className="divide-y divide-[#1B2D45]">
                 {users.map((u) => {
                   const isSelf = currentUser?.id === u.id;
                   return (
@@ -292,7 +292,7 @@ export default function AdminOperationsPanel() {
                           aria-label={`Role for ${u.email}`}
                           value={u.role}
                           onChange={(e) => void handleRoleChange(u, e.target.value)}
-                          className="bg-[#101C2C] border border-[#243449] rounded px-2 py-1 text-[#E2E8F0] outline-none"
+                          className="bg-[#07111F] border border-[#1B2D45] rounded px-2 py-1 text-[#E2E8F0] outline-none"
                         >
                           {ROLE_OPTIONS.map((r) => (
                             <option key={r} value={r}>
@@ -308,7 +308,7 @@ export default function AdminOperationsPanel() {
                         <span
                           className={`px-2 py-0.5 rounded border text-[10px] ${
                             u.is_active
-                              ? "border-[#344A63] bg-[#101C2C] text-white"
+                              ? "border-[#263B56] bg-[#07111F] text-white"
                               : "border-[#F87171]/40 bg-[#F87171]/15 text-red-200"
                           }`}
                         >
@@ -319,7 +319,7 @@ export default function AdminOperationsPanel() {
                         <button
                           type="button"
                           onClick={() => void handleUnlockUser(u)}
-                          className="px-2 py-1 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-[#E2E8F0] inline-flex items-center space-x-1"
+                          className="px-2 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-[#E2E8F0] inline-flex items-center space-x-1"
                           title="Reset failed login lockout"
                         >
                           <Unlock className="w-3 h-3" />
@@ -329,7 +329,7 @@ export default function AdminOperationsPanel() {
                           type="button"
                           disabled={isSelf && u.is_active}
                           onClick={() => void handleStatusToggle(u)}
-                          className="px-2 py-1 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-[#E2E8F0] disabled:opacity-40"
+                          className="px-2 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-[#E2E8F0] disabled:opacity-40"
                         >
                           {u.is_active ? "DISABLE" : "ENABLE"}
                         </button>
@@ -351,7 +351,7 @@ export default function AdminOperationsPanel() {
 
         <form
           onSubmit={handleProvisionUser}
-          className="pt-4 border-t border-[#243449] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"
+          className="pt-4 border-t border-[#1B2D45] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"
         >
           <input
             type="text"
@@ -360,7 +360,7 @@ export default function AdminOperationsPanel() {
             placeholder="Full Name"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            className="bg-[#101C2C] border border-[#243449] rounded-lg px-3 py-2 text-white outline-none"
+            className="bg-[#07111F] border border-[#1B2D45] rounded-lg px-3 py-2 text-white outline-none"
           />
           <input
             type="email"
@@ -369,13 +369,13 @@ export default function AdminOperationsPanel() {
             placeholder="operator@sentinel.gov.in"
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
-            className="bg-[#101C2C] border border-[#243449] rounded-lg px-3 py-2 text-white outline-none"
+            className="bg-[#07111F] border border-[#1B2D45] rounded-lg px-3 py-2 text-white outline-none"
           />
           <select
             value={newRole}
             onChange={(e) => setNewRole(e.target.value)}
             aria-label="New user role"
-            className="bg-[#101C2C] border border-[#243449] rounded-lg px-3 py-2 text-white outline-none"
+            className="bg-[#07111F] border border-[#1B2D45] rounded-lg px-3 py-2 text-white outline-none"
           >
             {ROLE_OPTIONS.map((r) => (
               <option key={r} value={r}>
@@ -391,13 +391,13 @@ export default function AdminOperationsPanel() {
             placeholder="Strong Temp Password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="bg-[#101C2C] border border-[#243449] rounded-lg px-3 py-2 text-white outline-none"
+            className="bg-[#07111F] border border-[#1B2D45] rounded-lg px-3 py-2 text-white outline-none"
           />
           <div className="md:col-span-2 lg:col-span-4 flex justify-end">
             <button
               type="submit"
               disabled={busy}
-              className="px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-bold uppercase flex items-center space-x-2 disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold uppercase flex items-center space-x-2 disabled:opacity-50"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>PROVISION OPERATOR</span>
@@ -408,7 +408,7 @@ export default function AdminOperationsPanel() {
 
       {/* Retention Status & Key Rotation Status */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-3">
+        <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-3">
           <div className="flex items-center space-x-2 text-white font-bold uppercase">
             <Trash2 className="w-4 h-4 text-[#CBD5E1]" />
             <span>RETENTION &amp; LEGAL HOLD STATUS</span>
@@ -441,12 +441,12 @@ export default function AdminOperationsPanel() {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleRetentionDryRun()}
-                className="mt-2 px-3 py-1.5 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-white uppercase disabled:opacity-50"
+                className="mt-2 px-3 py-1.5 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-white uppercase disabled:opacity-50"
               >
                 PREVIEW EXPIRED PURGE (DRY RUN)
               </button>
               {purgePreview && (
-                <pre className="mt-2 p-2.5 rounded bg-[#101C2C] border border-[#243449] text-[10px] text-[#CBD5E1] overflow-x-auto">
+                <pre className="mt-2 p-2.5 rounded bg-[#07111F] border border-[#1B2D45] text-[10px] text-[#CBD5E1] overflow-x-auto">
                   {JSON.stringify(purgePreview, null, 2)}
                 </pre>
               )}
@@ -456,7 +456,7 @@ export default function AdminOperationsPanel() {
           )}
         </div>
 
-        <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-3">
+        <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-3">
           <div className="flex items-center space-x-2 text-white font-bold uppercase">
             <KeyRound className="w-4 h-4 text-[#CBD5E1]" />
             <span>ENCRYPTION KEY STATUS</span>
@@ -487,12 +487,12 @@ export default function AdminOperationsPanel() {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleReencryptDryRun()}
-                className="mt-2 px-3 py-1.5 rounded bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-white uppercase disabled:opacity-50"
+                className="mt-2 px-3 py-1.5 rounded bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-white uppercase disabled:opacity-50"
               >
                 CHECK RE-ENCRYPTION (DRY RUN)
               </button>
               {reencryptPreview && (
-                <pre className="mt-2 p-2.5 rounded bg-[#101C2C] border border-[#243449] text-[10px] text-[#CBD5E1] overflow-x-auto">
+                <pre className="mt-2 p-2.5 rounded bg-[#07111F] border border-[#1B2D45] text-[10px] text-[#CBD5E1] overflow-x-auto">
                   {JSON.stringify(reencryptPreview, null, 2)}
                 </pre>
               )}
@@ -505,7 +505,7 @@ export default function AdminOperationsPanel() {
 
       {/* Runtime Readiness Snapshot */}
       {runtimeHealth && (
-        <div className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-3 text-[11px]">
+        <div className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-3 text-[11px]">
           <div className="text-white font-bold uppercase">RUNTIME READINESS &amp; CAPABILITY STATUS</div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[#CBD5E1]">
             <div className="flex justify-between">
@@ -532,9 +532,9 @@ export default function AdminOperationsPanel() {
               <span>{runtimeHealth.ocr_runtime.pdf_native_extraction_ready ? "READY" : "MISSING"}</span>
             </div>
           </div>
-          <div className="pt-2 border-t border-[#243449] flex flex-wrap gap-2 text-[10px]">
+          <div className="pt-2 border-t border-[#1B2D45] flex flex-wrap gap-2 text-[10px]">
             {Object.entries(runtimeHealth.advanced_verification).map(([k, v]) => (
-              <span key={k} className="px-2 py-0.5 rounded bg-[#101C2C] border border-[#243449] text-[#9AA9BA]">
+              <span key={k} className="px-2 py-0.5 rounded bg-[#07111F] border border-[#1B2D45] text-[#9AA9BA]">
                 {k}: {v}
               </span>
             ))}

@@ -23,7 +23,7 @@ export function LandingNavbar() {
   }, [mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#243449]/80 bg-[#040812]/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-[#1B2D45]/80 bg-[#040812]/80 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -87,7 +87,7 @@ export function LandingNavbar() {
             aria-expanded={mobileOpen}
             aria-controls="mobile-landing-menu"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#243449] bg-[#0B1628] text-[#F5F7FA]"
+            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#1B2D45] bg-[#0B1628] text-[#F5F7FA]"
           >
             {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -97,7 +97,7 @@ export function LandingNavbar() {
       {mobileOpen && (
         <div
           id="mobile-landing-menu"
-          className="lg:hidden border-t border-[#243449] bg-[#040812]/95 px-5 py-4 space-y-3"
+          className="lg:hidden border-t border-[#1B2D45] bg-[#040812]/95 px-5 py-4 space-y-3"
         >
           <nav className="flex flex-col gap-2.5 text-sm text-[#9AA9BA]" aria-label="Mobile landing navigation">
             {NAV_LINKS.map((link) => (
@@ -118,7 +118,7 @@ export function LandingNavbar() {
               Check File Hash
             </Link>
           </nav>
-          <div className="pt-3 border-t border-[#243449] grid grid-cols-2 gap-2.5">
+          <div className="pt-3 border-t border-[#1B2D45] grid grid-cols-2 gap-2.5">
             <Link
               href="/login"
               onClick={() => setMobileOpen(false)}

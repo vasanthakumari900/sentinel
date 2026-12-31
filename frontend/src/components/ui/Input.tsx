@@ -13,7 +13,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         "w-full rounded-lg bg-inset border px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none transition-colors disabled:opacity-60",
         hasError
           ? "border-[#F87171]/70 focus:border-[#F87171] focus:ring-1 focus:ring-[#F87171]/30"
-          : "border-[#243449] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35",
+          : "border-[#1B2D45] focus:border-[#22D3EE]/70 focus:ring-1 focus:ring-[#22D3EE]/30",
         className
       )}
       {...props}

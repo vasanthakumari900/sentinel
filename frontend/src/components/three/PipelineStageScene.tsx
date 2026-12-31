@@ -550,7 +550,7 @@ export default function PipelineStageScene({
                 className={`px-3 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
                   active
                     ? "bg-[#10243C] border-[#22D3EE]/70 text-[#E0F7FA]"
-                    : "bg-[#070D19] border-[#243449] text-[#9AA9BA]"
+                    : "bg-[#070D19] border-[#1B2D45] text-[#9AA9BA]"
                 }`}
               >
                 {stage.step} {stage.shortTitle}

@@ -332,7 +332,7 @@ export default function AuditLedgerChainScene({
   if (fallback) {
     return (
       <div
-        className="p-4 rounded-xl bg-[#070D19] border border-[#1E2E44] text-xs font-mono text-[#9AA9BA]"
+        className="p-4 rounded-xl bg-[#070D19] border border-[#1B2D45] text-xs font-mono text-[#9AA9BA]"
         data-testid="ledger-3d-fallback"
       >
         3D hash-chain view inactive (WebGL unavailable). Use the ledger records table below.
@@ -343,7 +343,7 @@ export default function AuditLedgerChainScene({
   return (
     <div
       ref={containerRef}
-      className="w-full h-[220px] sm:h-[260px] rounded-xl overflow-hidden border border-[#1E2E44] bg-[#050B16]/85"
+      className="w-full h-[220px] sm:h-[260px] rounded-xl overflow-hidden border border-[#1B2D45] bg-[#050B16]/85"
       data-testid="ledger-3d-canvas"
     />
   );

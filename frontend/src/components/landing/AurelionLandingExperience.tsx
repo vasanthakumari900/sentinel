@@ -37,7 +37,7 @@ const PipelineStageScene = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-[260px] sm:h-[340px] lg:h-[400px] rounded-2xl border border-[#243449] bg-[#060E1C]/80 flex items-center justify-center text-xs font-mono text-[#9AA9BA]">
+      <div className="w-full h-[260px] sm:h-[340px] lg:h-[400px] rounded-2xl border border-[#1B2D45] bg-[#060E1C]/80 flex items-center justify-center text-xs font-mono text-[#9AA9BA]">
         Initializing 3D pipeline view…
       </div>
     ),
@@ -131,7 +131,7 @@ export function AurelionLandingExperience() {
       <LandingNavbar />
 
       {/* HERO — AURELION 3D */}
-      <section className="relative aurelion-3d-stage-bg border-b border-[#1E2E44] overflow-hidden">
+      <section className="relative aurelion-3d-stage-bg border-b border-[#1B2D45] overflow-hidden">
         <div className="absolute inset-0 aurelion-depth-grid opacity-60 pointer-events-none" aria-hidden="true" />
         {/* Restrained architectural depth arcs */}
         <svg
@@ -189,7 +189,7 @@ export function AurelionLandingExperience() {
               </Link>
             </div>
 
-            <div className="hidden sm:grid grid-cols-3 gap-4 pt-6 max-w-lg border-t border-[#1E2E44]">
+            <div className="hidden sm:grid grid-cols-3 gap-4 pt-6 max-w-lg border-t border-[#1B2D45]">
               <div>
                 <div className="font-display text-lg sm:text-xl font-bold text-[#F0D9A3]">7 Stages</div>
                 <div className="text-[11px] text-[#9AA9BA]">Document Workflow</div>
@@ -225,7 +225,7 @@ export function AurelionLandingExperience() {
                 <div className="px-2.5 py-1 rounded-md bg-[#040812]/80 border border-[#22D3EE]/30 text-[10px] font-mono tracking-[0.14em] uppercase text-[#E6FBFF]">
                   Schematic Model • Non-Live
                 </div>
-                <div className="hidden sm:block px-2.5 py-1 rounded-md bg-[#040812]/80 border border-[#243449] text-[10px] font-mono text-[#9AA9BA]">
+                <div className="hidden sm:block px-2.5 py-1 rounded-md bg-[#040812]/80 border border-[#1B2D45] text-[10px] font-mono text-[#9AA9BA]">
                   {heroWebGLReady === false ? "2D Fallback" : "Drag to tilt"}
                 </div>
               </div>
@@ -252,7 +252,7 @@ export function AurelionLandingExperience() {
                     className={`px-3 py-1.5 rounded-lg border text-[11px] font-mono transition-all ${
                       active
                         ? "bg-[#0D2136] border-[#22D3EE]/65 text-[#E0F7FA] shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)]"
-                        : "bg-[#070D19]/80 border-[#243449] text-[#9AA9BA] hover:border-[#3B82F6]/45 hover:text-[#F5F7FA]"
+                        : "bg-[#070D19]/80 border-[#1B2D45] text-[#9AA9BA] hover:border-[#3B82F6]/45 hover:text-[#F5F7FA]"
                     }`}
                   >
                     {ctrl.label}
@@ -269,7 +269,7 @@ export function AurelionLandingExperience() {
         id="capabilities"
         ref={capRef}
         data-visible={capVisible}
-        className="scroll-mt-16 py-10 sm:py-16 lg:py-20 bg-[#070D19] border-b border-[#1E2E44] aurelion-reveal"
+        className="scroll-mt-16 py-10 sm:py-16 lg:py-20 bg-[#070D19] border-b border-[#1B2D45] aurelion-reveal"
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="max-w-2xl mb-6 sm:mb-10">
@@ -315,7 +315,7 @@ export function AurelionLandingExperience() {
         id="pipeline"
         ref={pipeRef}
         data-visible={pipeVisible}
-        className="scroll-mt-16 relative py-10 sm:py-16 lg:py-20 bg-[#040812] border-b border-[#1E2E44] aurelion-reveal overflow-hidden"
+        className="scroll-mt-16 relative py-10 sm:py-16 lg:py-20 bg-[#040812] border-b border-[#1B2D45] aurelion-reveal overflow-hidden"
       >
         <div className="absolute inset-0 aurelion-depth-grid opacity-30 pointer-events-none" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8">
@@ -374,7 +374,7 @@ export function AurelionLandingExperience() {
                   } ${
                     active
                       ? "bg-[#0D1E33] border-[#22D3EE]/65 shadow-[0_10px_24px_-12px_rgba(6,182,212,0.45)]"
-                      : "bg-[#070D19]/85 border-[#1E2E44] hover:border-[#3B82F6]/45"
+                      : "bg-[#070D19]/85 border-[#1B2D45] hover:border-[#3B82F6]/45"
                   }`}
                 >
                   <div
@@ -407,7 +407,7 @@ export function AurelionLandingExperience() {
                 {currentStage.summary}
               </p>
             </div>
-            <div className="md:col-span-4 p-3.5 sm:p-4 rounded-xl bg-[#040812]/80 border border-[#1E2E44] text-[13px] text-[#B8C4D4] leading-relaxed">
+            <div className="md:col-span-4 p-3.5 sm:p-4 rounded-xl bg-[#040812]/80 border border-[#1B2D45] text-[13px] text-[#B8C4D4] leading-relaxed">
               <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#F0D9A3] mb-1">
                 Assurance Boundary
               </div>
@@ -422,7 +422,7 @@ export function AurelionLandingExperience() {
         id="security"
         ref={secRef}
         data-visible={secVisible}
-        className="scroll-mt-16 py-10 sm:py-16 lg:py-20 bg-[#070D19] border-b border-[#1E2E44] aurelion-reveal"
+        className="scroll-mt-16 py-10 sm:py-16 lg:py-20 bg-[#070D19] border-b border-[#1B2D45] aurelion-reveal"
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-6 sm:gap-10 items-center">
           <div className="lg:col-span-5 flex justify-center">
@@ -479,7 +479,7 @@ export function AurelionLandingExperience() {
               })}
             </div>
 
-            <div className="p-4 rounded-xl bg-[#040812]/80 border border-[#1E2E44] text-[13px] text-[#B8C4D4] leading-relaxed">
+            <div className="p-4 rounded-xl bg-[#040812]/80 border border-[#1B2D45] text-[13px] text-[#B8C4D4] leading-relaxed">
               <span className="text-[#F0D9A3] font-semibold">Assessment Scope Notice: </span>
               Identity Trust Scores are non-probabilistic technical assessment indices, not proof of issuer authenticity. ELA, HOG face similarity, and 2D FFT are uncalibrated heuristics; ICAO MRZ check digits are non-cryptographic syntax checks; external official issuer APIs remain unconfigured until authorized credentials are provisioned; and the internal SHA-256 hash chain is distinct from external blockchain anchoring.
             </div>
@@ -528,7 +528,7 @@ export function AurelionLandingExperience() {
       </section>
 
       {/* FOOTER */}
-      <footer className="py-8 bg-[#040812] border-t border-[#1E2E44]">
+      <footer className="py-8 bg-[#040812] border-t border-[#1B2D45]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9AA9BA]">
           <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}

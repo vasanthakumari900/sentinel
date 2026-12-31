@@ -60,13 +60,13 @@ export function Modal({
         aria-labelledby="sentinel-modal-title"
         tabIndex={-1}
         className={clsx(
-          "w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-card border border-border-strong shadow-2xl p-6 space-y-4 outline-none",
+          "w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl aurelion-glass border-[#22D3EE]/30 p-6 space-y-4 outline-none",
           className
         )}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 id="sentinel-modal-title" className="text-base font-semibold text-text-primary">
+            <h2 id="sentinel-modal-title" className="font-display text-base font-semibold text-text-primary tracking-tight">
               {title}
             </h2>
             {description && (

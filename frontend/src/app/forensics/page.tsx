@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import {
   Info,
   ScanSearch,
@@ -18,6 +20,18 @@ import {
 
 export default function ForensicsHubPage() {
   const [expandedIdx, setExpandedIdx] = useState<Record<number, boolean>>({});
+  const { setRoomSlice, registerSelectHandler } = useFacilityWorld();
+
+  useEffect(() => {
+    setRoomSlice("forensics", { mode: "methodology" });
+    registerSelectHandler((id) => {
+      const idx = Number(id);
+      if (!Number.isNaN(idx) && idx >= 0 && idx < 6) {
+        setExpandedIdx({ [idx]: true });
+      }
+    });
+    return () => registerSelectHandler(null);
+  }, [setRoomSlice, registerSelectHandler]);
 
   const toggleFormula = (idx: number) => {
     setExpandedIdx((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -76,29 +90,25 @@ export default function ForensicsHubPage() {
 
   return (
     <AppShell>
-      <div className="max-w-6xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
-              FORENSIC RESEARCH &amp; INSPECTION METHODOLOGY
-            </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
-              AI Document Forensics Hub
-            </h1>
-            <p className="text-xs sm:text-[13px] text-[#9AA9BA] mt-1">
-              Technical overview of heuristic, syntactic, and diagnostic inspection layers in SENTINEL ID.
-            </p>
+      <SpatialWorkspaceLayout
+        room="forensics"
+        title="AI Document Forensics Lab"
+        hint="Click any 3D optical layer console to inspect its formula & weight disclosure"
+      >
+        <div className="space-y-4">
+        <div className="space-y-1">
+          <div className="text-[10px] font-mono text-[#60A5FA] tracking-[0.16em] uppercase">
+            Forensic Research &amp; Methodology
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/sentinel/forensic-analysis.svg"
-            alt=""
-            aria-hidden="true"
-            className="hidden sm:block w-28 h-20 object-contain shrink-0"
-          />
+          <h1 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">
+            AI Document Forensics Lab
+          </h1>
+          <p className="text-[11px] text-[#9AA9BA]">
+            Click any 3D station in the lab to inspect formulas and scoring weights.
+          </p>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#1B2A3C] border border-[#243449] flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[#9AA9BA]">
+        <div className="p-3.5 rounded-xl bg-[#0C1828] border border-[#1B2D45] flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[#9AA9BA]">
           <div className="flex items-start space-x-3 flex-1 min-w-[240px]">
             <Info className="w-4 h-4 text-[#D6B36A] shrink-0 mt-0.5" />
             <span>
@@ -107,25 +117,25 @@ export default function ForensicsHubPage() {
           </div>
           <Link
             href="/history"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101C2C] hover:bg-[#243449] border border-[#344A63] text-[#F5F7FA] text-[11px] font-semibold transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#07111F] hover:bg-[#1B2D45] border border-[#263B56] text-[#F5F7FA] text-[11px] font-semibold transition-colors shrink-0"
           >
             <span>Open Case Dossiers</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-3.5">
           {technologies.map((tech, idx) => {
             const Icon = tech.icon;
             const isOpen = Boolean(expandedIdx[idx]);
             return (
               <div
                 key={idx}
-                className="p-6 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-4 hover:border-[#D6B36A]/45 transition-colors flex flex-col"
+                className="p-6 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-4 hover:border-[#D6B36A]/45 transition-colors flex flex-col"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#101C2C] border border-[#243449] flex items-center justify-center text-[#D6B36A] shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#07111F] border border-[#1B2D45] flex items-center justify-center text-[#D6B36A] shrink-0">
                       <Icon className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <span className="text-xs font-mono font-bold text-[#9AA9BA] uppercase tracking-wider">
@@ -140,7 +150,7 @@ export default function ForensicsHubPage() {
                 <h3 className="text-lg font-bold text-white font-mono">{tech.title}</h3>
                 <p className="text-xs text-[#9AA9BA] leading-relaxed font-sans flex-1">{tech.desc}</p>
 
-                <div className="rounded-lg bg-[#101C2C] border border-[#243449] overflow-hidden">
+                <div className="rounded-lg bg-[#07111F] border border-[#1B2D45] overflow-hidden">
                   <button
                     type="button"
                     onClick={() => toggleFormula(idx)}
@@ -151,7 +161,7 @@ export default function ForensicsHubPage() {
                     {isOpen ? <ChevronUp className="w-3.5 h-3.5 text-[#D6B36A]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#9AA9BA]" />}
                   </button>
                   {isOpen && (
-                    <div className="px-3 pb-3 pt-1 border-t border-[#243449] font-mono text-xs text-[#F0D9A3] break-words">
+                    <div className="px-3 pb-3 pt-1 border-t border-[#1B2D45] font-mono text-xs text-[#F0D9A3] break-words">
                       <code>{tech.formula}</code>
                     </div>
                   )}
@@ -160,7 +170,8 @@ export default function ForensicsHubPage() {
             );
           })}
         </div>
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
     </AppShell>
   );
 }

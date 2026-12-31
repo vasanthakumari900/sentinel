@@ -12,11 +12,11 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#0A1422] font-semibold border border-[#F0D9A3]/30 shadow-[0_6px_18px_-8px_rgba(214,179,106,0.55)] disabled:opacity-50",
+    "bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-semibold border border-[#F0D9A3]/35 shadow-[0_8px_24px_-10px_rgba(214,179,106,0.55)] disabled:opacity-50",
   secondary:
-    "bg-[#1B2A3C] hover:bg-[#243449] text-[#F5F7FA] border border-[#D6B36A]/35 hover:border-[#D6B36A]/60 disabled:opacity-50",
+    "bg-[#0C1828] hover:bg-[#13233A] text-[#F5F7FA] border border-[#1B2D45] hover:border-[#22D3EE]/45 shadow-[inset_0_1px_0_rgba(224,247,250,0.06)] disabled:opacity-50",
   ghost:
-    "bg-transparent hover:bg-[#243449] text-[#9AA9BA] hover:text-[#F5F7FA] border border-transparent disabled:opacity-50",
+    "bg-transparent hover:bg-[#13233A]/80 text-[#9AA9BA] hover:text-[#F5F7FA] border border-transparent disabled:opacity-50",
   danger:
     "bg-[#F87171]/15 hover:bg-[#F87171]/25 text-[#FECACA] border border-[#F87171]/40 disabled:opacity-50",
 };

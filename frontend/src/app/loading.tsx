@@ -4,7 +4,7 @@ import { KpiGridSkeleton, Skeleton, TableSkeleton } from "@/components/ui/Skelet
 export default function AppLoading() {
   return (
     <div
-      className="min-h-screen bg-background text-text-primary p-4 sm:p-6"
+      className="min-h-screen aurelion-3d-stage-bg text-text-primary p-4 sm:p-6"
       role="status"
       aria-label="Loading workspace"
     >

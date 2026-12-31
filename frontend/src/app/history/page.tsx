@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import { apiRequest, downloadProtectedFile, getErrorMessage } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/clientHelpers";
 import { useAuth } from "@/lib/auth-context";
@@ -46,6 +48,7 @@ export default function HistoryPage() {
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "score_desc" | "score_asc">("newest");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [timelineIdx, setTimelineIdx] = useState(0);
   const [actionError, setActionError] = useState("");
   const { isInvestigator, isAdmin } = useAuth();
 
@@ -134,6 +137,46 @@ export default function HistoryPage() {
   const totalPages = Math.max(1, Math.ceil(sortedCases.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const paginatedCases = sortedCases.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const { setRoomSlice, registerSelectHandler } = useFacilityWorld();
+
+  useEffect(() => {
+    const events = cases.slice(0, 18).map((c) => {
+      const st = String(c.status || "").toUpperCase();
+      const r = String(c.final_risk_level || "").toUpperCase();
+      const tone: "success" | "warning" | "error" | "info" =
+        st === "FAILED" || r === "HIGH_FRAUD_RISK"
+          ? "error"
+          : r === "REQUIRES_REVIEW" || r === "SUSPICIOUS"
+          ? "warning"
+          : st === "COMPLETED"
+          ? "success"
+          : "info";
+      return {
+        id: c.case_id,
+        label: c.case_id,
+        subLabel: c.title || "Untitled",
+        meta: formatLocalDateTime(c.created_at),
+        statusLabel: st || "RECORDED",
+        classification: r || undefined,
+        tone,
+      };
+    });
+    setRoomSlice("timeline", {
+      variant: "history",
+      events,
+      selectedIndex: Math.min(timelineIdx, Math.max(0, events.length - 1)),
+    });
+  }, [setRoomSlice, cases, timelineIdx]);
+
+  useEffect(() => {
+    registerSelectHandler((id) => {
+      const idx = Number(id);
+      if (!Number.isNaN(idx) && idx >= 0 && idx < Math.min(cases.length, 18)) {
+        setTimelineIdx(idx);
+      }
+    });
+    return () => registerSelectHandler(null);
+  }, [registerSelectHandler, cases.length]);
 
   const getStatusAndOutcomeCell = (caseItem: ScreeningCaseItem) => {
     const workflowStatus = (caseItem.status || "").trim().toUpperCase();
@@ -153,7 +196,7 @@ export default function HistoryPage() {
     if (workflowStatus === "PROCESSING") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#55D6C2] border-[#55D6C2]/60">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#07111F] text-[#55D6C2] border-[#55D6C2]/60">
             PROCESSING
           </span>
           <div className="text-[10px] font-mono text-[#9AA9BA]">Analysis in progress</div>
@@ -164,7 +207,7 @@ export default function HistoryPage() {
     if (workflowStatus === "CLOSED") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#E2E8F0] border-[#344A63]">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#07111F] text-[#E2E8F0] border-[#263B56]">
             CLOSED
           </span>
           <div className="text-[10px] font-mono text-[#9AA9BA]">Evidence retained</div>
@@ -175,7 +218,7 @@ export default function HistoryPage() {
     if (workflowStatus === "PENDING" || !riskLevel || riskLevel === "PENDING") {
       return (
         <div className="space-y-1">
-          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#101C2C] text-[#9AA9BA] border-[#243449]">
+          <span className="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-[#07111F] text-[#9AA9BA] border-[#1B2D45]">
             PENDING
           </span>
           <div className="text-[10px] font-mono text-[#9AA9BA]">Awaiting execution</div>
@@ -208,20 +251,76 @@ export default function HistoryPage() {
 
   return (
     <AppShell>
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4">
-          <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
+      <SpatialWorkspaceLayout
+        room="timeline"
+        title="Investigation Operations Room"
+        hint="Click any 3D dossier blade along the curved archive spine"
+      >
+        <div className="space-y-4">
+        <div className="space-y-1">
+          <div className="text-[10px] font-mono text-[#D6B36A] tracking-[0.16em] uppercase">
             Screening Archive
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-text-primary tracking-tight mt-0.5">Screening History</h1>
-          <p className="text-xs sm:text-[13px] text-text-muted mt-1">
-            Search, filter, sort, and export completed or in-progress screening dossiers.
+          <h1 className="font-display text-lg font-bold text-text-primary tracking-tight">Screening History</h1>
+          <p className="text-[11px] text-text-muted">
+            Search, filter, sort, and inspect screening dossiers.
           </p>
         </div>
 
         <Alert variant="info">
           Identity Trust Scores are non-probabilistic technical assessment indices, not calibrated fraud or authenticity probabilities. A LOW INDICATIVE RISK classification reflects local consistency checks only and never proves cryptographic issuer authenticity without validated signature verification.
         </Alert>
+
+        {!loading && cases.length > 0 && (() => {
+          const tlCount = Math.min(cases.length, 18);
+          const safeIdx = Math.min(timelineIdx, Math.max(0, tlCount - 1));
+          const selCase = cases[safeIdx];
+          return (
+            <div className="p-3 rounded-xl bg-[#07111F]/80 border border-[#D6B36A]/25 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                <span className="text-[#22D3EE] uppercase tracking-wider font-semibold">
+                  Archive Blade Focus
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setTimelineIdx((i) => Math.max(0, i - 1))}
+                    aria-label="Previous timeline case"
+                    className="p-1 rounded bg-[#040812] border border-[#1B2D45] text-[#CBD5E1] hover:border-[#22D3EE]/50"
+                  >
+                    <ChevronLeft className="w-3 h-3" />
+                  </button>
+                  <span className="text-[#9AA9BA]">
+                    {safeIdx + 1} / {tlCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTimelineIdx((i) => Math.min(tlCount - 1, i + 1))}
+                    aria-label="Next timeline case"
+                    className="p-1 rounded bg-[#040812] border border-[#1B2D45] text-[#CBD5E1] hover:border-[#22D3EE]/50"
+                  >
+                    <ChevronRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+              {selCase && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <div className="min-w-0">
+                    <span className="text-[#F0D9A3] font-bold">{selCase.case_id}</span>
+                    <span className="text-[#9AA9BA] ml-2 truncate">{selCase.title || "Untitled"}</span>
+                    <span className="block text-[10px] text-[#64748B]">{formatLocalDateTime(selCase.created_at)}</span>
+                  </div>
+                  <Link
+                    href={`/screening/${selCase.case_id}`}
+                    className="px-2.5 py-1 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] text-[10px] font-bold transition-colors"
+                  >
+                    OPEN DOSSIER
+                  </Link>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {actionError && <Alert variant="error">{actionError}</Alert>}
 
@@ -323,7 +422,7 @@ export default function HistoryPage() {
 
             <button
               onClick={loadCases}
-              className="px-3.5 py-2 rounded-lg bg-primary text-[#0A1422] hover:bg-primary-hover font-semibold transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-primary text-[#040812] hover:bg-primary-hover font-semibold transition-colors"
             >
               Refresh
             </button>
@@ -409,7 +508,7 @@ export default function HistoryPage() {
                     const hasAssuranceGap = rb?.insufficient_for_assurance === true;
 
                     return (
-                      <tr key={c.case_id} className="hover:bg-[#243449]/60 transition">
+                      <tr key={c.case_id} className="hover:bg-[#1B2D45]/60 transition">
                         <td className="py-3 pr-3 max-w-[210px]">
                           <div className="font-semibold text-white whitespace-nowrap">{c.case_id}</div>
                           <div className="text-[11px] text-[#9AA9BA] truncate">{c.title || "Untitled"}</div>
@@ -435,7 +534,7 @@ export default function HistoryPage() {
                               </div>
                             </div>
                           ) : (
-                            <span className="px-2 py-0.5 rounded border border-[#334155] bg-[#101C2C] text-[10px] text-[#9AA9BA]">
+                            <span className="px-2 py-0.5 rounded border border-[#334155] bg-[#07111F] text-[10px] text-[#9AA9BA]">
                               LEGACY
                             </span>
                           )}
@@ -490,14 +589,14 @@ export default function HistoryPage() {
                         <td className="py-3 text-right space-x-2 whitespace-nowrap">
                           <Link
                             href={`/screening/${c.case_id}`}
-                            className="px-2 py-1 rounded bg-[#101C2C] hover:bg-[#243449] text-white border border-[#344A63] text-[11px] transition"
+                            className="px-2 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] text-white border border-[#263B56] text-[11px] transition"
                           >
                             DOSSIER
                           </Link>
                           {c.status === "COMPLETED" && (
                             <button
                               onClick={() => handlePdfDownload(c.case_id)}
-                              className="px-2 py-1 rounded bg-[#101C2C] hover:bg-[#243449] text-[#CBD5E1] hover:text-[#F5F7FA] border border-[#344A63] text-[11px] transition"
+                              className="px-2 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] text-[#CBD5E1] hover:text-[#F5F7FA] border border-[#263B56] text-[11px] transition"
                               title="Download Encrypted PDF"
                             >
                               PDF
@@ -506,7 +605,7 @@ export default function HistoryPage() {
                           {(isAdmin || isInvestigator) && (
                             <button
                               onClick={() => handleDelete(c.case_id)}
-                              className="px-2 py-1 rounded bg-[#1B2A3C] hover:bg-[#243449] text-[#9AA9BA] hover:text-[#F5F7FA] border border-[#243449] text-[11px] transition"
+                              className="px-2 py-1 rounded bg-[#0C1828] hover:bg-[#1B2D45] text-[#9AA9BA] hover:text-[#F5F7FA] border border-[#1B2D45] text-[11px] transition"
                               title="Delete Case"
                             >
                               <Trash2 className="w-3 h-3 inline" />
@@ -569,7 +668,8 @@ export default function HistoryPage() {
             />
           )}
         </div>
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
     </AppShell>
   );
 }

@@ -1,23 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import React, { useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/AppShell";
+import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/clientHelpers";
 import { useAuth } from "@/lib/auth-context";
 import { ChainVerifyResult, LedgerRecordItem, LedgerStatusInfo } from "@/lib/types";
 import { Search, ShieldCheck, Copy, Check, Info, AlertCircle, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/Skeleton";
-
-const AuditLedgerChainScene = dynamic(() => import("@/components/three/AuditLedgerChainScene"), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-[220px] sm:h-[260px] rounded-xl bg-[#050B16]/85 border border-[#1E2E44] flex items-center justify-center text-xs font-mono text-[#9AA9BA]">
-      Loading 3D hash-chain view…
-    </div>
-  ),
-});
 
 export default function IntegrityLedgerPage() {
   const [records, setRecords] = useState<LedgerRecordItem[]>([]);
@@ -30,6 +22,7 @@ export default function IntegrityLedgerPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedChainIndex, setSelectedChainIndex] = useState(0);
   const { isInvestigator } = useAuth();
+  const { setRoomSlice, registerSelectHandler } = useFacilityWorld();
 
   useEffect(() => {
     async function loadLedger() {
@@ -73,42 +66,76 @@ export default function IntegrityLedgerPage() {
     }
   };
 
-  const filtered = records.filter(
-    (r) =>
-      r.document_hash.toLowerCase().includes(search.toLowerCase()) ||
-      r.case_reference.toLowerCase().includes(search.toLowerCase())
+  const filtered = useMemo(
+    () =>
+      records.filter(
+        (r) =>
+          r.document_hash.toLowerCase().includes(search.toLowerCase()) ||
+          r.case_reference.toLowerCase().includes(search.toLowerCase())
+      ),
+    [records, search]
   );
   const safeSelectedIdx = filtered.length > 0 ? Math.min(selectedChainIndex, filtered.length - 1) : 0;
   const selectedRecord = filtered[safeSelectedIdx] ?? null;
 
+  useEffect(() => {
+    setRoomSlice("ledger", {
+      blocks: filtered.slice(0, 20).map((r, idx) => {
+        const up = (r.integrity_status || "").toUpperCase();
+        const st: "VALID" | "LEGACY" | "INVALID" | "UNKNOWN" =
+          up.includes("FAIL") || up.includes("MISMATCH") || up.includes("TAMPER")
+            ? "INVALID"
+            : up.includes("LEGACY") || up.includes("UNCHAINED")
+            ? "LEGACY"
+            : up.includes("VALID") || up.includes("MATCH")
+            ? "VALID"
+            : "UNKNOWN";
+        return {
+          id: r.id,
+          seq: r.block_index ?? r.block_number ?? idx + 1,
+          caseId: r.case_reference,
+          hashShort: r.document_hash.slice(0, 14) + "…",
+          status: st,
+        };
+      }),
+      selectedIndex: safeSelectedIdx,
+      auditStatus: chainResult ? (chainResult.valid ? "VALID" : "INVALID") : "IDLE",
+    });
+  }, [setRoomSlice, filtered, safeSelectedIdx, chainResult]);
+
+  useEffect(() => {
+    registerSelectHandler((id) => {
+      const idx = Number(id);
+      if (!Number.isNaN(idx) && idx >= 0 && idx < filtered.length) {
+        setSelectedChainIndex(idx);
+      }
+    });
+    return () => registerSelectHandler(null);
+  }, [registerSelectHandler, filtered.length]);
+
   return (
     <AppShell>
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="rounded-2xl aurelion-3d-stage-bg border border-[#22D3EE]/25 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/sentinel/blockchain-ledger.svg"
-              alt=""
-              aria-hidden="true"
-              className="hidden sm:block w-16 h-14 object-contain shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="text-[11px] font-mono text-[#22D3EE] tracking-widest uppercase">
-                INTERNAL HASH-CHAINED INTEGRITY TRAIL
-              </div>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F5F7FA] tracking-tight mt-0.5">
-                Internal Integrity Ledger
-              </h1>
+      <SpatialWorkspaceLayout
+        room="ledger"
+        hint="Click any 3D monolith block to glide the vault camera & inspect digests"
+      >
+        <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[10px] font-mono text-[#22C55E] tracking-[0.16em] uppercase">
+              Internal Hash-Chained Trail
             </div>
+            <h1 className="font-display text-lg font-bold text-[#F5F7FA] tracking-tight">
+              Internal Integrity Ledger
+            </h1>
           </div>
           {isInvestigator && (
             <button
               onClick={verifyLedgerChain}
-              className="px-4 py-2 rounded-lg bg-[#D6B36A] text-[#0A1422] font-semibold text-xs sm:text-[13px] flex items-center space-x-2 hover:bg-[#F0D9A3] transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-[#D6B36A] text-[#040812] font-semibold text-xs flex items-center space-x-1.5 hover:bg-[#F0D9A3] transition-colors"
             >
-              <ShieldCheck className="w-4 h-4" />
-              <span>AUDIT INTERNAL HASH CHAIN</span>
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>AUDIT CHAIN</span>
             </button>
           )}
         </div>
@@ -121,26 +148,26 @@ export default function IntegrityLedgerPage() {
         )}
 
         {copyError && (
-          <div className="p-3 rounded-lg bg-[#101C2C] border border-[#344A63] text-xs font-mono text-[#FCD34D]">
+          <div className="p-3 rounded-lg bg-[#07111F] border border-[#263B56] text-xs font-mono text-[#FCD34D]">
             {copyError}
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-          <div className="p-4 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-1.5">
+        <div className="grid grid-cols-1 gap-2.5 font-mono text-xs">
+          <div className="p-4 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-1.5">
             <div className="text-[10px] text-[#9AA9BA] uppercase tracking-wider">LEDGER MODE</div>
             <div className="flex items-center gap-2">
               <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${status ? "bg-[#22C55E]" : "bg-[#64748B]"}`} />
               <span className="text-white font-bold break-words">{status?.ledger_type || "UNAVAILABLE"}</span>
             </div>
           </div>
-          <div className="p-4 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-1.5">
+          <div className="p-4 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-1.5">
             <div className="text-[10px] text-[#9AA9BA] uppercase tracking-wider">MECHANISM</div>
             <div className="text-[#E2E8F0] font-bold text-[11px] leading-snug">
               {status?.cryptographic_algorithm || "Internal SHA-256 / HMAC-SHA256 hash chain"}
             </div>
           </div>
-          <div className="p-4 rounded-xl bg-[#1B2A3C] border border-[#243449] space-y-1.5">
+          <div className="p-4 rounded-xl bg-[#0C1828] border border-[#1B2D45] space-y-1.5">
             <div className="text-[10px] text-[#9AA9BA] uppercase tracking-wider">EXTERNAL ANCHORING</div>
             <span
               className={`inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${
@@ -162,7 +189,7 @@ export default function IntegrityLedgerPage() {
           </div>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-[#1B2A3C] border border-[#243449] flex items-start space-x-3 text-xs font-mono text-[#9AA9BA]">
+        <div className="p-3.5 rounded-lg bg-[#0C1828] border border-[#1B2D45] flex items-start space-x-3 text-xs font-mono text-[#9AA9BA]">
           <Info className="w-4 h-4 text-[#9AA9BA] shrink-0 mt-0.5" />
           <div className="space-y-1 leading-relaxed">
             {status && status.external_anchoring_implemented === false ? (
@@ -187,13 +214,13 @@ export default function IntegrityLedgerPage() {
         </div>
 
         {chainResult && (
-          <div className="p-3 rounded-lg bg-[#101C2C] border border-[#344A63] text-xs font-mono text-white">
+          <div className="p-3 rounded-lg bg-[#07111F] border border-[#263B56] text-xs font-mono text-white">
             {chainResult.valid ? "INTERNAL CHAIN CHECK PASSED: " : "INTERNAL CHAIN INTEGRITY WARNING: "}
             {chainResult.message}
           </div>
         )}
 
-        <div className="flex items-center space-x-2 bg-[#1B2A3C] border border-[#243449] focus-within:border-[#D6B36A]/60 rounded-xl px-4 py-3 text-xs font-mono transition-colors">
+        <div className="flex items-center space-x-2 bg-[#0C1828] border border-[#1B2D45] focus-within:border-[#D6B36A]/60 rounded-xl px-4 py-3 text-xs font-mono transition-colors">
           <Search className="w-4 h-4 text-[#9AA9BA] shrink-0" />
           <input
             type="text"
@@ -216,7 +243,7 @@ export default function IntegrityLedgerPage() {
         </div>
 
         {!loading && !loadError && filtered.length > 0 && (
-          <div className="p-5 rounded-xl aurelion-glass border-[#1E2E44] space-y-4">
+          <div className="p-5 rounded-xl aurelion-glass border-[#1B2D45] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#22D3EE]">
@@ -232,7 +259,7 @@ export default function IntegrityLedgerPage() {
                   aria-label="Previous ledger block"
                   onClick={() => setSelectedChainIndex((i) => Math.max(0, i - 1))}
                   disabled={safeSelectedIdx <= 0}
-                  className="w-8 h-8 rounded-lg bg-[#070D19] border border-[#1E2E44] flex items-center justify-center text-[#E6FBFF] disabled:opacity-40"
+                  className="w-8 h-8 rounded-lg bg-[#070D19] border border-[#1B2D45] flex items-center justify-center text-[#E6FBFF] disabled:opacity-40"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -244,21 +271,19 @@ export default function IntegrityLedgerPage() {
                   aria-label="Next ledger block"
                   onClick={() => setSelectedChainIndex((i) => Math.min(filtered.length - 1, i + 1))}
                   disabled={safeSelectedIdx >= filtered.length - 1}
-                  className="w-8 h-8 rounded-lg bg-[#070D19] border border-[#1E2E44] flex items-center justify-center text-[#E6FBFF] disabled:opacity-40"
+                  className="w-8 h-8 rounded-lg bg-[#070D19] border border-[#1B2D45] flex items-center justify-center text-[#E6FBFF] disabled:opacity-40"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <AuditLedgerChainScene
-              records={filtered}
-              selectedIndex={safeSelectedIdx}
-              onSelectIndex={setSelectedChainIndex}
-            />
+            <div className="text-[10px] font-mono text-[#22C55E] rounded-lg bg-[#040812]/70 border border-[#22C55E]/25 px-3 py-1.5">
+              Vault rail tracking Block #{selectedRecord?.block_index ?? selectedRecord?.block_number ?? safeSelectedIdx + 1} in real time.
+            </div>
 
             {selectedRecord && (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 rounded-xl bg-[#070D19]/85 border border-[#1E2E44] font-mono text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 rounded-xl bg-[#070D19]/85 border border-[#1B2D45] font-mono text-xs">
                 <div>
                   <div className="text-[10px] text-[#9AA9BA] uppercase">Selected Block</div>
                   <div className="text-white font-bold mt-0.5">
@@ -303,7 +328,7 @@ export default function IntegrityLedgerPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-[#243449] text-[#9AA9BA]">
+                  <tr className="border-b border-[#1B2D45] text-[#9AA9BA]">
                     <th className="pb-3 pr-3">ENTRY</th>
                     <th className="pb-3 pr-3">CASE ID</th>
                     <th className="pb-3 pr-3">DOCUMENT SHA-256 HASH</th>
@@ -313,9 +338,9 @@ export default function IntegrityLedgerPage() {
                     <th className="pb-3 text-right">INTEGRITY</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#243449]/80">
+                <tbody className="divide-y divide-[#1B2D45]/80">
                   {filtered.map((rec) => (
-                    <tr key={rec.id} className="hover:bg-[#243449]/60 transition">
+                    <tr key={rec.id} className="hover:bg-[#1B2D45]/60 transition">
                       <td className="py-3 pr-3 text-white font-bold">
                         #{rec.block_index ?? rec.block_number ?? "N/A"}
                       </td>
@@ -351,7 +376,7 @@ export default function IntegrityLedgerPage() {
                                 rec.integrity_status?.toUpperCase().includes("MISMATCH") ||
                                 rec.integrity_status?.toUpperCase().includes("TAMPER")
                               ? "bg-[#F87171]/15 text-[#F87171] border-[#F87171]/40"
-                              : "bg-[#101C2C] text-[#CBD5E1] border-[#344A63]"
+                              : "bg-[#07111F] text-[#CBD5E1] border-[#263B56]"
                           }`}
                         >
                           {rec.integrity_status}
@@ -368,7 +393,8 @@ export default function IntegrityLedgerPage() {
             </div>
           )}
         </div>
-      </div>
+        </div>
+      </SpatialWorkspaceLayout>
     </AppShell>
   );
 }

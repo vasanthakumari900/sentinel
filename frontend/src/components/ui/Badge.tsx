@@ -4,9 +4,9 @@ import { clsx } from "clsx";
 export type BadgeVariant = "neutral" | "primary" | "info" | "success" | "warning" | "error";
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
-  neutral: "bg-[#101C2C] text-[#9AA9BA] border-[#243449]",
+  neutral: "bg-[#07111F] text-[#9AA9BA] border-[#1B2D45]",
   primary: "bg-[#D6B36A]/15 text-[#F0D9A3] border-[#D6B36A]/45",
-  info: "bg-[#55D6C2]/15 text-[#55D6C2] border-[#55D6C2]/40",
+  info: "bg-[#06B6D4]/15 text-[#22D3EE] border-[#22D3EE]/35",
   success: "bg-[#22C55E]/15 text-[#86EFAC] border-[#22C55E]/40",
   warning: "bg-[#FBBF24]/15 text-[#FDE68A] border-[#FBBF24]/40",
   error: "bg-[#F87171]/15 text-[#FECACA] border-[#F87171]/40",

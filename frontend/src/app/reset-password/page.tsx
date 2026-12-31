@@ -102,7 +102,7 @@ function ResetPasswordForm() {
           </div>
           <Link
             href="/login"
-            className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-[#0A1422] font-semibold text-sm transition flex items-center justify-center"
+            className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-[#040812] font-semibold text-sm transition flex items-center justify-center"
           >
             Proceed to Sign In
           </Link>
@@ -148,7 +148,7 @@ function ResetPasswordForm() {
                     <div
                       key={seg}
                       className={`h-1.5 rounded-full transition-colors ${
-                        strength.score >= seg ? strength.barClass : "bg-[#243449]"
+                        strength.score >= seg ? strength.barClass : "bg-[#1B2D45]"
                       }`}
                     />
                   ))}
@@ -192,7 +192,7 @@ function ResetPasswordForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-[#0A1422] font-semibold text-sm transition disabled:opacity-50 flex items-center justify-center space-x-2"
+            className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-[#040812] font-semibold text-sm transition disabled:opacity-50 flex items-center justify-center space-x-2"
           >
             <KeyRound className="w-4 h-4" />
             <span>{submitting ? "UPDATING..." : "Reset Password"}</span>
@@ -200,7 +200,7 @@ function ResetPasswordForm() {
         </form>
       )}
 
-      <div className="pt-4 border-t border-[#243449]/80">
+      <div className="pt-4 border-t border-[#1B2D45]/80">
         <Link
           href="/login"
           className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#9AA9BA] hover:text-white transition"
@@ -216,7 +216,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen bg-[#040812] text-[#F5F7FA] flex flex-col lg:flex-row">
-      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#1E2E44] aurelion-3d-stage-bg p-12 flex-col justify-between">
+      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#1B2D45] aurelion-3d-stage-bg p-12 flex-col justify-between">
         <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
         <div className="relative z-10 flex items-center space-x-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -253,7 +253,7 @@ export default function ResetPasswordPage() {
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-md space-y-6">
           <div className="flex lg:hidden flex-col items-center text-center">
-            <div className="p-1.5 rounded-2xl bg-[#101C2C] border border-[#D6B36A]/35 shadow-lg mb-3">
+            <div className="p-1.5 rounded-2xl bg-[#07111F] border border-[#D6B36A]/35 shadow-lg mb-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/sentinel-logo.png"
@@ -271,7 +271,7 @@ export default function ResetPasswordPage() {
 
           <Suspense
             fallback={
-              <div className="bg-[#1B2A3C]/90 border border-[#D6B36A]/25 rounded-2xl p-8 text-center text-xs font-mono text-[#9AA9BA]">
+              <div className="bg-[#0C1828]/90 border border-[#D6B36A]/25 rounded-2xl p-8 text-center text-xs font-mono text-[#9AA9BA]">
                 Loading reset form...
               </div>
             }
