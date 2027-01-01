@@ -1,0 +1,16 @@
+flowchart LR
+  In["Uploaded Image / PDF"] --> Prep["DocumentPreprocessor<br/>Boundary · Warp · Deskew · Blur"]
+  Prep --> Cls["DocumentClassifier<br/>Structural + Text Signals"]
+  Prep --> OCR["OCRService<br/>Native PDF / EasyOCR / Tesseract"]
+  Prep --> For["ImageForensicEngine<br/>ELA (Uncal.) · Noise (wt 0.0) · ORB (wt 0.0) · EXIF"]
+  OCR --> MRZ["MRZ Check-Digits<br/>(Syntax Only)"]
+  OCR --> QR["QR Decoder<br/>(Crypto Gated)"]
+  Prep --> Bio["Face / FFT Heuristic<br/>(Consent-Gated, Uncal.)"]
+  OCR --> Cross["Cross-Doc Reconciler"]
+  For --> Trust["EvidenceTrustEngine (7 Cats, Sum=1.00)"]
+  Cls --> Trust
+  MRZ --> Trust
+  QR --> Trust
+  Bio --> Trust
+  Cross --> Trust
+  Trust --> Dec["DecisionEngine<br/>PASS / REVIEW / FAIL"]

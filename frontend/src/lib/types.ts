@@ -152,6 +152,7 @@ export interface DocumentItem {
   expires_at?: string | null;
   legal_hold?: boolean;
   legal_hold_reason?: string | null;
+  is_deleted?: boolean;
   derived_path?: string | null;
   ocr_result?: OCRResult | null;
   forensic_result?: DocumentForensic | null;
@@ -881,4 +882,40 @@ export interface KeyStatusResponse {
   configured_key_ids: string[];
   ciphertext_distribution: Record<string, number>;
   pending_reencryption: Record<string, number>;
+}
+
+export interface ApiKeyScopeInfo {
+  scope: string;
+  label: string;
+  description: string;
+  admin_only: boolean;
+  selectable: boolean;
+}
+
+export interface ApiKeyScopesResponse {
+  scopes: ApiKeyScopeInfo[];
+  valid_expiry_days: number[];
+}
+
+export interface ApiKeyItem {
+  id: string;
+  owner_user_id: string;
+  owner_email?: string | null;
+  name: string;
+  key_prefix: string;
+  masked_key: string;
+  scopes: string[];
+  status: string;
+  effective_status: "ACTIVE" | "REVOKED" | "EXPIRED" | string;
+  rate_limit_per_minute: number;
+  expires_at: string;
+  last_used_at?: string | null;
+  usage_count: number;
+  revoked_at?: string | null;
+  created_at: string;
+}
+
+export interface ApiKeyCreatedResponse extends ApiKeyItem {
+  plaintext_key: string;
+  warning: string;
 }

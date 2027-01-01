@@ -217,6 +217,27 @@ export interface FacilityRoomData {
     totalCases: number;
     processedCases: number;
     pendingCases: number;
+    totalDocuments?: number;
+    ledgerCount?: number | null;
+    decisions?: {
+      pass: number;
+      review: number;
+      fail: number;
+      pendingAdj: number;
+    };
+    riskBars?: Array<{
+      key: string;
+      label: string;
+      count: number;
+      colorHex: string;
+      colorNum: number;
+    }>;
+    recentCases?: Array<{
+      caseId: string;
+      status: string;
+      riskLabel: string;
+    }>;
+    systemLine?: string;
     stations: CommandStationPayload[];
   };
   screening?: {

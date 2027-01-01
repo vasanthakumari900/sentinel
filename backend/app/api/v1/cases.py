@@ -182,7 +182,13 @@ async def list_cases(
         cases_list = [
             c
             for c in cases_list
-            if needle in c.case_id.lower() or needle in (c.title or "").lower()
+            if needle in c.case_id.lower()
+            or needle in (c.title or "").lower()
+            or any(
+                not getattr(d, "is_deleted", False)
+                and needle in (d.original_filename or "").lower()
+                for d in (c.documents or [])
+            )
         ]
 
     # Batch-load latest effective CaseDecision and latest TrustAssessment in 2 grouped queries (no N+1).

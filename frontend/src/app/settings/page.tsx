@@ -1,9 +1,27 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import AppShell from "@/components/AppShell";
-import AdminOperationsPanel from "@/components/AdminOperationsPanel";
 import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
+
+const AdminOperationsPanel = dynamic(() => import("@/components/AdminOperationsPanel"), {
+  ssr: false,
+  loading: () => (
+    <div className="p-5 rounded-xl bg-[#0C1828] border border-[#1B2D45] text-xs font-mono text-[#9AA9BA]">
+      Loading administrator operations panel...
+    </div>
+  ),
+});
+
+const ApiKeyManagementPanel = dynamic(() => import("@/components/ApiKeyManagementPanel"), {
+  ssr: false,
+  loading: () => (
+    <div className="p-5 rounded-xl bg-[#0C1828] border border-[#1B2D45] text-xs font-mono text-[#9AA9BA]">
+      Loading API key management...
+    </div>
+  ),
+});
 import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -45,11 +63,12 @@ export default function SettingsPage() {
   const [capabilitiesError, setCapabilitiesError] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
     apiRequest<{
       capabilities: Array<{ id: string; label: string; status: string; detail: string }>;
       disclaimer: string;
-    }>("/api/v1/settings/capabilities")
+    }>("/api/v1/settings/capabilities", { cacheTtlMs: 10000, signal: controller.signal })
       .then((res) => {
         if (!active) return;
         setCapabilities(Array.isArray(res.capabilities) ? res.capabilities : []);
@@ -57,11 +76,13 @@ export default function SettingsPage() {
         setCapabilitiesError("");
       })
       .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         if (!active) return;
         setCapabilitiesError(getErrorMessage(err, "Unable to load capability readiness status."));
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, []);
 
@@ -205,6 +226,7 @@ export default function SettingsPage() {
       { id: "mfa", label: "TOTP MFA", shortLabel: "MFA", statusText: user?.mfa_enabled ? "ENROLLED" : "NOT SET", ok: Boolean(user?.mfa_enabled) },
       { id: "password", label: "Password Policy", shortLabel: "PASSWORD", statusText: "MIN 12B", ok: true },
       { id: "sessions", label: "Session Control", shortLabel: "SESSIONS", statusText: "ROTATING", ok: true },
+      { id: "api-keys", label: "API Keys", shortLabel: "API KEYS", statusText: "HMAC-SHA256", ok: true },
       { id: "policy", label: "Thresholds & Policy", shortLabel: "POLICY", statusText: isAdmin ? "ADMIN" : "VIEW", ok: isAdmin },
       {
         id: "capabilities",
@@ -238,7 +260,7 @@ export default function SettingsPage() {
     <AppShell>
       <SpatialWorkspaceLayout
         room="settings"
-        hint="Click any of the 6 physical 3D Security Console Stations to jump directly to its controls"
+        hint="Click any of the 7 physical 3D Security Console Stations to jump directly to its controls"
       >
         <div className="space-y-4">
         <div className="space-y-1">
@@ -253,7 +275,7 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Security stations">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="tablist" aria-label="Security stations">
           {settingsStations.map((st) => (
             <button
               key={st.id}
@@ -488,6 +510,8 @@ export default function SettingsPage() {
             )}
           </div>
         </div>
+
+        <ApiKeyManagementPanel />
 
         <div id="settings-station-policy">
         {isAdmin ? (

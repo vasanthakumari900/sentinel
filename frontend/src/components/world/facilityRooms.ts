@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import {
   FacilityMaterialSet,
+  createArchitecturalBoardTexture,
   createCircularDais,
   createConsoleStation,
   createFacilityRotunda,
@@ -66,154 +67,256 @@ function stampMeta(
 
 /* =========================================================================
  * 1. CENTRAL COMMAND CENTRE (/dashboard)
+ * Realistic architectural briefing room: grounded central command workstation,
+ * 5 live-API operations display walls, and physical risk distribution bars.
+ * Zero floating crystals, wireframes, or decorative light cones.
  * ========================================================================= */
 function buildCommandRoom(mats: FacilityMaterialSet, data: FacilityRoomData): BuiltRoom {
   const meta = FACILITY_ROOMS.command;
+  const cmd = data.command;
   const group = new THREE.Group();
   group.add(createFacilityRotunda(17.0, mats, meta.accentNum));
-  group.add(createCircularDais(3.2, mats, meta.accentNum));
+  group.add(createCircularDais(3.5, mats, meta.accentNum));
 
-  // Monumental multi-ring holographic security core
-  const coreGroup = new THREE.Group();
-  coreGroup.position.set(0, 2.75, 0);
-  group.add(coreGroup);
-
-  const innerCrystal = new THREE.Mesh(
-    new THREE.OctahedronGeometry(1.12, 0),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x22d3ee,
-      emissive: 0x06b6d4,
-      emissiveIntensity: 0.52,
-      metalness: 0.35,
-      roughness: 0.12,
-      transparent: true,
-      opacity: 0.9,
-      clearcoat: 1.0,
-    })
-  );
-  coreGroup.add(innerCrystal);
-
-  const cageGeo = new THREE.IcosahedronGeometry(1.55, 1);
-  const cageEdges = new THREE.EdgesGeometry(cageGeo);
-  cageGeo.dispose();
-  const coreCage = new THREE.LineSegments(
-    cageEdges,
-    new THREE.LineBasicMaterial({ color: 0xf0d9a3, transparent: true, opacity: 0.52 })
-  );
-  coreGroup.add(coreCage);
-
-  const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.055, 14, 96), mats.brassMat);
-  ringA.rotation.x = Math.PI * 0.36;
-  coreGroup.add(ringA);
-
-  const ringB = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.042, 12, 96), mats.titaniumMat);
-  ringB.rotation.set(Math.PI * 0.52, 0.4, 0.25);
-  coreGroup.add(ringB);
-
-  const ringC = new THREE.Mesh(
-    new THREE.TorusGeometry(2.95, 0.024, 10, 96),
-    new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.7 })
-  );
-  ringC.rotation.set(Math.PI / 2, 0, 0);
-  coreGroup.add(ringC);
-
-  // Subtle vertical light projection column
-  const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.45, 2.55, 7.2, 32, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0x06b6d4,
-      transparent: true,
-      opacity: 0.05,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    })
-  );
-  beam.position.y = 3.8;
-  group.add(beam);
-
-  const stations =
-    data.command?.stations && data.command.stations.length > 0
-      ? data.command.stations
-      : [
-          { id: "screening", label: "Identity Screening", shortLabel: "SCREENING", href: "/screening/new", metric: "INTAKE BAY", sub: "Upload Lab", colorHex: "#D6B36A", colorNum: 0xd6b36a },
-          { id: "forensics", label: "Document Forensics", shortLabel: "FORENSICS", href: "/forensics", metric: "OPTICS LAB", sub: "Layer Stack", colorHex: "#60A5FA", colorNum: 0x60a5fa },
-          { id: "verify", label: "Integrity Check", shortLabel: "VERIFY", href: "/verify", metric: "SHA-256", sub: "Cipher Vault", colorHex: "#55D6C2", colorNum: 0x55d6c2 },
-          { id: "ledger", label: "Security Ledger", shortLabel: "LEDGER", href: "/ledger", metric: "HMAC CHAIN", sub: "Internal Rail", colorHex: "#22C55E", colorNum: 0x22c55e },
-          { id: "analytics", label: "Analytics Centre", shortLabel: "ANALYTICS", href: "/analytics", metric: "OBSERVATORY", sub: "Live Data", colorHex: "#FBBF24", colorNum: 0xfbbf24 },
-          { id: "history", label: "Case History", shortLabel: "HISTORY", href: "/history", metric: "ARCHIVE HALL", sub: "Dossiers", colorHex: "#94A3B8", colorNum: 0x94a3b8 },
-          { id: "audit", label: "Audit Logs", shortLabel: "AUDIT", href: "/audit", metric: "ADMIN ONLY", sub: "HMAC Stream", colorHex: "#F87171", colorNum: 0xf87171 },
-          { id: "settings", label: "System Settings", shortLabel: "SETTINGS", href: "/settings", metric: "OPS CORE", sub: "Security", colorHex: "#F0D9A3", colorNum: 0xf0d9a3 },
-        ];
-
+  const extraTextures: THREE.Texture[] = [];
   const pickables: THREE.Object3D[] = [];
-  const stationRefs: Array<{ id: string; beaconRing: THREE.Mesh; screenMesh: THREE.Mesh }> = [];
-  const stationRadius = 7.4;
+  const stationRefs: Array<{ id: string; ring: THREE.Mesh }> = [];
 
-  stations.forEach((st, idx) => {
-    const ang = (idx / stations.length) * Math.PI * 2 - Math.PI / 2 + 0.25;
-    const sx = Math.cos(ang) * stationRadius;
-    const sz = Math.sin(ang) * stationRadius;
-    const built = createConsoleStation({
-      id: st.id,
-      kicker: st.sub || st.shortLabel,
-      title: st.shortLabel,
-      metric: st.metric,
-      accentHex: st.colorHex,
-      accentNum: st.colorNum,
-      mats,
+  // Grounded Central Command Workstation Desk (architectural brushed titanium + obsidian + brass trim)
+  const deskGroup = new THREE.Group();
+  deskGroup.position.set(0, 0.34, 0.65);
+  group.add(deskGroup);
+
+  const deskBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.96, 1.35), mats.obsidianMetalMat);
+  deskBase.position.y = 0.48;
+  deskGroup.add(deskBase);
+
+  const modesty = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.62, 0.1), mats.titaniumMat);
+  modesty.position.set(0, 0.5, 0.69);
+  deskGroup.add(modesty);
+
+  const deskTop = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.09, 1.6), mats.titaniumMat);
+  deskTop.position.y = 0.98;
+  deskGroup.add(deskTop);
+
+  const deskTrim = new THREE.Mesh(new THREE.BoxGeometry(4.14, 0.025, 0.06), mats.brassMat);
+  deskTrim.position.set(0, 1.03, 0.78);
+  deskGroup.add(deskTrim);
+
+  // Dual sleek workstation monitors on the command desk (real live counts)
+  const totalStr = cmd ? String(cmd.totalCases) : "—";
+  const doneStr = cmd ? String(cmd.processedCases) : "—";
+  const pendStr = cmd ? String(cmd.pendingCases) : "—";
+  const monL = createHolographicScreenTexture("SENTINEL COMMAND", `${totalStr} TOTAL CASES`, `${doneStr} DONE • ${pendStr} QUEUE`, "#22D3EE");
+  const monR = createHolographicScreenTexture(
+    "OPERATIONS DESK",
+    `${cmd?.totalDocuments ?? 0} DOCUMENTS`,
+    cmd?.systemLine || "AUTHENTICATED SESSION",
+    "#D6B36A"
+  );
+  extraTextures.push(monL, monR);
+
+  for (const [mx, rotY, tex, pid, tip] of [
+    [-0.95, 0.14, monL, "screening", "Command Workstation • Total Screenings"],
+    [0.95, -0.14, monR, "settings", "Operations Desk • Runtime Posture"],
+  ] as Array<[number, number, THREE.CanvasTexture, string, string]>) {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.1), mats.obsidianMetalMat);
+    stand.position.set(mx, 1.12, -0.25);
+    deskGroup.add(stand);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.96, 0.06), mats.obsidianMetalMat);
+    frame.position.set(mx, 1.62, -0.2);
+    frame.rotation.y = rotY;
+    deskGroup.add(frame);
+    const scr = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.66, 0.86),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide })
+    );
+    scr.position.set(mx, 1.62, -0.165);
+    scr.rotation.y = rotY;
+    stampMeta(scr, pid, tip, "Click to inspect station", new THREE.Vector3(mx, 1.65, 0.5), new THREE.Vector3(0, 1.4, 4.2));
+    deskGroup.add(scr);
+    pickables.push(scr);
+  }
+
+  // Real proportional 3D Risk Intelligence Bar Plinth clearly visible in front of the central dais
+  const riskBars = cmd?.riskBars || [];
+  if (riskBars.length > 0) {
+    const rGroup = new THREE.Group();
+    rGroup.position.set(0, 0.34, 2.38);
+    group.add(rGroup);
+    const rPlinth = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.16, 0.72), mats.obsidianMetalMat);
+    rPlinth.position.y = 0.08;
+    rGroup.add(rPlinth);
+    const rTrim = new THREE.Mesh(new THREE.BoxGeometry(4.14, 0.02, 0.76), mats.brassMat);
+    rTrim.position.y = 0.17;
+    rGroup.add(rTrim);
+
+    const maxR = Math.max(1, ...riskBars.map((b) => b.count));
+    riskBars.slice(0, 5).forEach((rb, idx) => {
+      const bx = (idx - (Math.min(riskBars.length, 5) - 1) / 2) * 0.76;
+      const h = 0.1 + (rb.count / maxR) * 0.72;
+      const col = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, h, 0.34),
+        new THREE.MeshPhysicalMaterial({
+          color: rb.colorNum,
+          emissive: rb.colorNum,
+          emissiveIntensity: 0.18,
+          metalness: 0.35,
+          roughness: 0.32,
+        })
+      );
+      col.position.set(bx, 0.18 + h / 2, 0);
+      stampMeta(col, "analytics", rb.label, `${rb.count} completed case(s)`, new THREE.Vector3(bx, 0.75, 2.38), new THREE.Vector3(0, 1.4, 3.8));
+      rGroup.add(col);
+      pickables.push(col);
     });
-    built.group.position.set(sx, 0, sz);
-    built.group.lookAt(0, 0, 0);
-    group.add(built.group);
+  }
 
-    const focus = new THREE.Vector3(sx, 1.8, sz);
-    const outDir = new THREE.Vector3(sx, 0, sz).normalize().multiplyScalar(-4.2);
-    outDir.y = 1.1;
-    stampMeta(built.hitTarget, st.id, st.label, `${st.metric} • Click to focus`, focus, outDir);
-    stampMeta(built.screenMesh, st.id, st.label, `${st.metric} • Click to focus`, focus, outDir);
-    pickables.push(built.hitTarget, built.screenMesh);
-    stationRefs.push({ id: st.id, beaconRing: built.beaconRing, screenMesh: built.screenMesh });
-    addFloorConduit(group, new THREE.Vector3(0, 0, 0), new THREE.Vector3(sx, 0, sz), st.colorNum, 0.52);
+  // 5 Grounded Architectural Wall Displays in a Semi-Circular Briefing Gallery (100% real API rows!)
+  const dec = cmd?.decisions;
+  const recentRows = (cmd?.recentCases || []).slice(0, 4).map((rc) => ({
+    label: rc.caseId,
+    value: rc.riskLabel || rc.status,
+    accent: rc.status === "FAILED" ? "#F87171" : rc.status === "PROCESSING" ? "#22D3EE" : "#D6B36A",
+  }));
+  const wallPanels: Array<{
+    id: string;
+    kicker: string;
+    title: string;
+    accent: string;
+    accentNum: number;
+    rows: Array<{ label: string; value: string; accent?: string }>;
+  }> = [
+    {
+      id: "screening",
+      kicker: "SECTOR 02 • INTAKE",
+      title: "SCREENING OPERATIONS",
+      accent: "#D6B36A",
+      accentNum: 0xd6b36a,
+      rows: [
+        { label: "TOTAL CASES", value: totalStr },
+        { label: "COMPLETED", value: doneStr, accent: "#22C55E" },
+        { label: "PENDING / ACTIVE", value: pendStr, accent: "#FBBF24" },
+        { label: "DOCUMENTS", value: String(cmd?.totalDocuments ?? 0) },
+      ],
+    },
+    {
+      id: "forensics",
+      kicker: "SECTOR 03 • VERIFICATION",
+      title: "DECISION SUMMARY",
+      accent: "#22D3EE",
+      accentNum: 0x22d3ee,
+      rows: [
+        { label: "PASS", value: dec ? String(dec.pass) : "N/A", accent: "#22C55E" },
+        { label: "REVIEW", value: dec ? String(dec.review) : "N/A", accent: "#FBBF24" },
+        { label: "FAIL", value: dec ? String(dec.fail) : "N/A", accent: "#F87171" },
+        { label: "PENDING ADJ.", value: dec ? String(dec.pendingAdj) : "N/A", accent: "#F0D9A3" },
+      ],
+    },
+    {
+      id: "history",
+      kicker: "SECTOR 07 • ARCHIVE",
+      title: "RECENT INVESTIGATIONS",
+      accent: "#60A5FA",
+      accentNum: 0x60a5fa,
+      rows: recentRows.length > 0 ? recentRows : [{ label: "STATUS", value: "NO CASES YET" }],
+    },
+    {
+      id: "ledger",
+      kicker: "SECTOR 05 • INTEGRITY",
+      title: "INTERNAL LEDGER",
+      accent: "#22C55E",
+      accentNum: 0x22c55e,
+      rows: [
+        { label: "CHAIN RECORDS", value: cmd?.ledgerCount !== undefined && cmd?.ledgerCount !== null ? String(cmd.ledgerCount) : "N/A", accent: "#22C55E" },
+        { label: "HASH ALGORITHM", value: "SHA-256 / HMAC" },
+        { label: "EXT. ANCHORING", value: "INTERNAL ONLY", accent: "#F0D9A3" },
+      ],
+    },
+    {
+      id: "settings",
+      kicker: "SECTOR 08 • OPS CORE",
+      title: "SYSTEM ACTIVITY",
+      accent: "#F0D9A3",
+      accentNum: 0xf0d9a3,
+      rows: [
+        { label: "SECURITY POSTURE", value: cmd?.systemLine || "ACTIVE", accent: "#22C55E" },
+        { label: "API TELEMETRY", value: "CONNECTED", accent: "#22D3EE" },
+        { label: "DATA MODE", value: "LIVE BACKEND" },
+      ],
+    },
+  ];
+
+  const wallRadius = 6.9;
+  wallPanels.forEach((wp, idx) => {
+    const ang = -Math.PI * 0.8 + (idx / (wallPanels.length - 1)) * Math.PI * 0.6;
+    const wx = Math.cos(ang) * wallRadius;
+    const wz = Math.sin(ang) * wallRadius;
+
+    const pGroup = new THREE.Group();
+    pGroup.position.set(wx, 0, wz);
+    pGroup.lookAt(0, 0, 0);
+
+    // Architectural twin floor stanchions + base rail
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.24, 0.42), mats.obsidianMetalMat);
+    plinth.position.y = 0.12;
+    pGroup.add(plinth);
+    const ring = new THREE.Mesh(
+      new THREE.BoxGeometry(2.78, 0.03, 0.46),
+      new THREE.MeshBasicMaterial({ color: wp.accentNum, transparent: true, opacity: 0.28 })
+    );
+    ring.position.y = 0.25;
+    pGroup.add(ring);
+
+    for (const sx of [-1.05, 1.05]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.25, 0.16), mats.titaniumMat);
+      leg.position.set(sx, 1.85, -0.08);
+      pGroup.add(leg);
+    }
+
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(2.68, 1.78, 0.09), mats.obsidianMetalMat);
+    backing.position.set(0, 2.7, -0.04);
+    pGroup.add(backing);
+
+    const bTex = createArchitecturalBoardTexture(wp.kicker, wp.title, wp.rows, wp.accent);
+    extraTextures.push(bTex);
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.58, 1.68),
+      new THREE.MeshBasicMaterial({ map: bTex, side: THREE.FrontSide })
+    );
+    screen.position.set(0, 2.7, 0.012);
+    const focus = new THREE.Vector3(wx, 2.65, wz);
+    const outDir = new THREE.Vector3(wx, 0, wz).normalize().multiplyScalar(-4.6);
+    outDir.y = 0.8;
+    stampMeta(screen, wp.id, wp.title, `${wp.kicker} • Click to focus`, focus, outDir);
+    stampMeta(backing, wp.id, wp.title, `${wp.kicker} • Click to focus`, focus, outDir);
+    pGroup.add(screen);
+    group.add(pGroup);
+    pickables.push(screen, backing);
+    stationRefs.push({ id: wp.id, ring });
+    addFloorConduit(group, new THREE.Vector3(0, 0, 0), new THREE.Vector3(wx, 0, wz), wp.accentNum, 0.18);
   });
 
-  const totalTxt = data.command ? `${data.command.totalCases} CASES` : "LIVE SYNC";
-  const pendingTxt = data.command ? `${data.command.processedCases} DONE • ${data.command.pendingCases} QUEUE` : "AUTHENTICATED";
-  const topTex = createHolographicScreenTexture("SENTINEL ATRIUM", "COMMAND CENTRE", `${totalTxt}  |  ${pendingTxt}`, "#22D3EE");
-  const topDisplay = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.6, 1.72),
-    new THREE.MeshBasicMaterial({ map: topTex, transparent: true, side: THREE.FrontSide })
-  );
-  topDisplay.position.set(0, 6.05, -6.8);
-  group.add(topDisplay);
-
-  const keyLight = new THREE.PointLight(0x22d3ee, 55, 28, 1.45);
-  keyLight.position.set(0, 5.2, 2.5);
+  const keyLight = new THREE.PointLight(0xe2e8f0, 22, 28, 1.4);
+  keyLight.position.set(0, 7.6, 2.5);
   group.add(keyLight);
 
   return {
     id: "command",
     group,
     pickables,
-    cameraPos: new THREE.Vector3(0, 5.2, 13.2),
-    cameraTarget: new THREE.Vector3(0, 2.0, -0.4),
+    cameraPos: new THREE.Vector3(0, 5.1, 13.8),
+    cameraTarget: new THREE.Vector3(0, 1.9, -1.3),
     accentNum: meta.accentNum,
-    update: (t, animate, selectedId, hoveredId) => {
-      if (animate) {
-        innerCrystal.rotation.y = t * 0.42;
-        innerCrystal.rotation.x = Math.sin(t * 0.35) * 0.16;
-        coreCage.rotation.y = -t * 0.2;
-        ringA.rotation.z = t * 0.28;
-        ringB.rotation.y = -t * 0.22;
-        ringC.rotation.z = t * 0.15;
-        coreGroup.position.y = 2.75 + Math.sin(t * 0.9) * 0.12;
-      }
+    update: (_t, _animate, selectedId, hoveredId) => {
       stationRefs.forEach((s) => {
         const active = s.id === selectedId;
         const hov = s.id === hoveredId;
-        (s.beaconRing.material as THREE.MeshBasicMaterial).opacity = active ? 0.98 : hov ? 0.8 : 0.38;
-        s.beaconRing.scale.setScalar(active ? 1.2 : hov ? 1.1 : 1.0);
+        (s.ring.material as THREE.MeshBasicMaterial).opacity = active ? 0.9 : hov ? 0.62 : 0.25;
       });
+    },
+    dispose: () => {
+      for (const tex of extraTextures) tex.dispose();
     },
   };
 }
@@ -261,12 +364,12 @@ function buildScreeningRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.9, 12), mats.titaniumMat);
     post.position.set(cx, 2.35, cz);
     group.add(post);
-    const tip = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0xd6b36a })
+    const clamp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.08, 0.18),
+      mats.brassMat
     );
-    tip.position.set(cx, 3.32, cz);
-    group.add(tip);
+    clamp.position.set(cx, 3.32, cz);
+    group.add(clamp);
   }
 
   const gantryArc = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.12, 12, 64, Math.PI), mats.titaniumMat);
@@ -370,8 +473,8 @@ function buildScreeningRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
     group.add(sp);
   });
 
-  const labSpot = new THREE.PointLight(0xf0d9a3, 26, 22, 1.4);
-  labSpot.position.set(0, 5.2, 2.5);
+  const labSpot = new THREE.PointLight(0xe2e8f0, 18, 24, 1.4);
+  labSpot.position.set(0, 6.8, 2.2);
   group.add(labSpot);
 
   return {
@@ -391,14 +494,17 @@ function buildScreeningRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
       (boundaryFrame.material as THREE.LineBasicMaterial).color.setHex(sColor);
       (scanBar.material as THREE.MeshBasicMaterial).color.setHex(active ? 0x22d3ee : sColor);
 
-      if (animate) {
-        docMesh.position.y = 2.25 + Math.sin(t * 1.1) * 0.08;
+      if (animate && active) {
+        docMesh.position.y = 2.25 + Math.sin(t * 1.0) * 0.03;
         boundaryFrame.position.y = docMesh.position.y + 0.06;
         scanBar.visible = true;
-        const sweep = Math.sin(t * (active ? 2.8 : 0.75)) * 1.05;
+        const sweep = Math.sin(t * 2.4) * 1.02;
         scanBar.position.set(0, docMesh.position.y + 0.14 + sweep * 0.16, 0.15 + sweep);
       } else {
-        scanBar.visible = false;
+        docMesh.position.y = 2.25;
+        boundaryFrame.position.y = 2.31;
+        scanBar.visible = active;
+        scanBar.position.set(0, 2.35, -1.05);
       }
 
       const stageRank =
@@ -590,26 +696,23 @@ function buildForensicsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
       layerMeshes.push({ id: ly.id, group: lg, baseY: idx, frame });
     });
 
-    // Evidence Intelligence Chamber (Trust Assessment spatial graph)
+    // Evidence Intelligence Chamber — grounded pedestal monolith + 7-category amphitheatre arc
+    // (fits ALL 7 category plinths & labels cleanly inside docked 1440px & 1366px viewports!)
     const tNodes = fd.trustNodes || [];
+    const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.42, 24), mats.obsidianMetalMat);
+    pedBase.position.set(0, 0.55, -0.55);
+    trustGroup.add(pedBase);
+
     const hubCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.92, 1),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xd6b36a,
-        emissive: 0x06b6d4,
-        emissiveIntensity: 0.42,
-        metalness: 0.62,
-        roughness: 0.16,
-        clearcoat: 1.0,
-      })
+      new THREE.BoxGeometry(1.15, 1.35, 0.42),
+      mats.titaniumMat
     );
-    hubCore.position.y = 2.6;
+    hubCore.position.set(0, 1.42, -0.55);
     trustGroup.add(hubCore);
 
-    const hubRing = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.04, 12, 64), mats.brassMat);
-    hubRing.position.y = 2.6;
-    hubRing.rotation.x = Math.PI * 0.42;
-    trustGroup.add(hubRing);
+    const hubTrim = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 0.45), mats.brassMat);
+    hubTrim.position.set(0, 2.11, -0.55);
+    trustGroup.add(hubTrim);
 
     const scoreSp = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -618,13 +721,28 @@ function buildForensicsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
         depthWrite: false,
       })
     );
-    scoreSp.position.set(0, 4.2, 0);
-    scoreSp.scale.set(2.8, 0.62, 1);
+    scoreSp.position.set(0, 2.7, -0.55);
+    scoreSp.scale.set(2.55, 0.56, 1);
     trustGroup.add(scoreSp);
 
+    // Two clean staggered rows: back 4 + front 3 so zero labels overlap or clip off-screen
+    const nodeSlots: Array<[number, number, number]> = [
+      [-3.15, 2.55, -2.35],
+      [-1.08, 2.95, -2.55],
+      [1.08, 2.95, -2.55],
+      [3.15, 2.55, -2.35],
+      [-2.35, 1.45, 1.1],
+      [0.0, 1.25, 1.35],
+      [2.35, 1.45, 1.1],
+    ];
+
     tNodes.forEach((n, idx) => {
-      const ang = (idx / Math.max(tNodes.length, 1)) * Math.PI * 2;
-      const rad = 5.1;
+      const slot = nodeSlots[idx] || [
+        Math.cos((idx / Math.max(tNodes.length, 1)) * Math.PI * 2) * 3.4,
+        1.8,
+        Math.sin((idx / Math.max(tNodes.length, 1)) * Math.PI * 2) * 2.1,
+      ];
+      const pos = new THREE.Vector3(slot[0], slot[1], slot[2]);
       const st = (n.status || "").toUpperCase();
       const col =
         st === "VERIFIED" || st === "PASS" ? { hex: "#22C55E", num: 0x22c55e }
@@ -633,37 +751,34 @@ function buildForensicsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
         : st === "NOT_AVAILABLE" ? { hex: "#60A5FA", num: 0x60a5fa }
         : { hex: "#64748B", num: 0x64748b };
 
-      const pos = new THREE.Vector3(Math.cos(ang) * rad, 2.1 + Math.sin(idx * 1.7) * 0.7, Math.sin(ang) * rad);
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.19, pos.y, 12), mats.titaniumMat);
-      pillar.position.set(pos.x, pos.y / 2, pos.z);
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.32, pos.y - 0.1, 0.32), mats.obsidianMetalMat);
+      pillar.position.set(pos.x, (pos.y - 0.1) / 2 + 0.1, pos.z);
       trustGroup.add(pillar);
 
       const orb = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.46, 0),
-        new THREE.MeshPhysicalMaterial({ color: col.num, emissive: col.num, emissiveIntensity: 0.45, metalness: 0.48, roughness: 0.18 })
+        new THREE.BoxGeometry(0.56, 0.24, 0.36),
+        new THREE.MeshPhysicalMaterial({ color: col.num, emissive: col.num, emissiveIntensity: 0.18, metalness: 0.45, roughness: 0.28 })
       );
       orb.position.copy(pos);
-      stampMeta(orb, n.key, n.label, `${n.status} • ${n.scoreText}`, pos, new THREE.Vector3(0, 1.4, 4.4));
+      stampMeta(orb, n.key, n.label, `${n.status} • ${n.scoreText}`, pos, new THREE.Vector3(0, 1.3, 4.0));
       trustGroup.add(orb);
       pickables.push(orb);
 
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.72, 0.028, 8, 40),
-        new THREE.MeshBasicMaterial({ color: col.num, transparent: true, opacity: 0.5 })
+        new THREE.BoxGeometry(0.46, 0.03, 0.46),
+        new THREE.MeshBasicMaterial({ color: col.num, transparent: true, opacity: 0.28 })
       );
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(pos.x, 0.15, pos.z);
+      ring.position.set(pos.x, 0.12, pos.z);
       trustGroup.add(ring);
 
-      const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 2.6, 0), pos]);
-      trustGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: col.num, transparent: true, opacity: 0.45 })));
+      addFloorConduit(trustGroup, new THREE.Vector3(0, 0, -0.55), new THREE.Vector3(pos.x, 0, pos.z), col.num, 0.22);
 
       const sp = new THREE.Sprite(
         new THREE.SpriteMaterial({ map: createPlateLabelTexture(n.label, `${n.status} • ${n.scoreText}`, col.hex), transparent: true, depthWrite: false })
       );
-      sp.position.set(pos.x, pos.y + 0.98, pos.z);
-      sp.scale.set(2.55, 0.56, 1);
-      stampMeta(sp, n.key, n.label, `${n.status} • ${n.scoreText}`, pos, new THREE.Vector3(0, 1.4, 4.4));
+      sp.position.set(pos.x, pos.y + 0.52, pos.z);
+      sp.scale.set(1.92, 0.42, 1);
+      stampMeta(sp, n.key, n.label, `${n.status} • ${n.scoreText}`, pos, new THREE.Vector3(0, 1.3, 4.0));
       trustGroup.add(sp);
       pickables.push(sp);
 
@@ -704,16 +819,26 @@ function buildForensicsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
       addFloorConduit(stackGroup, new THREE.Vector3(0, 0, 0), new THREE.Vector3(x, 0, z), ml.num, 0.48);
     });
 
-    const prism = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.1, 1.1, 3.2, 6),
-      new THREE.MeshPhysicalMaterial({ color: 0x1d4ed8, emissive: 0x06b6d4, emissiveIntensity: 0.42, metalness: 0.35, roughness: 0.12, transparent: true, opacity: 0.76 })
+    // Grounded architectural optical calibration reference stand (replaces floating hex prism)
+    const calBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.9, 1.8), mats.obsidianMetalMat);
+    calBase.position.set(0, 0.78, 0.15);
+    stackGroup.add(calBase);
+    const calTop = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.09, 2.0), mats.titaniumMat);
+    calTop.position.set(0, 1.26, 0.15);
+    stackGroup.add(calTop);
+    const calTex = createHolographicScreenTexture("METHODOLOGY LAB", "6 DIAGNOSTIC MODULES", "WEIGHT DISCLOSURE REFERENCE", "#60A5FA");
+    extraTextures.push(calTex);
+    const calPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.0, 1.5),
+      new THREE.MeshBasicMaterial({ map: calTex, side: THREE.FrontSide })
     );
-    prism.position.y = 2.4;
-    stackGroup.add(prism);
+    calPlate.rotation.x = -Math.PI * 0.34;
+    calPlate.position.set(0, 1.62, 0.15);
+    stackGroup.add(calPlate);
   }
 
-  const keyL = new THREE.PointLight(0x60a5fa, 50, 26, 1.45);
-  keyL.position.set(0, 5.8, 3.0);
+  const keyL = new THREE.PointLight(0xdce8f8, 22, 26, 1.4);
+  keyL.position.set(0, 7.2, 2.8);
   group.add(keyL);
 
   return {
@@ -736,11 +861,10 @@ function buildForensicsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
         (lm.frame.material as THREE.LineBasicMaterial).opacity = selectedId === lm.id ? 1.0 : 0.7;
       });
 
-      nodeRefs.forEach((nr, i) => {
+      nodeRefs.forEach((nr) => {
         const active = selectedId === nr.key;
-        nr.mesh.scale.setScalar(active ? 1.32 : 1.0);
-        if (animate) nr.mesh.rotation.y = t * (active ? 0.9 : 0.35) + i;
-        (nr.ring.material as THREE.MeshBasicMaterial).opacity = active ? 0.95 : 0.44;
+        nr.mesh.scale.setScalar(active ? 1.18 : 1.0);
+        (nr.ring.material as THREE.MeshBasicMaterial).opacity = active ? 0.85 : 0.28;
       });
     },
     dispose: () => {
@@ -776,34 +900,33 @@ function buildVerifyRoom(mats: FacilityMaterialSet, data: FacilityRoomData): Bui
   group.add(vaultGroup);
 
   const coreMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0b2e4d,
-    emissive: 0x22d3ee,
-    emissiveIntensity: 0.6,
-    metalness: 0.45,
-    roughness: 0.14,
-    clearcoat: 1.0,
+    color: 0x0d1b2d,
+    emissive: 0x06b6d4,
+    emissiveIntensity: 0.18,
+    metalness: 0.68,
+    roughness: 0.24,
+    clearcoat: 0.35,
   });
-  const innerCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.86, 1), coreMat);
+  const innerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.88, 2.35, 8), coreMat);
   vaultGroup.add(innerCore);
 
   const glassShell = new THREE.Mesh(
-    new THREE.SphereGeometry(1.32, 24, 24),
+    new THREE.CylinderGeometry(1.18, 1.18, 2.65, 24),
     new THREE.MeshPhysicalMaterial({
-      color: 0x1e3a5f,
+      color: 0x102236,
       metalness: 0.1,
-      roughness: 0.08,
+      roughness: 0.14,
       transparent: true,
-      opacity: 0.28,
-      clearcoat: 1.0,
+      opacity: 0.18,
       depthWrite: false,
     })
   );
   vaultGroup.add(glassShell);
 
-  const cageTmp = new THREE.DodecahedronGeometry(1.48, 0);
+  const cageTmp = new THREE.CylinderGeometry(1.28, 1.28, 2.75, 8);
   const cageLines = new THREE.LineSegments(
     new THREE.EdgesGeometry(cageTmp),
-    new THREE.LineBasicMaterial({ color: 0x55d6c2, transparent: true, opacity: 0.58 })
+    new THREE.LineBasicMaterial({ color: 0x55d6c2, transparent: true, opacity: 0.32 })
   );
   cageTmp.dispose();
   vaultGroup.add(cageLines);
@@ -869,8 +992,8 @@ function buildVerifyRoom(mats: FacilityMaterialSet, data: FacilityRoomData): Bui
     nibbleCols.push({ mesh: col, capMat });
   }
 
-  const chamberLight = new THREE.PointLight(0x55d6c2, 55, 24, 1.4);
-  chamberLight.position.set(0, 4.8, 2.5);
+  const chamberLight = new THREE.PointLight(0xdce8f8, 22, 24, 1.4);
+  chamberLight.position.set(0, 7.0, 2.5);
   group.add(chamberLight);
 
   return {
@@ -889,21 +1012,16 @@ function buildVerifyRoom(mats: FacilityMaterialSet, data: FacilityRoomData): Bui
         : 0x22d3ee;
 
       coreMat.emissive.setHex(col);
-      coreMat.emissiveIntensity = st === "CHECKING" ? 1.15 : 0.55;
+      coreMat.emissiveIntensity = st === "CHECKING" ? 0.52 : 0.18;
       (cageLines.material as THREE.LineBasicMaterial).color.setHex(col);
       (cipherRing3.material as THREE.MeshBasicMaterial).color.setHex(col);
-      chamberLight.color.setHex(col);
+      chamberLight.color.setHex(st === "EXACT_MATCH" ? 0x86efac : st === "ERROR" ? 0xfca5a5 : 0xdce8f8);
 
-      const speed = st === "CHECKING" ? 2.4 : 0.42;
+      const speed = st === "CHECKING" ? 1.2 : 0.08;
       if (animate) {
-        innerCore.rotation.y = t * speed;
-        cageLines.rotation.y = -t * speed * 0.45;
-        cipherRing1.rotation.set(t * speed * 0.5, t * speed * 0.3, 0);
-        cipherRing2.rotation.set(-t * speed * 0.35, t * speed * 0.4, 0.35);
-        cipherRing3.rotation.set(0.5, -t * speed * 0.25, t * speed * 0.3);
-        nibbleCols.forEach((nc, i) => {
-          nc.mesh.scale.y = 1 + Math.sin(t * (st === "CHECKING" ? 4.2 : 1.3) + i * 0.4) * 0.06;
-        });
+        cipherRing1.rotation.set(0.4 + Math.sin(t * speed) * 0.06, t * speed, 0);
+        cipherRing2.rotation.set(-0.35, -t * speed * 0.7, 0.22);
+        cipherRing3.rotation.set(Math.PI / 2, 0, t * speed * 0.4);
       }
     },
   };
@@ -960,7 +1078,7 @@ function buildLedgerRoom(mats: FacilityMaterialSet, data: FacilityRoomData): Bui
 
     const mono = new THREE.Mesh(
       new THREE.BoxGeometry(1.65, 2.0, 1.25),
-      new THREE.MeshPhysicalMaterial({ color: 0x0b1a2e, emissive: colNum, emissiveIntensity: 0.28, metalness: 0.72, roughness: 0.2, clearcoat: 0.9 })
+      new THREE.MeshPhysicalMaterial({ color: 0x0b1524, emissive: colNum, emissiveIntensity: 0.07, metalness: 0.62, roughness: 0.28, clearcoat: 0.3 })
     );
     mono.position.set(x, 1.85, 0);
     const focus = new THREE.Vector3(x, 1.85, 0);
@@ -999,8 +1117,8 @@ function buildLedgerRoom(mats: FacilityMaterialSet, data: FacilityRoomData): Bui
     blockRefs.push({ idx, mesh: mono, ring });
   });
 
-  const vLight = new THREE.PointLight(0x22c55e, 55, 32, 1.35);
-  vLight.position.set(4, 5.5, 4);
+  const vLight = new THREE.PointLight(0xdce8f8, 22, 32, 1.35);
+  vLight.position.set(4, 7.2, 4);
   group.add(vLight);
 
   return {
@@ -1073,15 +1191,15 @@ function buildAnalyticsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
     sleeve.position.set(x, 0.55 + h / 2, 0);
     group.add(sleeve);
 
-    // Glowing inner metric core
+    // Matte smoked-glass metric core inside architectural column
     const core = new THREE.Mesh(
       new THREE.CylinderGeometry(0.36, 0.36, Math.max(0.2, h - 0.12), 8),
       new THREE.MeshPhysicalMaterial({
         color: tw.colorNum,
         emissive: tw.colorNum,
-        emissiveIntensity: 0.5,
-        metalness: 0.35,
-        roughness: 0.2,
+        emissiveIntensity: 0.2,
+        metalness: 0.32,
+        roughness: 0.32,
       })
     );
     core.position.set(x, 0.55 + h / 2, 0);
@@ -1176,8 +1294,8 @@ function buildAnalyticsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): 
   banner.position.set(0, 7.05, -6.5);
   group.add(banner);
 
-  const aLight = new THREE.PointLight(0xfbbf24, 52, 26, 1.4);
-  aLight.position.set(0, 5.8, 3.5);
+  const aLight = new THREE.PointLight(0xdce8f8, 20, 28, 1.4);
+  aLight.position.set(0, 7.4, 3.2);
   group.add(aLight);
 
   return {
@@ -1268,8 +1386,8 @@ function buildTimelineRoom(mats: FacilityMaterialSet, data: FacilityRoomData): B
     pickables.push(front, backing);
 
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.56, 0.028, 8, 28),
-      new THREE.MeshBasicMaterial({ color: colNum, transparent: true, opacity: 0.38 })
+      new THREE.TorusGeometry(0.56, 0.022, 8, 28),
+      new THREE.MeshBasicMaterial({ color: colNum, transparent: true, opacity: 0.2 })
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.set(x, 0.05, z);
@@ -1280,13 +1398,19 @@ function buildTimelineRoom(mats: FacilityMaterialSet, data: FacilityRoomData): B
 
   const centerLabel = isAudit ? "HMAC AUDIT ARCHIVE" : "CASE ARCHIVE HALL";
   const centerSub = isAudit ? (td?.chainValid === true ? "CHAIN VERIFIED" : td?.chainValid === false ? "INTEGRITY ALERT" : "READY TO VERIFY") : `${events.length} RECENT SHOWN`;
+  const cPed = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.75, 0.38), mats.obsidianMetalMat);
+  cPed.position.set(0, 1.2, 0);
+  group.add(cPed);
+  const cFrame = new THREE.Mesh(new THREE.BoxGeometry(4.32, 1.92, 0.12), mats.obsidianMetalMat);
+  cFrame.position.set(0, 2.95, -0.04);
+  group.add(cFrame);
   const cTex = createHolographicScreenTexture("OPERATIONS ROOM", centerLabel, centerSub, isAudit ? "#22D3EE" : "#D6B36A");
   const cPanel = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.8), new THREE.MeshBasicMaterial({ map: cTex, transparent: true, side: THREE.FrontSide }));
-  cPanel.position.set(0, 3.0, 0);
+  cPanel.position.set(0, 2.95, 0.03);
   group.add(cPanel);
 
-  const tlLight = new THREE.PointLight(accent, 48, 28, 1.4);
-  tlLight.position.set(0, 5.2, 3);
+  const tlLight = new THREE.PointLight(0xdce8f8, 20, 28, 1.4);
+  tlLight.position.set(0, 7.2, 3);
   group.add(tlLight);
 
   return {
@@ -1309,7 +1433,8 @@ function buildTimelineRoom(mats: FacilityMaterialSet, data: FacilityRoomData): B
 
 /* =========================================================================
  * 8. SECURITY ADMINISTRATION CENTRE (/settings)
- * Articulated multi-component Security Turbine Core flanked by 6 console stations.
+ * Grounded architectural Security Posture Console flanked by 6 control stations.
+ * Zero unrelated spinning turbines or machinery.
  * ========================================================================= */
 function buildSettingsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): BuiltRoom {
   const meta = FACILITY_ROOMS.settings;
@@ -1320,47 +1445,38 @@ function buildSettingsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): B
   group.add(createFacilityRotunda(15.5, mats, coreCol));
   group.add(createCircularDais(3.2, mats, coreCol));
 
-  // Articulated Security Turbine Mechanism (replaces simple dodecahedron!)
-  const mechGroup = new THREE.Group();
-  mechGroup.position.y = 2.75;
-  group.add(mechGroup);
+  // Grounded Architectural Security Posture Monolith (replaces spinning turbine machinery)
+  const monBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.95, 0.85), mats.obsidianMetalMat);
+  monBase.position.set(0, 0.82, -0.4);
+  group.add(monBase);
 
+  const monFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.95, 0.14), mats.obsidianMetalMat);
+  monFrame.position.set(0, 2.25, -0.4);
+  group.add(monFrame);
+
+  const monCap = new THREE.Mesh(new THREE.BoxGeometry(3.24, 0.04, 0.18), mats.brassMat);
+  monCap.position.set(0, 3.24, -0.4);
+  group.add(monCap);
+
+  const pTex = createArchitecturalBoardTexture(
+    "SECURITY OPERATIONS",
+    "POSTURE SUMMARY",
+    [
+      { label: "AUTHENTICATION", value: "EMAIL OTP", accent: "#22D3EE" },
+      { label: "TOTP MFA (AAL2)", value: mfaOn ? "ENROLLED" : "NOT SET", accent: mfaOn ? "#22C55E" : "#FBBF24" },
+      { label: "ACTIVE CONTROLS", value: `${sd?.stations?.length ?? 6} STATIONS` },
+      { label: "PASSWORD POLICY", value: "MIN 12 BYTES" },
+    ],
+    mfaOn ? "#22C55E" : "#D6B36A"
+  );
   const reactor = new THREE.Mesh(
-    new THREE.SphereGeometry(0.76, 24, 24),
-    new THREE.MeshPhysicalMaterial({ color: coreCol, emissive: coreCol, emissiveIntensity: 0.36, metalness: 0.45, roughness: 0.24, clearcoat: 0.9 })
+    new THREE.PlaneGeometry(3.06, 1.82),
+    new THREE.MeshBasicMaterial({ map: pTex, side: THREE.FrontSide })
   );
-  mechGroup.add(reactor);
+  reactor.position.set(0, 2.25, -0.32);
+  group.add(reactor);
 
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.11, 10, 8), mats.brassMat);
-  mechGroup.add(collar);
-
-  const lockRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.065, 12, 72), mats.titaniumMat);
-  mechGroup.add(lockRing1);
-  const lockRing2 = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.048, 10, 72), mats.brassMat);
-  mechGroup.add(lockRing2);
-  const lockRing3 = new THREE.Mesh(
-    new THREE.TorusGeometry(2.58, 0.025, 8, 72),
-    new THREE.MeshBasicMaterial({ color: coreCol, transparent: true, opacity: 0.7 })
-  );
-  lockRing3.rotation.x = Math.PI / 2;
-  mechGroup.add(lockRing3);
-
-  // 6 Radial armored shield fins around the turbine collar
-  const finGroup = new THREE.Group();
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.78, 0.54), mats.obsidianMetalMat);
-    fin.position.set(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15);
-    fin.lookAt(0, 0, 0);
-    finGroup.add(fin);
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.66, 0.06), new THREE.MeshBasicMaterial({ color: coreCol }));
-    edge.position.set(Math.cos(a) * 1.4, 0, Math.sin(a) * 1.4);
-    edge.lookAt(0, 0, 0);
-    finGroup.add(edge);
-  }
-  mechGroup.add(finGroup);
-
-  stampMeta(reactor, "mfa", "Security Operations Core", mfaOn ? "TOTP MFA ENROLLED" : "MFA NOT ENROLLED • Click to jump", new THREE.Vector3(0, 2.75, 0), new THREE.Vector3(0, 1.5, 5.2));
+  stampMeta(reactor, "mfa", "Security Operations Core", mfaOn ? "TOTP MFA ENROLLED" : "MFA NOT ENROLLED • Click to jump", new THREE.Vector3(0, 2.25, -0.3), new THREE.Vector3(0, 1.4, 5.2));
 
   const stations =
     sd?.stations && sd.stations.length > 0
@@ -1407,30 +1523,23 @@ function buildSettingsRoom(mats: FacilityMaterialSet, data: FacilityRoomData): B
     addFloorConduit(group, new THREE.Vector3(0, 0, 0), new THREE.Vector3(x, 0, z), colNum, 0.5);
   });
 
-  const sLight = new THREE.PointLight(coreCol, 36, 26, 1.4);
-  sLight.position.set(0, 5.2, 2.8);
+  const sLight = new THREE.PointLight(0xdce8f8, 20, 26, 1.4);
+  sLight.position.set(0, 7.2, 2.8);
   group.add(sLight);
 
   return {
     id: "settings",
     group,
     pickables,
-    cameraPos: new THREE.Vector3(0, 5.0, 11.4),
-    cameraTarget: new THREE.Vector3(0, 2.1, -1.0),
+    cameraPos: new THREE.Vector3(0, 4.9, 11.4),
+    cameraTarget: new THREE.Vector3(0, 2.0, -1.0),
     accentNum: meta.accentNum,
-    update: (t, animate, selectedId, hoveredId) => {
-      if (animate) {
-        finGroup.rotation.y = t * 0.28;
-        collar.rotation.z = -t * 0.35;
-        lockRing1.rotation.set(t * 0.32, t * 0.42, 0);
-        lockRing2.rotation.set(-t * 0.25, t * 0.22, 0.45);
-        lockRing3.rotation.z = t * 0.18;
-      }
+    update: (_t, _animate, selectedId, hoveredId) => {
       stRefs.forEach((sr) => {
         const active = sr.id === selectedId;
         const hov = sr.id === hoveredId;
-        (sr.beaconRing.material as THREE.MeshBasicMaterial).opacity = active ? 0.98 : hov ? 0.78 : 0.38;
-        sr.beaconRing.scale.setScalar(active ? 1.2 : hov ? 1.08 : 1.0);
+        (sr.beaconRing.material as THREE.MeshBasicMaterial).opacity = active ? 0.9 : hov ? 0.65 : 0.25;
+        sr.beaconRing.scale.setScalar(active ? 1.14 : hov ? 1.05 : 1.0);
       });
     },
   };

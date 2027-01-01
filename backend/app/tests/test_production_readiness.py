@@ -323,7 +323,7 @@ def test_schema_drift_checker_and_backup_restore_scripts(tmp_path):
 
     drift_ok = detect_schema_drift(f"sqlite:///{db_file.as_posix()}")
     assert drift_ok["has_drift"] is False
-    assert drift_ok["expected_table_count"] == 22
+    assert drift_ok["expected_table_count"] == 23
 
     backup_dir = tmp_path / "backup_out"
     manifest = create_backup(

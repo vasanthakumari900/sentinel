@@ -1,0 +1,10 @@
+flowchart TD
+  Root["layout.tsx (Next.js App Router + CSP Nonce)"] --> Auth["AuthProvider (auth-context.tsx)"]
+  Auth --> World["FacilityWorldProvider (FacilityWorldContext.tsx)"]
+  World --> Canvas["FacilityWorldCanvas.tsx<br/>ONE Persistent WebGL Canvas + LRU 12-Room Cache"]
+  World --> Routes["17 Dynamic App Routes"]
+  Routes --> Public["Public: / · /login · /register · /forgot-password · /reset-password"]
+  Routes --> Protected["Protected: /dashboard · /screening/new · /screening/[caseId] · /forensics · /verify · /ledger · /analytics · /history · /audit · /settings"]
+  Protected --> Shell["AppShell + SpatialHUD + SpatialWorkspaceLayout"]
+  Shell --> Panels["Domain Panels: Decision · TrustAssessment · BiometricConsent · CaseGovernance · ApiKeyManagement · AdminOperations"]
+  Panels --> API["lib/api.ts (JWT refresh · CSRF · In-flight dedupe · Opt-in TTL cache · AbortController)"]

@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> ACTIVE: POST /api/v1/api-keys (session auth, HMAC-SHA256 stored, 1x plaintext reveal)
+  ACTIVE --> ACTIVE: GET /api/v1/integrations/status (X-API-Key, scope check, rate limit, usage++)
+  ACTIVE --> EXPIRED: expires_at <= now (HTTP 401)
+  ACTIVE --> REVOKED: POST /{id}/revoke (HTTP 401 permanent)
+  ACTIVE --> REVOKED: POST /{id}/regenerate (atomically revokes old + mints new ACTIVE key)
+  EXPIRED --> [*]
+  REVOKED --> [*]

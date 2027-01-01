@@ -1,0 +1,13 @@
+flowchart TD
+  App["app/main.py (FastAPI + Lifespan + Middleware)"] --> MW["CORSMiddleware (incl. X-API-Key) → RateLimitMiddleware → SecurityHeaders"]
+  MW --> Routers["API v1 Routers (18 Modules, 88 Routes)"]
+  Routers --> Deps["app/api/deps.py<br/>JWT/Cookie/CSRF · RBAC · Case Isolation"]
+  Routers --> AKDeps["api_keys.py: require_api_key_scope"]
+  Routers --> SvcAI["services/ai/* (16 modules)<br/>Preprocessor · Classifier · OCR · Forensics · DecisionEngine · EvidenceTrustEngine"]
+  Routers --> SvcSec["services/security/* (18 modules)<br/>OTP · Reset · Audit · Consent · Retention · API Keys · PII Redactor · Key Rotation"]
+  Routers --> SvcBL["services/blockchain/ledger_service.py<br/>Internal HMAC-SHA256 Chain"]
+  Routers --> SvcRep["services/reports/pdf_generator.py<br/>ReportLab PDF Dossiers"]
+  Routers --> SvcSt["services/storage/storage_service.py<br/>Encrypted Evidence Artifacts"]
+  SvcAI --> DB["SQLAlchemy AsyncSession (23 Tables)"]
+  SvcSec --> DB
+  SvcBL --> DB

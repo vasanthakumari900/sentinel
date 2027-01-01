@@ -27,6 +27,7 @@ from app.models.password_reset_token import PasswordResetToken, PasswordResetSta
 from app.models.system_setting import SystemSetting
 from app.models.report import ReportArtifact
 from app.models.retention_job import SchedulerLock
+from app.models.api_key import ApiKey
 
 __all__ = [
     "Base",
@@ -64,4 +65,5 @@ __all__ = [
     "SystemSetting",
     "ReportArtifact",
     "SchedulerLock",
+    "ApiKey",
 ]

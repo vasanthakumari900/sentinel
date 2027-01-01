@@ -1,0 +1,9 @@
+flowchart TD
+  Ctx["FacilityWorldContext (activeRoom, roomData, viewMode, hudMode)"] --> Cvs["FacilityWorldCanvas (ONE Persistent WebGLRenderer)"]
+  Cvs --> Comp["EffectComposer: RenderPass → UnrealBloomPass (0.05) → OutputPass"]
+  Cvs --> Cache["LRU Room Cache (MAX=12)<br/>Key: roomId|structKey"]
+  Cache -->|Hit| Swap["Instant scene.add() · buildMs=0 · Reuse Textures/Geos"]
+  Cache -->|Miss| Yield["1-Frame rAF Yield → buildFacilityRoom() → Insert Cache"]
+  Cvs --> Idle["Idle-Settle Throttle (0 bloom frames when settled)"]
+  Idle --> Pre["requestIdleCallback Adjacent Room Preloader"]
+  Cvs --> Mats["Shared PBR Material Set (Obsidian · Titanium · Brass · Glass)"]

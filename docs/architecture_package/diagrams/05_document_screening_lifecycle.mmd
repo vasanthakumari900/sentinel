@@ -1,0 +1,11 @@
+flowchart TD
+  S1["1-3. Register / Login / Email OTP"] --> S4["4-5. Dashboard → Create Screening Case"]
+  S4 --> S6["6-8. Upload File → Magic-Byte Validation → Sanitize original_filename"]
+  S6 --> S9["9-10. Encrypt & Store Evidence → Compute SHA-256 Fingerprint"]
+  S9 --> S11["11. Preprocess (PDF Rasterize · Boundary Detect · Warp · Deskew · Blur)"]
+  S11 --> S12["12. Heuristic Classification (Aadhaar/PAN/Passport/DL/EPIC/Marksheet/UNKNOWN)"]
+  S12 --> S13["13. OCR Extraction (Native PDF / EasyOCR / Tesseract) & Field Parsing"]
+  S13 --> S14["14-15. MRZ/QR Checks + Forensics (ELA · Noise wt 0.0 · ORB wt 0.0 · EXIF · FFT)"]
+  S14 --> S16["16. Cross-Document Identity Consistency"]
+  S16 --> S17["17-18. EvidenceTrustEngine (Phase C) + DecisionEngine PASS/REVIEW/FAIL (Phase B)"]
+  S17 --> S19["19-22. Persist DB + Ledger + Audit → Update History, Dashboard & Dossier"]

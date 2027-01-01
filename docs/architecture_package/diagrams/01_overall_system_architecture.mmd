@@ -1,0 +1,10 @@
+flowchart LR
+  User["User / Analyst / Admin Browser"] --> FE["Next.js 16 Frontend (:3000)<br/>React 19 + Tailwind + Three.js 0.188"]
+  FE -->|"HTTPS / Proxy /api/v1/*<br/>JWT Cookie + CSRF + Nonce CSP"| BE["FastAPI Backend (:8000)<br/>18 Routers / 90 Endpoints"]
+  Ext["Future External Client"] -->|"X-API-Key Header<br/>HMAC-SHA256 Verified"| BE
+  BE --> AI["AI & Forensics Pipeline<br/>OpenCV · PyMuPDF · EasyOCR · ELA · MRZ · QR"]
+  BE --> Sec["Security Services<br/>bcrypt · Email OTP · TOTP · AES/Fernet · HMAC"]
+  BE --> DB[("SQLite (Dev) / PostgreSQL 16 (Prod)<br/>23 ORM Tables")]
+  BE --> RL[("In-Memory (Dev) / Redis 7 (Prod)<br/>Sliding-Window Rate Limiter")]
+  BE --> ST[("Encrypted Evidence Storage<br/>AES-Fernet Blobs + Derived + PDFs")]
+  BE --> SMTP["SMTP TLS Gateway<br/>6-Digit Email OTP & Reset"]

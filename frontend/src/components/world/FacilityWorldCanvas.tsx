@@ -19,7 +19,7 @@ function computeRoomStructKey(room: FacilityRoomId | null, data: FacilityRoomDat
   switch (room) {
     case "command": {
       const c = data.command;
-      return `cmd:${c?.totalCases ?? -1}:${c?.processedCases ?? -1}:${(c?.stations || []).map((s) => `${s.id}:${s.metric}`).join(",")}`;
+      return `cmd:${c?.totalCases ?? -1}:${c?.processedCases ?? -1}:${c?.pendingCases ?? -1}:${c?.ledgerCount ?? -1}:${c?.systemLine || ""}:${(c?.riskBars || []).map((b) => `${b.key}:${b.count}`).join(",")}:${(c?.recentCases || []).map((r) => `${r.caseId}:${r.status}`).join(",")}:${(c?.stations || []).map((s) => `${s.id}:${s.metric}`).join(",")}`;
     }
     case "screening": {
       const s = data.screening;
@@ -102,6 +102,7 @@ export default function FacilityWorldCanvas() {
   const engineRef = useRef<{
     mountRoom: (room: FacilityRoomId, data: FacilityRoomData) => void;
     applyPreset: (preset: "overview" | "closeup" | "reset") => void;
+    wake: (durationMs?: number) => void;
   } | null>(null);
 
   // Initialize persistent WebGL renderer + restrained bloom composer
@@ -132,7 +133,7 @@ export default function FacilityWorldCanvas() {
     renderer.setPixelRatio(getSafePixelRatio());
     renderer.setSize(vw, vh, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.04;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
@@ -152,24 +153,24 @@ export default function FacilityWorldCanvas() {
     scene.add(dome);
     const mats = createFacilityMaterialSet();
 
-    scene.add(new THREE.HemisphereLight(0xbce8ff, 0x050c18, 1.0));
-    const key = new THREE.DirectionalLight(0xf1f5f9, 1.72);
-    key.position.set(10, 18, 14);
+    scene.add(new THREE.HemisphereLight(0xdce8f8, 0x050c18, 0.92));
+    const key = new THREE.DirectionalLight(0xf1f5f9, 1.48);
+    key.position.set(12, 20, 14);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x22d3ee, 0.78);
-    rim.position.set(-14, 10, -12);
+    const rim = new THREE.DirectionalLight(0x60a5fa, 0.46);
+    rim.position.set(-14, 12, -12);
     scene.add(rim);
 
     const camera = new THREE.PerspectiveCamera(44, vw / vh, 0.2, 110);
-    camera.position.set(0, 5.9, 14.5);
+    camera.position.set(0, 5.2, 13.2);
 
-    // Restrained selective bloom composer (safe fallback to standard render if unsupported)
+    // Ultra-restrained architectural bloom (subtle rim glint only, zero neon halo or washout)
     let composer: EffectComposer | null = null;
     let bloomPass: UnrealBloomPass | null = null;
     try {
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(vw, vh), 0.13, 0.22, 0.96);
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(vw, vh), 0.05, 0.14, 0.98);
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
     } catch {
@@ -198,21 +199,84 @@ export default function FacilityWorldCanvas() {
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
 
+    const isEffectivelyVisible = (obj: THREE.Object3D): boolean => {
+      let cur: THREE.Object3D | null = obj;
+      while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+      }
+      return true;
+    };
+
     const hitPickable = (cx: number, cy: number): THREE.Object3D | null => {
       if (!currentRoom || currentRoom.pickables.length === 0) return null;
+      const visiblePickables = currentRoom.pickables.filter(isEffectivelyVisible);
+      if (visiblePickables.length === 0) return null;
       const rect = renderer.domElement.getBoundingClientRect();
       ndc.x = ((cx - rect.left) / rect.width) * 2 - 1;
       ndc.y = -((cy - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
-      const hits = raycaster.intersectObjects(currentRoom.pickables, false);
+      const hits = raycaster.intersectObjects(visiblePickables, false);
       return hits.length > 0 ? hits[0].object : null;
     };
 
+    let wakeUntil = performance.now() + 2000;
+    let perfRendered = 0;
+    let perfSkipped = 0;
+    let lastRoomMountMs = 0;
+    let lastBuildMs = 0;
+    let lastCacheHit = false;
+    let perfCacheHits = 0;
+    let perfCacheMisses = 0;
+    let perfEvictions = 0;
+    let perfPreloaded = 0;
+    const perfRoomTimings: Array<{
+      room: string;
+      cacheHit: boolean;
+      preloaded: boolean;
+      buildMs: number;
+      mountMs: number;
+      textures: number;
+    }> = [];
+    const perfHandle = {
+      get renderedFrames() { return perfRendered; },
+      get skippedFrames() { return perfSkipped; },
+      get lastRoomMountMs() { return lastRoomMountMs; },
+      get lastBuildMs() { return lastBuildMs; },
+      get lastCacheHit() { return lastCacheHit; },
+      get cacheHits() { return perfCacheHits; },
+      get cacheMisses() { return perfCacheMisses; },
+      get evictions() { return perfEvictions; },
+      get preloadedCount() { return perfPreloaded; },
+      get cachedRoomsCount() { return roomCache.size; },
+      get roomTimings() { return perfRoomTimings.slice(); },
+      reset() {
+        perfRendered = 0;
+        perfSkipped = 0;
+        perfRoomTimings.length = 0;
+      },
+    };
+    (window as unknown as Record<string, unknown>).__sentinelPerf = perfHandle;
+
+    let disposed = false;
+    let lost = false;
+    let tabVis = document.visibilityState === "visible";
+    let rafId = 0;
+
+    const wake = (durationMs = 1500) => {
+      wakeUntil = Math.max(wakeUntil, performance.now() + durationMs);
+      if (!rafId && !disposed && !lost && tabVis && !reducedRef.current) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
     const onDown = (e: PointerEvent) => {
+      cancelPreload();
       dragging = true;
       movedDist = 0;
       lx = e.clientX;
       ly = e.clientY;
+      wake(1800);
     };
     const onMove = (e: PointerEvent) => {
       if (dragging) {
@@ -227,10 +291,14 @@ export default function FacilityWorldCanvas() {
           lastTipKey = "";
           setTooltipRef.current(null);
         }
+        wake(1400);
       } else {
         const obj = hitPickable(e.clientX, e.clientY);
         const hId = (obj?.userData?.pickId as string) || null;
-        hoveredId = hId;
+        if (hId !== hoveredId) {
+          hoveredId = hId;
+          wake(900);
+        }
         renderer.domElement.style.cursor = hId ? "pointer" : "grab";
         if (obj && obj.userData?.tooltipTitle) {
           const tipKey = `${hId}:${Math.round(e.clientX / 8)}:${Math.round(e.clientY / 8)}`;
@@ -264,14 +332,17 @@ export default function FacilityWorldCanvas() {
             userPitchOffset = 0;
             userZoomScale = 1.0;
           }
+          wake(1800);
         }
       }
       dragging = false;
       renderer.domElement.style.cursor = hoveredId ? "pointer" : "grab";
+      wake(1200);
     };
     const onWheel = (e: WheelEvent) => {
       if (e.target !== renderer.domElement) return;
       userZoomScale = THREE.MathUtils.clamp(userZoomScale + e.deltaY * 0.00055, 0.55, 1.55);
+      wake(1400);
     };
 
     renderer.domElement.addEventListener("pointerdown", onDown);
@@ -279,21 +350,69 @@ export default function FacilityWorldCanvas() {
     window.addEventListener("pointerup", onUp);
     renderer.domElement.addEventListener("wheel", onWheel, { passive: true });
 
-    const disposeCurrentRoom = () => {
-      if (!currentRoom) return;
-      currentRoom.dispose?.();
-      scene.remove(currentRoom.group);
-      const sharedMats = new Set<THREE.Material>([
-        mats.floorMat,
-        mats.titaniumMat,
-        mats.obsidianMetalMat,
-        mats.brassMat,
-        mats.glassWallMat,
-      ]);
+    const MAX_CACHED_ROOMS = 12;
+    const PRELOAD_NEIGHBORS: Record<FacilityRoomId, FacilityRoomId[]> = {
+      command: ["screening", "analytics", "timeline", "forensics"],
+      screening: ["forensics", "command"],
+      forensics: ["verify", "timeline", "command"],
+      verify: ["ledger", "forensics"],
+      ledger: ["verify", "analytics"],
+      analytics: ["command", "timeline"],
+      timeline: ["forensics", "command"],
+      settings: ["command"],
+    };
+
+    interface CachedRoomEntry {
+      id: FacilityRoomId;
+      cacheKey: string;
+      room: BuiltRoom;
+      lastUsedAt: number;
+      textureCount: number;
+      buildMs: number;
+    }
+
+    const roomCache = new Map<string, CachedRoomEntry>();
+    let currentEntry: CachedRoomEntry | null = null;
+    let pendingMountRaf = 0;
+    let pendingMountToken = 0;
+    let preloadHandle: number | null = null;
+    let preloadUsesIdle = false;
+
+    const sharedMats = new Set<THREE.Material>([
+      mats.floorMat,
+      mats.titaniumMat,
+      mats.obsidianMetalMat,
+      mats.brassMat,
+      mats.glassWallMat,
+    ]);
+
+    const countRoomTextures = (group: THREE.Object3D): number => {
+      const texSet = new Set<THREE.Texture>();
+      group.traverse((obj) => {
+        const m = obj as { material?: THREE.Material | THREE.Material[] };
+        if (!m.material) return;
+        const arr = Array.isArray(m.material) ? m.material : [m.material];
+        for (const mat of arr) {
+          if (!sharedMats.has(mat)) {
+            const map = (mat as unknown as Record<string, unknown>).map;
+            if (map && typeof (map as THREE.Texture).dispose === "function") {
+              texSet.add(map as THREE.Texture);
+            }
+          }
+        }
+      });
+      return texSet.size;
+    };
+
+    const disposeRoomEntry = (entry: CachedRoomEntry) => {
+      entry.room.dispose?.();
+      if (entry.room.group.parent === scene) {
+        scene.remove(entry.room.group);
+      }
       const geos = new Set<THREE.BufferGeometry>();
       const localMats = new Set<THREE.Material>();
       const localTex = new Set<THREE.Texture>();
-      currentRoom.group.traverse((obj) => {
+      entry.room.group.traverse((obj) => {
         const m = obj as { geometry?: THREE.BufferGeometry; material?: THREE.Material | THREE.Material[] };
         if (m.geometry && typeof m.geometry.dispose === "function") geos.add(m.geometry);
         if (m.material) {
@@ -313,18 +432,138 @@ export default function FacilityWorldCanvas() {
       for (const tex of localTex) tex.dispose();
       for (const mat of localMats) mat.dispose();
       for (const geo of geos) geo.dispose();
-      currentRoom = null;
     };
 
-    let lastRoomId: FacilityRoomId | null = null;
-    const mountRoom = (id: FacilityRoomId, data: FacilityRoomData) => {
-      const sameRoom = lastRoomId === id;
-      disposeCurrentRoom();
+    const detachCurrentRoom = () => {
+      if (!currentEntry) return;
+      if (currentEntry.room.group.parent === scene) {
+        scene.remove(currentEntry.room.group);
+      }
+      currentRoom = null;
+      currentEntry = null;
+    };
+
+    const evictOverflow = (protectedKey: string) => {
+      while (roomCache.size > MAX_CACHED_ROOMS) {
+        let oldestKey: string | null = null;
+        let oldestTs = Infinity;
+        for (const [k, v] of roomCache.entries()) {
+          if (k === protectedKey || k === currentEntry?.cacheKey) continue;
+          if (v.lastUsedAt < oldestTs) {
+            oldestTs = v.lastUsedAt;
+            oldestKey = k;
+          }
+        }
+        if (!oldestKey) break;
+        const victim = roomCache.get(oldestKey);
+        roomCache.delete(oldestKey);
+        if (victim) {
+          disposeRoomEntry(victim);
+          perfEvictions += 1;
+        }
+      }
+    };
+
+    const evictStaleVariant = (roomId: FacilityRoomId, keepKey: string) => {
+      // Keep at most 1 variant per room ID except timeline (history vs audit share roomId "timeline").
+      for (const [k, v] of Array.from(roomCache.entries())) {
+        if (v.id !== roomId || k === keepKey || k === currentEntry?.cacheKey) continue;
+        if (roomId === "timeline") {
+          const keepVariant = keepKey.includes("|tl:audit") ? "audit" : "history";
+          const candVariant = k.includes("|tl:audit") ? "audit" : "history";
+          if (keepVariant !== candVariant) continue;
+        }
+        roomCache.delete(k);
+        disposeRoomEntry(v);
+        perfEvictions += 1;
+      }
+    };
+
+    const cancelPreload = () => {
+      if (preloadHandle === null) return;
+      const win = window as unknown as { cancelIdleCallback?: (id: number) => void };
+      if (preloadUsesIdle && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(preloadHandle);
+      } else {
+        window.clearTimeout(preloadHandle);
+      }
+      preloadHandle = null;
+    };
+
+    const buildAndCacheEntry = (id: FacilityRoomId, cacheKey: string, data: FacilityRoomData): CachedRoomEntry => {
+      const tb0 = performance.now();
       const built = buildFacilityRoom(id, mats, data);
-      currentRoom = built;
-      scene.add(built.group);
-      goalPos.copy(built.cameraPos);
-      goalTarget.copy(built.cameraTarget);
+      const buildMs = Math.round((performance.now() - tb0) * 100) / 100;
+      const textureCount = countRoomTextures(built.group);
+      const entry: CachedRoomEntry = {
+        id,
+        cacheKey,
+        room: built,
+        lastUsedAt: performance.now(),
+        textureCount,
+        buildMs,
+      };
+      roomCache.set(cacheKey, entry);
+      evictStaleVariant(id, cacheKey);
+      evictOverflow(cacheKey);
+      return entry;
+    };
+
+    const scheduleIdlePreload = () => {
+      cancelPreload();
+      if (disposed || lost || !tabVis || dragging || !activeRoomRef.current) return;
+      const neighbors = PRELOAD_NEIGHBORS[activeRoomRef.current] || [];
+      const targetId = neighbors.find((nid) => {
+        if (nid === "forensics" && roomDataRef.current.forensics?.mode === "case") return false;
+        const candidateKey = `${nid}|${computeRoomStructKey(nid, roomDataRef.current)}`;
+        return !roomCache.has(candidateKey);
+      });
+      if (!targetId) return;
+
+      const run = () => {
+        preloadHandle = null;
+        if (disposed || lost || !tabVis || dragging) return;
+        const dataSnapshot = roomDataRef.current;
+        const preKey = `${targetId}|${computeRoomStructKey(targetId, dataSnapshot)}`;
+        if (roomCache.has(preKey)) return;
+        const entry = buildAndCacheEntry(targetId, preKey, dataSnapshot);
+        perfPreloaded += 1;
+        perfRoomTimings.push({
+          room: targetId,
+          cacheHit: false,
+          preloaded: true,
+          buildMs: entry.buildMs,
+          mountMs: 0,
+          textures: entry.textureCount,
+        });
+        if (perfRoomTimings.length > 40) perfRoomTimings.shift();
+        // Chain next idle neighbor quietly after a short breather.
+        if (neighbors.some((nid) => !Array.from(roomCache.values()).some((e) => e.id === nid))) {
+          scheduleIdlePreload();
+        }
+      };
+
+      const win = window as unknown as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (typeof win.requestIdleCallback === "function") {
+        preloadUsesIdle = true;
+        preloadHandle = win.requestIdleCallback(run, { timeout: 1800 });
+      } else {
+        preloadUsesIdle = false;
+        preloadHandle = window.setTimeout(run, 900);
+      }
+    };
+
+    const activateEntry = (entry: CachedRoomEntry, cacheHit: boolean, buildMs: number, tStart: number) => {
+      const sameRoom = lastRoomId === entry.id;
+      detachCurrentRoom();
+      entry.lastUsedAt = performance.now();
+      currentEntry = entry;
+      currentRoom = entry.room;
+      scene.add(entry.room.group);
+      goalPos.copy(entry.room.cameraPos);
+      goalTarget.copy(entry.room.cameraTarget);
       if (!sameRoom) {
         activeFocusTarget = null;
         activeFocusOffset = null;
@@ -334,14 +573,76 @@ export default function FacilityWorldCanvas() {
         setTooltipRef.current(null);
         lastTipKey = "";
         if (!reducedRef.current) {
-          camera.position.set(built.cameraPos.x - 0.8, built.cameraPos.y + 1.4, built.cameraPos.z + 1.6);
+          camera.position.set(entry.room.cameraPos.x - 0.8, entry.room.cameraPos.y + 1.4, entry.room.cameraPos.z + 1.6);
         } else {
-          camera.position.copy(built.cameraPos);
-          curTarget.copy(built.cameraTarget);
+          camera.position.copy(entry.room.cameraPos);
+          curTarget.copy(entry.room.cameraTarget);
         }
-        lastRoomId = id;
+        lastRoomId = entry.id;
       }
       renderFrame(clock.getElapsedTime(), !reducedRef.current);
+      const mountMs = Math.round((performance.now() - tStart) * 100) / 100;
+      lastRoomMountMs = mountMs;
+      lastBuildMs = buildMs;
+      lastCacheHit = cacheHit;
+      if (cacheHit) perfCacheHits += 1;
+      else perfCacheMisses += 1;
+      perfRoomTimings.push({
+        room: entry.id,
+        cacheHit,
+        preloaded: false,
+        buildMs,
+        mountMs,
+        textures: entry.textureCount,
+      });
+      if (perfRoomTimings.length > 40) perfRoomTimings.shift();
+      wake(sameRoom ? 1100 : 1700);
+    };
+
+    let lastRoomId: FacilityRoomId | null = null;
+    let isFirstMount = true;
+    const mountRoom = (id: FacilityRoomId, data: FacilityRoomData) => {
+      const t0 = performance.now();
+      cancelPreload();
+      if (pendingMountRaf) {
+        cancelAnimationFrame(pendingMountRaf);
+        pendingMountRaf = 0;
+      }
+      const token = ++pendingMountToken;
+      const cacheKey = `${id}|${computeRoomStructKey(id, data)}`;
+
+      const cached = roomCache.get(cacheKey);
+      if (cached) {
+        isFirstMount = false;
+        if (currentEntry?.cacheKey === cacheKey) {
+          lastCacheHit = true;
+          lastBuildMs = 0;
+          wake(900);
+          return;
+        }
+        activateEntry(cached, true, 0, t0);
+        return;
+      }
+
+      if (isFirstMount || reducedRef.current) {
+        isFirstMount = false;
+        const entry = buildAndCacheEntry(id, cacheKey, data);
+        activateEntry(entry, false, entry.buildMs, t0);
+        return;
+      }
+
+      // Cold build on navigation: yield 1 frame so React paints route chrome/HUD immediately without freezing.
+      pendingMountRaf = requestAnimationFrame(() => {
+        pendingMountRaf = 0;
+        if (disposed || lost || token !== pendingMountToken) return;
+        const freshCached = roomCache.get(cacheKey);
+        if (freshCached) {
+          activateEntry(freshCached, true, 0, t0);
+          return;
+        }
+        const entry = buildAndCacheEntry(id, cacheKey, roomDataRef.current);
+        activateEntry(entry, false, entry.buildMs, t0);
+      });
     };
 
     const applyPreset = (preset: "overview" | "closeup" | "reset") => {
@@ -364,6 +665,8 @@ export default function FacilityWorldCanvas() {
       }
       if (reducedRef.current) {
         renderFrame(0, false);
+      } else {
+        wake(1800);
       }
     };
 
@@ -418,9 +721,10 @@ export default function FacilityWorldCanvas() {
       } else {
         renderer.render(scene, camera);
       }
+      perfRendered += 1;
     };
 
-    engineRef.current = { mountRoom, applyPreset };
+    engineRef.current = { mountRoom, applyPreset, wake };
 
     if (activeRoomRef.current) {
       mountRoom(activeRoomRef.current, roomDataRef.current);
@@ -435,26 +739,38 @@ export default function FacilityWorldCanvas() {
       renderer.setSize(vw, vh, false);
       if (composer) composer.setSize(vw, vh);
       if (bloomPass) bloomPass.resolution.set(vw, vh);
+      if (reducedRef.current) {
+        renderFrame(0, false);
+      } else {
+        wake(900);
+      }
     });
     ro.observe(container);
 
-    let disposed = false;
-    let lost = false;
-    let tabVis = document.visibilityState === "visible";
-    let rafId = 0;
+    const hasContinuousMotion = () =>
+      dragging ||
+      Boolean(roomDataRef.current.screening?.isProcessing) ||
+      roomDataRef.current.verify?.status === "CHECKING";
 
-    const tick = () => {
+    function tick() {
       if (disposed || lost || !tabVis || reducedRef.current) {
         rafId = 0;
         return;
       }
-      renderFrame(clock.getElapsedTime(), true);
-      rafId = requestAnimationFrame(tick);
-    };
-    const start = () => {
-      if (!rafId && !disposed && !lost && tabVis && !reducedRef.current) {
+      const now = performance.now();
+      if (now <= wakeUntil || hasContinuousMotion()) {
+        renderFrame(clock.getElapsedTime(), true);
         rafId = requestAnimationFrame(tick);
+      } else {
+        // Scene is settled: stop hammering EffectComposer + UnrealBloomPass while idle,
+        // and opportunistically preload one likely next room in the background.
+        perfSkipped += 1;
+        rafId = 0;
+        scheduleIdlePreload();
       }
+    }
+    const start = () => {
+      wake(1200);
     };
 
     const onVis = () => {
@@ -475,6 +791,8 @@ export default function FacilityWorldCanvas() {
     return () => {
       disposed = true;
       engineRef.current = null;
+      cancelPreload();
+      if (pendingMountRaf) cancelAnimationFrame(pendingMountRaf);
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVis);
@@ -484,7 +802,11 @@ export default function FacilityWorldCanvas() {
       renderer.domElement.removeEventListener("wheel", onWheel);
       renderer.domElement.removeEventListener("webglcontextlost", onLost);
       setTooltipRef.current(null);
-      disposeCurrentRoom();
+      detachCurrentRoom();
+      for (const entry of roomCache.values()) {
+        disposeRoomEntry(entry);
+      }
+      roomCache.clear();
       scene.environment = null;
       envTarget.dispose();
       disposeObject3D(dome);
@@ -507,6 +829,11 @@ export default function FacilityWorldCanvas() {
     if (cameraPresetNonce === 0 || !engineRef.current) return;
     engineRef.current.applyPreset(cameraPreset);
   }, [cameraPreset, cameraPresetNonce]);
+
+  useEffect(() => {
+    if (!engineRef.current) return;
+    engineRef.current.wake(1200);
+  }, [selectedItemId, hudMode, roomData]);
 
   if (!shouldRender3D) return null;
 

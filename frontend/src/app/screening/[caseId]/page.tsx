@@ -854,22 +854,30 @@ export default function ScreeningResultPage() {
             </div>
 
             {activeDoc && (
-              <div className="p-3 bg-[#07111F] border border-[#1B2D45] rounded-lg text-xs font-mono flex items-center justify-between gap-2">
-                <div className="overflow-hidden">
-                  <span className="text-[10px] text-[#9AA9BA] uppercase block">
-                    ACTIVE DOCUMENT SHA-256 FINGERPRINT ({activeDoc.original_filename})
-                  </span>
-                  <span className="text-[#E2E8F0] truncate block font-bold">{activeDoc.sha256_hash}</span>
+              <div className="p-3 bg-[#07111F] border border-[#1B2D45] rounded-lg text-xs font-mono space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="overflow-hidden min-w-0">
+                    <span className="text-[10px] text-[#9AA9BA] uppercase block truncate" title={activeDoc.original_filename}>
+                      ACTIVE DOCUMENT SHA-256 FINGERPRINT ({activeDoc.original_filename})
+                    </span>
+                    <span className="text-[#E2E8F0] truncate block font-bold">{activeDoc.sha256_hash}</span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Copy SHA-256 fingerprint"
+                    onClick={() => copyHash(activeDoc.sha256_hash)}
+                    className="p-1.5 rounded hover:bg-[#1B2D45] text-[#9AA9BA] hover:text-[#F5F7FA] shrink-0"
+                    title="Copy SHA-256"
+                  >
+                    {copiedHash ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4" />}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Copy SHA-256 fingerprint"
-                  onClick={() => copyHash(activeDoc.sha256_hash)}
-                  className="p-1.5 rounded hover:bg-[#1B2D45] text-[#9AA9BA] hover:text-[#F5F7FA] shrink-0"
-                  title="Copy SHA-256"
-                >
-                  {copiedHash ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4" />}
-                </button>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#9AA9BA] border-t border-[#1B2D45]/70 pt-2">
+                  <span>MIME: <strong className="text-[#CBD5E1]">{activeDoc.mime_type}</strong></span>
+                  <span>SIZE: <strong className="text-[#CBD5E1]">{Math.max(1, Math.round((activeDoc.file_size || 0) / 1024))} KB</strong></span>
+                  <span>STATUS: <strong className="text-[#67E8F9]">{activeDoc.processing_status}</strong></span>
+                  <span>UPLOADED: <strong className="text-[#CBD5E1]">{new Date(activeDoc.upload_timestamp).toLocaleString()}</strong></span>
+                </div>
               </div>
             )}
           </div>

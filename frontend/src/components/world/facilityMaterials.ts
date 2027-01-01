@@ -33,25 +33,25 @@ function makeArchitecturalFloorTextures(): {
   const bctx = bc.getContext("2d");
 
   if (ctx && bctx) {
-    ctx.fillStyle = "#081220";
+    ctx.fillStyle = "#060D19";
     ctx.fillRect(0, 0, size, size);
 
-    bctx.fillStyle = "#d0d0d0";
+    bctx.fillStyle = "#d4d4d4";
     bctx.fillRect(0, 0, size, size);
 
-    // Subtle brushed directional grain
-    for (let y = 0; y < size; y += 2) {
-      const a = 0.015 + ((Math.sin(y * 1.7) + 1) * 0.012);
-      ctx.fillStyle = `rgba(148, 197, 255, ${a})`;
+    // Subtle matte brushed architectural grain
+    for (let y = 0; y < size; y += 3) {
+      const a = 0.008 + ((Math.sin(y * 1.4) + 1) * 0.006);
+      ctx.fillStyle = `rgba(148, 175, 208, ${a})`;
       ctx.fillRect(0, y, size, 1);
     }
 
     // Precision architectural slab seams (4x4 slabs)
     const step = size / 4;
-    ctx.strokeStyle = "#03070e";
-    ctx.lineWidth = 4;
-    bctx.strokeStyle = "#181818";
-    bctx.lineWidth = 5;
+    ctx.strokeStyle = "#03060d";
+    ctx.lineWidth = 3;
+    bctx.strokeStyle = "#262626";
+    bctx.lineWidth = 4;
 
     for (let i = 0; i <= 4; i++) {
       const p = i * step;
@@ -74,18 +74,18 @@ function makeArchitecturalFloorTextures(): {
       bctx.stroke();
     }
 
-    // Subtle corner brass/cyan anchor ticks
-    ctx.strokeStyle = "rgba(34, 211, 238, 0.22)";
-    ctx.lineWidth = 2;
+    // Restrained architectural anchor ticks
+    ctx.strokeStyle = "rgba(214, 179, 106, 0.08)";
+    ctx.lineWidth = 1.5;
     for (let gx = 0; gx < 4; gx++) {
       for (let gy = 0; gy < 4; gy++) {
         const px = gx * step;
         const py = gy * step;
         ctx.beginPath();
         ctx.moveTo(px + 8, py + 4);
-        ctx.lineTo(px + 18, py + 4);
+        ctx.lineTo(px + 16, py + 4);
         ctx.moveTo(px + 4, py + 8);
-        ctx.lineTo(px + 4, py + 18);
+        ctx.lineTo(px + 4, py + 16);
         ctx.stroke();
       }
     }
@@ -110,49 +110,49 @@ export function createFacilityMaterialSet(): FacilityMaterialSet {
   const { albedo, bump } = makeArchitecturalFloorTextures();
 
   const floorMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0b1729,
+    color: 0x091322,
     map: albedo,
     bumpMap: bump,
-    bumpScale: 0.035,
-    metalness: 0.58,
-    roughness: 0.34,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.28,
-    envMapIntensity: 1.15,
+    bumpScale: 0.028,
+    metalness: 0.34,
+    roughness: 0.56,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.45,
+    envMapIntensity: 0.82,
   });
 
   const titaniumMat = new THREE.MeshPhysicalMaterial({
-    color: 0x16263c,
-    metalness: 0.84,
-    roughness: 0.28,
-    clearcoat: 0.45,
-    envMapIntensity: 1.35,
+    color: 0x1a283a,
+    metalness: 0.72,
+    roughness: 0.36,
+    clearcoat: 0.18,
+    envMapIntensity: 1.0,
   });
 
   const obsidianMetalMat = new THREE.MeshPhysicalMaterial({
-    color: 0x08111f,
-    metalness: 0.72,
-    roughness: 0.22,
-    clearcoat: 0.72,
-    envMapIntensity: 1.3,
+    color: 0x0a1320,
+    metalness: 0.52,
+    roughness: 0.38,
+    clearcoat: 0.25,
+    envMapIntensity: 0.95,
   });
 
   const brassMat = new THREE.MeshPhysicalMaterial({
     color: 0xd6b36a,
-    metalness: 0.9,
-    roughness: 0.24,
-    clearcoat: 0.3,
-    envMapIntensity: 1.55,
+    metalness: 0.86,
+    roughness: 0.3,
+    clearcoat: 0.15,
+    envMapIntensity: 1.2,
   });
 
   const glassWallMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0f2542,
-    emissive: 0x07263d,
-    emissiveIntensity: 0.22,
-    metalness: 0.15,
-    roughness: 0.12,
+    color: 0x0d2138,
+    emissive: 0x041222,
+    emissiveIntensity: 0.06,
+    metalness: 0.12,
+    roughness: 0.18,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.18,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -221,40 +221,96 @@ export function createHolographicScreenTexture(
   const ctx = c.getContext("2d");
   if (ctx) {
     const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, "rgba(7, 19, 36, 0.96)");
-    g.addColorStop(1, "rgba(3, 10, 22, 0.94)");
+    g.addColorStop(0, "rgba(7, 13, 25, 0.98)");
+    g.addColorStop(1, "rgba(4, 8, 18, 0.98)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle scanline rules
-    ctx.fillStyle = "rgba(255,255,255,0.025)";
-    for (let y = 0; y < h; y += 6) {
-      ctx.fillRect(0, y, w, 1);
-    }
-
-    // Crisp outer frame + top accent bar
-    ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(8, 8, w - 16, h - 16);
+    // Restrained architectural hairline frame & top accent rule
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
 
     ctx.fillStyle = accentHex;
-    ctx.fillRect(8, 8, w - 16, 10);
-
-    // Corner ticks
-    ctx.fillStyle = accentHex;
-    ctx.fillRect(28, 42, 34, 4);
+    ctx.fillRect(4, 4, w - 8, 6);
 
     ctx.fillStyle = accentHex;
-    ctx.font = "700 22px 'JetBrains Mono', monospace";
-    ctx.fillText(kicker.toUpperCase().slice(0, 24), 74, 52, w - 102);
+    ctx.font = "600 20px 'JetBrains Mono', monospace";
+    ctx.fillText(kicker.toUpperCase().slice(0, 26), 28, 52, w - 56);
+
+    ctx.fillStyle = "rgba(148, 163, 184, 0.18)";
+    ctx.fillRect(28, 68, w - 56, 1.5);
 
     ctx.fillStyle = "#F5F7FA";
     ctx.font = "700 34px 'Space Grotesk', sans-serif";
-    ctx.fillText(headline.slice(0, 32), 28, 126, w - 56);
+    ctx.fillText(headline.slice(0, 32), 28, 128, w - 56);
 
     ctx.fillStyle = "#CBD5E1";
-    ctx.font = "600 28px 'JetBrains Mono', monospace";
+    ctx.font = "600 26px 'JetBrains Mono', monospace";
     ctx.fillText(metric.slice(0, 36), 28, 198, w - 56);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Multi-row architectural executive briefing wall texture for real live telemetry panels.
+ */
+export function createArchitecturalBoardTexture(
+  kicker: string,
+  title: string,
+  rows: Array<{ label: string; value: string; accent?: string }>,
+  accentHex: string
+): THREE.CanvasTexture {
+  const w = 512;
+  const h = 340;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#070D19";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(4, 4, w - 8, 6);
+
+    ctx.fillStyle = accentHex;
+    ctx.font = "600 17px 'JetBrains Mono', monospace";
+    ctx.fillText(kicker.toUpperCase().slice(0, 30), 26, 40, w - 52);
+
+    ctx.fillStyle = "#F5F7FA";
+    ctx.font = "700 28px 'Space Grotesk', sans-serif";
+    ctx.fillText(title.slice(0, 28), 26, 78, w - 52);
+
+    ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.fillRect(26, 94, w - 52, 1.5);
+
+    rows.slice(0, 5).forEach((row, idx) => {
+      const y = 132 + idx * 40;
+      ctx.fillStyle = "#9AA9BA";
+      ctx.font = "500 18px 'JetBrains Mono', monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(row.label.slice(0, 20), 26, y, 270);
+
+      ctx.fillStyle = row.accent || "#F5F7FA";
+      ctx.font = "700 20px 'JetBrains Mono', monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(row.value.slice(0, 18), w - 26, y, 210);
+      ctx.textAlign = "left";
+
+      if (idx < Math.min(rows.length, 5) - 1) {
+        ctx.fillStyle = "rgba(148, 163, 184, 0.1)";
+        ctx.fillRect(26, y + 13, w - 52, 1);
+      }
+    });
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -418,16 +474,16 @@ export function createCircularDais(
   g.add(deck);
 
   const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(radius - 0.12, 0.025, 10, 80),
-    new THREE.MeshBasicMaterial({ color: accentNum, transparent: true, opacity: 0.78 })
+    new THREE.TorusGeometry(radius - 0.12, 0.018, 10, 80),
+    new THREE.MeshBasicMaterial({ color: accentNum, transparent: true, opacity: 0.34 })
   );
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.34;
   g.add(rim);
 
   const outerRim = new THREE.Mesh(
-    new THREE.TorusGeometry(radius + 0.42, 0.02, 8, 80),
-    new THREE.MeshBasicMaterial({ color: 0xd6b36a, transparent: true, opacity: 0.45 })
+    new THREE.TorusGeometry(radius + 0.42, 0.016, 8, 80),
+    new THREE.MeshBasicMaterial({ color: 0xd6b36a, transparent: true, opacity: 0.24 })
   );
   outerRim.rotation.x = Math.PI / 2;
   outerRim.position.y = 0.03;
@@ -459,8 +515,8 @@ export function createStructuralPylon(
   g.add(rib);
 
   const lightSlit = new THREE.Mesh(
-    new THREE.BoxGeometry(0.05, height * 0.72, 0.06),
-    new THREE.MeshBasicMaterial({ color: accentNum, transparent: true, opacity: 0.62 })
+    new THREE.BoxGeometry(0.04, height * 0.65, 0.05),
+    new THREE.MeshBasicMaterial({ color: accentNum, transparent: true, opacity: 0.26 })
   );
   lightSlit.position.set(0, height * 0.52 + 0.3, 0.36);
   g.add(lightSlit);
@@ -485,11 +541,11 @@ export function createFacilityRotunda(
   floor.position.y = 0;
   root.add(floor);
 
-  // Subtle brass & accent floor compass rings
+  // Restrained brass & accent floor guide rings
   for (const [r, col, op] of [
-    [radius * 0.36, 0xd6b36a, 0.32],
-    [radius * 0.68, accentNum, 0.28],
-    [radius * 0.96, accentNum, 0.42],
+    [radius * 0.36, 0xd6b36a, 0.16],
+    [radius * 0.68, accentNum, 0.14],
+    [radius * 0.96, accentNum, 0.2],
   ] as Array<[number, number, number]>) {
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(r, 0.02, 8, 96),
@@ -556,8 +612,8 @@ export function createFacilityRotunda(
   root.add(gantryOuter);
 
   const gantryLight = new THREE.Mesh(
-    new THREE.TorusGeometry(radius - 0.16, 0.045, 8, 96),
-    new THREE.MeshBasicMaterial({ color: accentNum, transparent: true, opacity: 0.72 })
+    new THREE.TorusGeometry(radius - 0.16, 0.032, 8, 96),
+    new THREE.MeshBasicMaterial({ color: accentNum, transparent: true, opacity: 0.3 })
   );
   gantryLight.rotation.x = Math.PI / 2;
   gantryLight.position.y = 8.15;
@@ -608,8 +664,8 @@ export function createConsoleStation(opts: {
   group.add(pad);
 
   const beaconRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.98, 0.032, 8, 40),
-    new THREE.MeshBasicMaterial({ color: accentNum, transparent: true, opacity: 0.45 })
+    new THREE.TorusGeometry(0.98, 0.022, 8, 40),
+    new THREE.MeshBasicMaterial({ color: accentNum, transparent: true, opacity: 0.24 })
   );
   beaconRing.rotation.x = Math.PI / 2;
   beaconRing.position.y = 0.15;
@@ -653,7 +709,7 @@ export function createConsoleStation(opts: {
   tmpBezelGeo.dispose();
   const bezel = new THREE.LineSegments(
     bezelGeo,
-    new THREE.LineBasicMaterial({ color: accentNum, transparent: true, opacity: 0.72 })
+    new THREE.LineBasicMaterial({ color: accentNum, transparent: true, opacity: 0.36 })
   );
   bezel.position.copy(screenMesh.position);
   group.add(bezel);

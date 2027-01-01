@@ -1,0 +1,8 @@
+flowchart LR
+  Client["Client Browser"] -->|"HTTPS :443"| Nginx["Nginx Reverse Proxy<br/>TLS + Headers (infra/nginx)"]
+  Nginx -->|"Proxy"| FE["sentinel_frontend (:3000)<br/>Next.js 16 Standalone (512 MB cap)"]
+  FE -->|"Internal /api/v1/*"| BE["sentinel_backend (:8000)<br/>FastAPI + Uvicorn (2 GB cap)"]
+  BE --> PG[("postgres:16-alpine<br/>Alembic 0001..0008 (1 GB cap)")]
+  BE --> RD[("redis:7-alpine<br/>Read-only + Secret File (384 MB cap)")]
+  BE --> Vol[("sentinel_storage Volume<br/>Encrypted Evidence + PDFs")]
+  BE --> Mod[("sentinel_models Volume (ro)<br/>EasyOCR Offline Weights")]

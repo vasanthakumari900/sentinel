@@ -78,56 +78,124 @@ async function tryRefreshSession(): Promise<string | null> {
   }
 }
 
+export interface ApiRequestOptions extends RequestInit {
+  /** Opt-in short TTL cache (ms) for safe read-only GET endpoints. Auto-cleared on mutations and session changes. */
+  cacheTtlMs?: number;
+  /** Bypass cache and force a fresh network GET request. */
+  skipCache?: boolean;
+}
+
+const MAX_CACHE_ENTRIES = 64;
+const responseCache = new Map<string, { data: unknown; expiresAt: number }>();
+const inFlightGets = new Map<string, Promise<unknown>>();
+
+export function clearApiCache(): void {
+  responseCache.clear();
+  inFlightGets.clear();
+}
+
 export async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit = {},
+  options: ApiRequestOptions = {},
   _retried = false
 ): Promise<T> {
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    credentials: "include",
-    headers: buildHeaders(options),
-  });
+  const { cacheTtlMs = 0, skipCache = false, ...fetchOptions } = options;
+  const method = (fetchOptions.method || "GET").toUpperCase();
+  const isGet = method === "GET";
+  const hasSignal = Boolean(fetchOptions.signal);
+  const canUseCache = isGet && !_retried && !skipCache && cacheTtlMs > 0;
+  const cacheKey = endpoint;
 
-  if (
-    response.status === 401 &&
-    !_retried &&
-    !endpoint.includes("/auth/login") &&
-    !endpoint.includes("/auth/signup") &&
-    !endpoint.includes("/auth/forgot-password") &&
-    !endpoint.includes("/auth/reset-password") &&
-    !endpoint.includes("/auth/verify-email-otp") &&
-    !endpoint.includes("/auth/resend-email-otp") &&
-    !endpoint.includes("/auth/verify-mfa") &&
-    !endpoint.includes("/auth/cancel-login") &&
-    !endpoint.includes("/auth/refresh")
-  ) {
-    const newToken = await tryRefreshSession();
-    if (newToken) {
-      authTokenStore.set(newToken);
-      return apiRequest<T>(endpoint, options, true);
+  if (!isGet) {
+    // Invalidate read-only caches whenever state changes.
+    responseCache.clear();
+  }
+
+  if (canUseCache) {
+    const cached = responseCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data as T;
     }
-    authTokenStore.clear();
-  }
-
-  if (!response.ok) {
-    let errorData: unknown = null;
-    try {
-      errorData = await response.json();
-    } catch {
-      errorData = { detail: response.statusText };
+    if (cached) {
+      responseCache.delete(cacheKey);
     }
-    throw new ApiError(
-      formatApiErrorDetail(errorData, response.statusText || "Request failed"),
-      response.status,
-      errorData
-    );
   }
 
-  if (response.status === 204) {
-    return undefined as T;
+  const canDedupe = isGet && !_retried && !hasSignal;
+  if (canDedupe) {
+    const existing = inFlightGets.get(cacheKey);
+    if (existing) {
+      return existing as Promise<T>;
+    }
   }
-  return response.json() as Promise<T>;
+
+  const exec = (async (): Promise<T> => {
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      ...fetchOptions,
+      credentials: "include",
+      headers: buildHeaders(fetchOptions),
+    });
+
+    if (
+      response.status === 401 &&
+      !_retried &&
+      !endpoint.includes("/auth/login") &&
+      !endpoint.includes("/auth/signup") &&
+      !endpoint.includes("/auth/forgot-password") &&
+      !endpoint.includes("/auth/reset-password") &&
+      !endpoint.includes("/auth/verify-email-otp") &&
+      !endpoint.includes("/auth/resend-email-otp") &&
+      !endpoint.includes("/auth/verify-mfa") &&
+      !endpoint.includes("/auth/cancel-login") &&
+      !endpoint.includes("/auth/refresh")
+    ) {
+      const newToken = await tryRefreshSession();
+      if (newToken) {
+        authTokenStore.set(newToken);
+        return apiRequest<T>(endpoint, options, true);
+      }
+      authTokenStore.clear();
+      clearApiCache();
+    }
+
+    if (!response.ok) {
+      let errorData: unknown = null;
+      try {
+        errorData = await response.json();
+      } catch {
+        errorData = { detail: response.statusText };
+      }
+      throw new ApiError(
+        formatApiErrorDetail(errorData, response.statusText || "Request failed"),
+        response.status,
+        errorData
+      );
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    const data = (await response.json()) as T;
+    if (isGet && cacheTtlMs > 0) {
+      if (responseCache.size >= MAX_CACHE_ENTRIES) {
+        const oldestKey = responseCache.keys().next().value;
+        if (oldestKey !== undefined) responseCache.delete(oldestKey);
+      }
+      responseCache.set(cacheKey, { data, expiresAt: Date.now() + cacheTtlMs });
+    }
+    return data;
+  })();
+
+  if (canDedupe) {
+    inFlightGets.set(cacheKey, exec);
+    exec.finally(() => {
+      if (inFlightGets.get(cacheKey) === exec) {
+        inFlightGets.delete(cacheKey);
+      }
+    });
+  }
+
+  return exec;
 }
 
 function buildProtectedGetHeaders(): Record<string, string> {

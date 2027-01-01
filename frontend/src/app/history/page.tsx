@@ -7,6 +7,7 @@ import { useFacilityWorld } from "@/components/world/FacilityWorldContext";
 import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayout";
 import { apiRequest, downloadProtectedFile, getErrorMessage } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/clientHelpers";
+import { formatFilenameSummary } from "@/lib/documentDisplay";
 import { useAuth } from "@/lib/auth-context";
 import {
   formatNullableNumber,
@@ -26,7 +27,8 @@ async function fetchCasesList(
   search: string,
   riskFilter: string,
   statusFilter: string,
-  decisionFilter: string
+  decisionFilter: string,
+  signal?: AbortSignal
 ): Promise<ScreeningCaseItem[]> {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
@@ -34,7 +36,9 @@ async function fetchCasesList(
   if (statusFilter) params.set("status", statusFilter);
   if (decisionFilter) params.set("decision", decisionFilter);
   const query = params.toString();
-  return apiRequest<ScreeningCaseItem[]>(query ? `/api/v1/cases?${query}` : "/api/v1/cases");
+  return apiRequest<ScreeningCaseItem[]>(query ? `/api/v1/cases?${query}` : "/api/v1/cases", {
+    signal,
+  });
 }
 
 export default function HistoryPage() {
@@ -66,24 +70,31 @@ export default function HistoryPage() {
   }, [search, riskFilter, statusFilter, decisionFilter]);
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
-    fetchCasesList(search, riskFilter, statusFilter, decisionFilter)
-      .then((data) => {
-        if (active) {
-          setCases(data);
-          setActionError("");
-        }
-      })
-      .catch((e: unknown) => {
-        if (active) {
-          setActionError(getErrorMessage(e, "Failed to load history."));
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const delayMs = search.trim() ? 180 : 0;
+    const timer = window.setTimeout(() => {
+      fetchCasesList(search, riskFilter, statusFilter, decisionFilter, controller.signal)
+        .then((data) => {
+          if (active) {
+            setCases(data);
+            setActionError("");
+          }
+        })
+        .catch((e: unknown) => {
+          if (e instanceof DOMException && e.name === "AbortError") return;
+          if (active) {
+            setActionError(getErrorMessage(e, "Failed to load history."));
+          }
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, delayMs);
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
   }, [search, riskFilter, statusFilter, decisionFilter]);
 
@@ -151,11 +162,12 @@ export default function HistoryPage() {
           : st === "COMPLETED"
           ? "success"
           : "info";
+      const docSummary = formatFilenameSummary(c.documents, "No files");
       return {
         id: c.case_id,
         label: c.case_id,
         subLabel: c.title || "Untitled",
-        meta: formatLocalDateTime(c.created_at),
+        meta: `${docSummary.primary}${docSummary.extraCount > 0 ? ` +${docSummary.extraCount}` : ""} • ${formatLocalDateTime(c.created_at)}`,
         statusLabel: st || "RECORDED",
         classification: r || undefined,
         tone,
@@ -303,21 +315,31 @@ export default function HistoryPage() {
                   </button>
                 </div>
               </div>
-              {selCase && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                  <div className="min-w-0">
-                    <span className="text-[#F0D9A3] font-bold">{selCase.case_id}</span>
-                    <span className="text-[#9AA9BA] ml-2 truncate">{selCase.title || "Untitled"}</span>
-                    <span className="block text-[10px] text-[#64748B]">{formatLocalDateTime(selCase.created_at)}</span>
+              {selCase && (() => {
+                const selDocs = formatFilenameSummary(selCase.documents);
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                    <div className="min-w-0">
+                      <span className="text-[#F0D9A3] font-bold">{selCase.case_id}</span>
+                      <span className="text-[#9AA9BA] ml-2 truncate">{selCase.title || "Untitled"}</span>
+                      <span
+                        title={selDocs.fullTitle}
+                        className="block text-[10px] text-[#67E8F9] truncate max-w-[320px] mt-0.5"
+                      >
+                        {selDocs.primary}
+                        {selDocs.extraCount > 0 ? ` (+${selDocs.extraCount} more)` : ""}
+                      </span>
+                      <span className="block text-[10px] text-[#64748B]">{formatLocalDateTime(selCase.created_at)}</span>
+                    </div>
+                    <Link
+                      href={`/screening/${selCase.case_id}`}
+                      className="px-2.5 py-1 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] text-[10px] font-bold transition-colors"
+                    >
+                      OPEN DOSSIER
+                    </Link>
                   </div>
-                  <Link
-                    href={`/screening/${selCase.case_id}`}
-                    className="px-2.5 py-1 rounded bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] text-[10px] font-bold transition-colors"
-                  >
-                    OPEN DOSSIER
-                  </Link>
-                </div>
-              )}
+                );
+              })()}
             </div>
           );
         })()}
@@ -329,8 +351,8 @@ export default function HistoryPage() {
             <Search className="w-4 h-4 text-text-muted shrink-0" />
             <input
               type="text"
-              aria-label="Search Case ID or title"
-              placeholder="Search Case ID or title..."
+              aria-label="Search Case ID, title, or filename"
+              placeholder="Search Case ID, title, or filename..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -516,8 +538,21 @@ export default function HistoryPage() {
                         <td className="py-3 pr-3 text-[#9AA9BA] whitespace-nowrap">
                           {formatLocalDateTime(c.created_at)}
                         </td>
-                        <td className="py-3 pr-3 text-[#9AA9BA] whitespace-nowrap">
-                          {c.documents?.length ?? 0}
+                        <td className="py-3 pr-3 max-w-[200px]" title={formatFilenameSummary(c.documents).fullTitle}>
+                          {(() => {
+                            const docInfo = formatFilenameSummary(c.documents, "No files");
+                            return (
+                              <div className="space-y-0.5 min-w-0">
+                                <div className="font-mono text-[11px] text-[#E2E8F0] truncate">
+                                  {docInfo.primary}
+                                </div>
+                                <div className="text-[10px] text-[#9AA9BA] tabular-nums">
+                                  {docInfo.count} file(s)
+                                  {docInfo.extraCount > 0 ? ` • +${docInfo.extraCount} more` : ""}
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">
                           {c.latest_decision ? (

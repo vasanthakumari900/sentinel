@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiRequest } from "./api";
+import { apiRequest, clearApiCache } from "./api";
 import { clearPendingChallenge } from "./auth-challenge";
 import { authTokenStore } from "./auth-token";
 
@@ -90,6 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = (accessToken: string, authenticatedUser: User) => {
+    clearApiCache();
     clearPendingChallenge();
     authTokenStore.set(accessToken);
     setUser(authenticatedUser);
@@ -97,6 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    clearApiCache();
     clearPendingChallenge();
     authTokenStore.clear();
     try {

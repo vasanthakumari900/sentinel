@@ -68,15 +68,19 @@ export default function AuditLogsPage() {
     if (!isAdmin) {
       return;
     }
+    const controller = new AbortController();
     let active = true;
     async function loadAuditLogs() {
       try {
-        const data = await apiRequest<AuditLogItem[]>("/api/v1/audit?limit=100");
+        const data = await apiRequest<AuditLogItem[]>("/api/v1/audit?limit=100", {
+          signal: controller.signal,
+        });
         if (active) {
           setLogs(data);
           setLoadError("");
         }
       } catch (e: unknown) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
         if (active) {
           setLogs([]);
           setLoadError(getErrorMessage(e, "Failed to retrieve system audit logs."));
@@ -88,6 +92,7 @@ export default function AuditLogsPage() {
     loadAuditLogs();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [isAdmin]);
 

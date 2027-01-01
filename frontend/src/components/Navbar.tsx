@@ -1,10 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { Menu, ShieldCheck, Compass } from "lucide-react";
-import CommandHubModal from "@/components/CommandHubModal";
+
+const CommandHubModal = dynamic(() => import("@/components/CommandHubModal"), {
+  ssr: false,
+});
 
 interface NavbarProps {
   onOpenMobileMenu?: () => void;
@@ -58,7 +62,7 @@ export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
 
   return (
     <>
-    <header className="h-14 bg-[#070D19]/92 backdrop-blur-xl border-b border-[#1B2D45] px-4 sm:px-6 flex items-center justify-between shrink-0 no-print relative">
+    <header className="h-14 bg-[#070D19]/90 backdrop-blur-xl border-b border-[#1B2D45] px-4 sm:px-6 flex items-center justify-between shrink-0 no-print relative">
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#22D3EE]/25 via-50% to-[#D6B36A]/25 pointer-events-none" aria-hidden="true" />
       <div className="flex items-center space-x-3 min-w-0">
         {onOpenMobileMenu && (
@@ -106,7 +110,7 @@ export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
         )}
       </div>
     </header>
-    <CommandHubModal open={hubOpen} onClose={() => setHubOpen(false)} />
+    {hubOpen && <CommandHubModal open={hubOpen} onClose={() => setHubOpen(false)} />}
     </>
   );
 }

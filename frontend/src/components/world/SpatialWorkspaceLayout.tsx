@@ -90,7 +90,7 @@ export function SpatialWorkspaceLayout({
           className={`pointer-events-auto transition-all duration-200 ${
             hudMode === "expanded"
               ? "fixed inset-x-3 lg:inset-x-6 top-[68px] bottom-[68px] z-20 mx-auto max-w-6xl rounded-2xl bg-[#050C18]/90 backdrop-blur-2xl border border-[#22D3EE]/28 overflow-y-auto p-4 sm:p-6 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.95)]"
-              : "lg:fixed lg:right-4 lg:top-[68px] lg:bottom-[68px] lg:w-[420px] xl:w-[465px] lg:z-20 lg:rounded-2xl lg:bg-[#050C18]/85 lg:backdrop-blur-2xl lg:border lg:border-[#22D3EE]/25 lg:overflow-y-auto lg:p-4 lg:shadow-[0_24px_64px_-20px_rgba(0,0,0,0.92)] max-lg:mt-[24vh] max-lg:mb-20 max-lg:mx-2 max-lg:rounded-2xl max-lg:bg-[#050C18]/[0.96] max-lg:backdrop-blur-xl max-lg:border max-lg:border-[#22D3EE]/30 max-lg:p-4 max-lg:shadow-2xl"
+              : "lg:fixed lg:right-4 lg:top-[68px] lg:bottom-[68px] lg:w-[420px] xl:w-[465px] lg:z-20 lg:rounded-2xl lg:bg-[#050C18]/85 lg:backdrop-blur-2xl lg:border lg:border-[#22D3EE]/25 lg:overflow-y-auto lg:p-4 lg:shadow-[0_24px_64px_-20px_rgba(0,0,0,0.92)] max-lg:mt-[24vh] max-lg:mb-24 max-lg:mx-2 max-lg:rounded-2xl max-lg:bg-[#050C18]/[0.96] max-lg:backdrop-blur-xl max-lg:border max-lg:border-[#22D3EE]/30 max-lg:p-4 max-lg:shadow-2xl max-lg:scroll-mt-20"
           }`}
         >
           <div className="hidden lg:flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#1B2D45]/80">

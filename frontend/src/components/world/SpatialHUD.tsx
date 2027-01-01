@@ -80,8 +80,8 @@ export function SpatialHUD({ onOpenMenu }: { onOpenMenu: () => void }) {
 
   return (
     <>
-      {/* TOP FLOATING TELEMETRY BAR */}
-      <header className="fixed top-3 left-3 right-3 z-30 pointer-events-none flex items-center justify-between gap-2 no-print">
+      {/* TOP FLOATING TELEMETRY BAR (full-width frosted backdrop on mobile to prevent scroll overlap) */}
+      <header className="fixed z-30 pointer-events-none flex items-center justify-between gap-2 no-print lg:top-3 lg:left-3 lg:right-3 max-lg:top-0 max-lg:left-0 max-lg:right-0 max-lg:px-3 max-lg:pt-[max(0.625rem,env(safe-area-inset-top))] max-lg:pb-2.5 max-lg:bg-[#050C18]/95 max-lg:backdrop-blur-xl max-lg:border-b max-lg:border-[#1B2D45] max-lg:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.9)] max-lg:pointer-events-auto">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#050C18]/85 backdrop-blur-xl border border-[#22D3EE]/25 pl-2 pr-3 py-1.5 shadow-[0_12px_36px_-18px_rgba(0,0,0,0.95)] min-w-0">
           <button
             type="button"
@@ -179,9 +179,24 @@ export function SpatialHUD({ onOpenMenu }: { onOpenMenu: () => void }) {
           )}
 
           {user && (
-            <span className="hidden sm:inline px-2 py-1 rounded-full text-[10px] font-mono font-semibold border border-[#D6B36A]/40 bg-[#D6B36A]/15 text-[#F0D9A3]">
-              {roleBadge}
+            <span
+              title="Authenticated session • Live API active"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-mono font-semibold border border-[#D6B36A]/35 bg-[#D6B36A]/10 text-[#F0D9A3]"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" aria-hidden="true" />
+              <span>{roleBadge}</span>
             </span>
+          )}
+
+          {user && (
+            <Link
+              href="/settings"
+              aria-label="Security Settings"
+              title="Security & Platform Settings"
+              className="hidden sm:inline-flex p-1.5 rounded-full bg-[#0A1628]/90 hover:bg-[#13233A] border border-[#1B2D45] hover:border-[#D6B36A]/40 text-[#CBD5E1] hover:text-[#F5F7FA] transition-colors"
+            >
+              <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
           )}
 
           {user && (
@@ -208,29 +223,32 @@ export function SpatialHUD({ onOpenMenu }: { onOpenMenu: () => void }) {
           <button
             type="button"
             onClick={() => triggerCameraPreset("overview")}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono text-[#CBD5E1] hover:text-white hover:bg-[#0D1A2C] transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-mono text-[#CBD5E1] hover:text-white hover:bg-[#0D1A2C] transition-colors"
             title="Wide architectural overview"
+            aria-label="OVERVIEW"
           >
             <Globe className="w-3 h-3 text-[#22D3EE]" />
-            <span>OVERVIEW</span>
+            <span className="hidden 2xl:inline">OVERVIEW</span>
           </button>
           <button
             type="button"
             onClick={() => triggerCameraPreset("closeup")}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono text-[#CBD5E1] hover:text-white hover:bg-[#0D1A2C] transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-mono text-[#CBD5E1] hover:text-white hover:bg-[#0D1A2C] transition-colors"
             title="Close-up inspection view"
+            aria-label="CLOSE-UP"
           >
             <ZoomIn className="w-3 h-3 text-[#D6B36A]" />
-            <span>CLOSE-UP</span>
+            <span className="hidden 2xl:inline">CLOSE-UP</span>
           </button>
           <button
             type="button"
             onClick={() => triggerCameraPreset("reset")}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono text-[#CBD5E1] hover:text-white hover:bg-[#0D1A2C] transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-mono text-[#CBD5E1] hover:text-white hover:bg-[#0D1A2C] transition-colors"
             title="Reset default room camera"
+            aria-label="RESET"
           >
             <RotateCcw className="w-3 h-3 text-[#9AA9BA]" />
-            <span>RESET</span>
+            <span className="hidden 2xl:inline">RESET</span>
           </button>
         </div>
       )}
@@ -254,10 +272,10 @@ export function SpatialHUD({ onOpenMenu }: { onOpenMenu: () => void }) {
         </div>
       )}
 
-      {/* BOTTOM FLOATING SPATIAL PORTAL DOCK */}
+      {/* BOTTOM FLOATING SPATIAL PORTAL DOCK (safe-area full-width bar on mobile) */}
       <nav
         aria-label="Facility room portals"
-        className="pointer-events-auto fixed bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-24px)] overflow-x-auto rounded-full bg-[#050C18]/80 backdrop-blur-xl border border-[#1B2D45] px-2 py-1.5 shadow-[0_16px_42px_-16px_rgba(0,0,0,0.95)] no-print flex items-center gap-1"
+        className="pointer-events-auto fixed z-30 overflow-x-auto bg-[#050C18]/95 lg:bg-[#050C18]/80 backdrop-blur-xl border border-[#1B2D45] shadow-[0_16px_42px_-16px_rgba(0,0,0,0.95)] no-print flex items-center gap-1 lg:bottom-3 lg:left-1/2 lg:-translate-x-1/2 lg:max-w-[calc(100vw-24px)] lg:rounded-full lg:px-2 lg:py-1.5 max-lg:bottom-0 max-lg:left-0 max-lg:right-0 max-lg:rounded-none max-lg:border-x-0 max-lg:border-b-0 max-lg:justify-around max-lg:px-1.5 max-lg:pt-2 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         {portalLinks.map((item) => {
           const Icon = item.icon;
@@ -272,7 +290,7 @@ export function SpatialHUD({ onOpenMenu }: { onOpenMenu: () => void }) {
               title={item.fullLabel}
               className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-mono transition-all whitespace-nowrap shrink-0 border ${
                 isActive
-                  ? "bg-[#0C1D33]/95 text-[#F5F7FA] border-[#22D3EE]/55 shadow-[0_0_16px_-6px_rgba(34,211,238,0.6)]"
+                  ? "bg-[#0C1D33]/95 text-[#F5F7FA] border-[#22D3EE]/50"
                   : "bg-transparent border-transparent text-[#9AA9BA] hover:text-[#F5F7FA] hover:bg-[#0D1A2C]/80"
               }`}
             >
@@ -290,7 +308,7 @@ export function SpatialHUD({ onOpenMenu }: { onOpenMenu: () => void }) {
       {/* GLOBAL SPATIAL FACILITY HUB OVERLAY (Ctrl+K) */}
       {hubOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#02060E]/68 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#02060E]/[0.72] backdrop-blur-md flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setHubOpen(false);
           }}

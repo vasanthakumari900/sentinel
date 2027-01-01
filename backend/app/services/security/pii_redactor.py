@@ -21,6 +21,7 @@ _KV_PII_RE = re.compile(
 )
 
 _BEARER_RE = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9\-._~+/]+=*")
+_API_KEY_RE = re.compile(r"\bsid_live_[0-9a-fA-F]{12}_[A-Za-z0-9_-]{12,}\b|\bsid_live_[A-Za-z0-9_-]{24,}\b")
 _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")
 _OTPAUTH_RE = re.compile(r"(?i)otpauth://[^\s\"']+")
 _DB_CRED_URI_RE = re.compile(
@@ -92,6 +93,7 @@ def redact_pii(value: Optional[str]) -> Optional[str]:
     text = _DB_CRED_URI_RE.sub(r"\1[REDACTED_PASSWORD]\3", text)
     text = _OTPAUTH_RE.sub("[REDACTED_OTPAUTH_URI]", text)
     text = _BEARER_RE.sub("Bearer [REDACTED_TOKEN]", text)
+    text = _API_KEY_RE.sub("[REDACTED_API_KEY]", text)
     text = _JWT_RE.sub("[REDACTED_JWT]", text)
     text = _KV_SECRET_RE.sub(_mask_kv_secret, text)
     text = _KV_PII_RE.sub(_mask_kv_pii, text)

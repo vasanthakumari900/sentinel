@@ -1,0 +1,16 @@
+sequenceDiagram
+  actor U as User
+  participant FE as Next.js (/login)
+  participant BE as FastAPI (/api/v1/auth)
+  participant DB as SQLite/Postgres
+  participant SMTP as SMTP TLS
+  U->>FE: Submit email + password
+  FE->>BE: POST /auth/login
+  BE->>DB: Verify bcrypt hash + lockout check
+  BE->>DB: Insert LoginChallenge (hashed token + OTP verifier)
+  BE->>SMTP: Send 6-digit OTP email (TTL + rate limit)
+  BE-->>FE: challenge_id + challenge_token (NO session yet)
+  U->>FE: Enter 6-digit OTP (+ TOTP if enrolled)
+  FE->>BE: POST /auth/verify-email-otp
+  BE->>DB: Constant-time OTP check, mark VERIFIED (single-use)
+  BE-->>FE: Set HttpOnly JWT + CSRF cookies + access_token

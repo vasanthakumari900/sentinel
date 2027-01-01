@@ -108,6 +108,10 @@ export function FacilityWorldProvider({ children }: { children: React.ReactNode 
 
   const selectHandlerRef = useRef<SelectHandler | null>(null);
   const prevRoomRef = useRef<FacilityRoomId | null>(null);
+  const hudModeRef = useRef<HudMode>(hudMode);
+  useEffect(() => {
+    hudModeRef.current = hudMode;
+  }, [hudMode]);
 
   useEffect(() => {
     if (prevRoomRef.current !== activeRoom) {
@@ -116,12 +120,12 @@ export function FacilityWorldProvider({ children }: { children: React.ReactNode 
         setTransitionPulse((p) => p + 1);
         setSelectedItemId(null);
         setMenuOpen(false);
-        if (hudMode === "immersive") {
+        if (hudModeRef.current === "immersive") {
           setHudMode("docked");
         }
       });
     }
-  }, [activeRoom, hudMode]);
+  }, [activeRoom]);
 
   useEffect(() => {
     if (!isWorldRoute) return;

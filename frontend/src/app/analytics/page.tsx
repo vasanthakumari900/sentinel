@@ -20,13 +20,21 @@ export default function AnalyticsPage() {
   const { setRoomSlice, registerSelectHandler } = useFacilityWorld();
 
   useEffect(() => {
+    const controller = new AbortController();
     async function loadStats() {
       setLoadError(null);
       try {
         const [res, casesRes] = await Promise.all([
-          apiRequest<AnalyticsSummary>("/api/v1/analytics/summary"),
-          apiRequest<ScreeningCaseItem[]>("/api/v1/cases?limit=100").catch(() => []),
+          apiRequest<AnalyticsSummary>("/api/v1/analytics/summary", {
+            cacheTtlMs: 5000,
+            signal: controller.signal,
+          }),
+          apiRequest<ScreeningCaseItem[]>("/api/v1/cases?limit=100", {
+            cacheTtlMs: 3000,
+            signal: controller.signal,
+          }).catch(() => []),
         ]);
+        if (controller.signal.aborted) return;
         setData(res ?? null);
         if (Array.isArray(casesRes) && casesRes.length > 0) {
           const buckets = new Map<string, number>();
@@ -46,15 +54,17 @@ export default function AnalyticsPage() {
           setTimelinePoints([]);
         }
       } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
         console.error("Failed to load analytics", e);
         setData(null);
         setTimelinePoints([]);
         setLoadError(e instanceof Error ? e.message : "Failed to load analytics summary.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
     loadStats();
+    return () => controller.abort();
   }, []);
 
   const hasSummary = data !== null;

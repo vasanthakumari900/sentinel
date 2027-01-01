@@ -25,22 +25,31 @@ export default function IntegrityLedgerPage() {
   const { setRoomSlice, registerSelectHandler } = useFacilityWorld();
 
   useEffect(() => {
+    const controller = new AbortController();
     async function loadLedger() {
       try {
         const [recordsData, statusData] = await Promise.all([
-          apiRequest<LedgerRecordItem[]>("/api/v1/blockchain/records?limit=100"),
-          apiRequest<LedgerStatusInfo>("/api/v1/blockchain/status"),
+          apiRequest<LedgerRecordItem[]>("/api/v1/blockchain/records?limit=100", {
+            signal: controller.signal,
+          }),
+          apiRequest<LedgerStatusInfo>("/api/v1/blockchain/status", {
+            cacheTtlMs: 5000,
+            signal: controller.signal,
+          }),
         ]);
+        if (controller.signal.aborted) return;
         setRecords(recordsData);
         setStatus(statusData);
         setLoadError("");
       } catch (e: unknown) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
         setLoadError(getErrorMessage(e, "Failed to load internal integrity ledger."));
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
     loadLedger();
+    return () => controller.abort();
   }, []);
 
   const verifyLedgerChain = async () => {

@@ -8,6 +8,8 @@ import { SpatialWorkspaceLayout } from "@/components/world/SpatialWorkspaceLayou
 import type { CommandStationPayload } from "@/components/world/types";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { formatLocalDateTime } from "@/lib/clientHelpers";
+import { formatFilenameSummary } from "@/lib/documentDisplay";
 import {
   formatNullableNumber,
   getAssuranceDisplayMeta,
@@ -33,6 +35,7 @@ import {
   History,
   Fingerprint,
   BarChart3,
+  Microscope,
   Link2,
 } from "lucide-react";
 
@@ -70,13 +73,21 @@ export default function DashboardPage() {
       // Only load dashboard telemetry once an authenticated session is established.
       return;
     }
+    const controller = new AbortController();
     async function loadDashboardData() {
       setSummaryError(null);
       setCasesError(null);
       const [summaryRes, casesRes] = await Promise.allSettled([
-        apiRequest<AnalyticsSummary>("/api/v1/analytics/summary"),
-        apiRequest<ScreeningCaseItem[]>("/api/v1/cases?limit=5"),
+        apiRequest<AnalyticsSummary>("/api/v1/analytics/summary", {
+          cacheTtlMs: 5000,
+          signal: controller.signal,
+        }),
+        apiRequest<ScreeningCaseItem[]>("/api/v1/cases?limit=5", {
+          cacheTtlMs: 3000,
+          signal: controller.signal,
+        }),
       ]);
+      if (controller.signal.aborted) return;
 
       if (summaryRes.status === "fulfilled") {
         setStats(summaryRes.value ?? null);
@@ -105,10 +116,12 @@ export default function DashboardPage() {
       setLoading(false);
     }
     loadDashboardData();
+    return () => controller.abort();
   }, [user]);
 
   useEffect(() => {
     if (!isAdmin) return;
+    const controller = new AbortController();
     let active = true;
     apiRequest<{
       database_dialect?: string;
@@ -117,15 +130,17 @@ export default function DashboardPage() {
       ocr_runtime?: { pdf_native_extraction_ready?: boolean; image_ocr_ready?: boolean };
       email_otp_smtp?: { configured?: boolean; status?: string };
       advanced_verification?: { external_blockchain_anchoring?: string };
-    }>("/api/v1/settings/runtime-health")
+    }>("/api/v1/settings/runtime-health", { cacheTtlMs: 10000, signal: controller.signal })
       .then((res) => {
         if (active) setRuntimeHealth(res ?? null);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         if (active) setRuntimeHealth(null);
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [isAdmin]);
 
@@ -445,14 +460,69 @@ export default function DashboardPage() {
     [canScreen, totalCasesCount, totalDocumentsCount, averageTrustDisplay, hasSummary, stats?.total_ledger_records, processedCount, pendingQueueCount, user?.mfa_enabled]
   );
 
+  const commandRiskBars = useMemo(
+    () => [
+      { key: "LOW_RISK", label: "Low Risk", count: lowRiskCount, colorHex: "#22C55E", colorNum: 0x22c55e },
+      { key: "REQUIRES_REVIEW", label: "Review", count: reviewCount, colorHex: "#FBBF24", colorNum: 0xfbbf24 },
+      { key: "SUSPICIOUS", label: "Suspicious", count: suspiciousCount, colorHex: "#FB923C", colorNum: 0xfb923c },
+      { key: "HIGH_FRAUD_RISK", label: "High Risk", count: highRiskDistCount, colorHex: "#F87171", colorNum: 0xf87171 },
+      { key: "INCONCLUSIVE", label: "Inconclusive", count: safeInconclusiveDistCount, colorHex: "#55D6C2", colorNum: 0x55d6c2 },
+    ],
+    [lowRiskCount, reviewCount, suspiciousCount, highRiskDistCount, safeInconclusiveDistCount]
+  );
+
+  const commandRecentCases = useMemo(
+    () =>
+      recentCases.slice(0, 4).map((rc) => ({
+        caseId: rc.case_id,
+        status: (rc.status || "PENDING").toUpperCase(),
+        riskLabel: (rc.final_risk_level || rc.status || "PENDING").toUpperCase().replace(/_/g, " "),
+      })),
+    [recentCases]
+  );
+
+  const systemLine = useMemo(() => {
+    if (isAdmin && runtimeHealth) {
+      const pdf = runtimeHealth.ocr_runtime?.pdf_native_extraction_ready ? "PDF OK" : "PDF N/A";
+      const ocr = runtimeHealth.ocr_runtime?.image_ocr_ready ? "OCR OK" : "OCR N/A";
+      return `${pdf} • ${ocr}`;
+    }
+    return user?.mfa_enabled ? "MFA ENROLLED" : "MFA NOT SET";
+  }, [isAdmin, runtimeHealth, user?.mfa_enabled]);
+
   useEffect(() => {
     setRoomSlice("command", {
       totalCases: totalCasesCount ?? 0,
       processedCases: processedCount ?? 0,
       pendingCases: pendingQueueCount ?? 0,
+      totalDocuments: totalDocumentsCount ?? 0,
+      ledgerCount: hasSummary ? (stats?.total_ledger_records ?? 0) : null,
+      decisions: hasSummary && stats?.decision_distribution
+        ? {
+            pass: stats.decision_distribution.PASS ?? 0,
+            review: stats.decision_distribution.REVIEW ?? 0,
+            fail: stats.decision_distribution.FAIL ?? 0,
+            pendingAdj: stats.pending_adjudications ?? 0,
+          }
+        : undefined,
+      riskBars: commandRiskBars,
+      recentCases: commandRecentCases,
+      systemLine,
       stations: commandStations,
     });
-  }, [setRoomSlice, totalCasesCount, processedCount, pendingQueueCount, commandStations]);
+  }, [
+    setRoomSlice,
+    totalCasesCount,
+    processedCount,
+    pendingQueueCount,
+    totalDocumentsCount,
+    hasSummary,
+    stats,
+    commandRiskBars,
+    commandRecentCases,
+    systemLine,
+    commandStations,
+  ]);
 
   useEffect(() => {
     registerSelectHandler((id) => {
@@ -528,29 +598,30 @@ export default function DashboardPage() {
           </Alert>
         )}
 
-        <div className="grid grid-cols-2 gap-2" aria-label="Quick access shortcuts">
+        <div className="grid grid-cols-2 gap-2" aria-label="Quick actions">
           {[
             ...(canScreen
-              ? [{ href: "/screening/new", label: "New Screening", sub: "Upload evidence", icon: PlusCircle }]
+              ? [{ href: "/screening/new", label: "New Screening", sub: "Document intake", icon: PlusCircle }]
               : []),
-            { href: "/history", label: "Case History", sub: "Search & filter", icon: History },
+            { href: "/history", label: "Investigations", sub: "Case dossiers", icon: History },
+            { href: "/forensics", label: "Forensics Lab", sub: "ELA & diagnostics", icon: Microscope },
             { href: "/verify", label: "Hash Check", sub: "SHA-256 lookup", icon: Fingerprint },
-            { href: "/analytics", label: "Analytics", sub: "Live outcomes", icon: BarChart3 },
-            { href: "/ledger", label: "Integrity Ledger", sub: "Hash chain log", icon: Link2 },
+            { href: "/ledger", label: "Integrity Ledger", sub: "Internal hash chain", icon: Link2 },
+            { href: "/analytics", label: "Analytics", sub: "Risk & trust trends", icon: BarChart3 },
           ].map((item) => {
             const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className="group p-3.5 rounded-xl aurelion-glass aurelion-glass-interactive flex items-center gap-2.5 min-w-0"
+                className="group p-3 rounded-xl bg-[#07111F]/90 hover:bg-[#0D1A2C] border border-[#1B2D45] hover:border-[#22D3EE]/40 flex items-center gap-2.5 min-w-0 transition-colors"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#060E1C] border border-[#1B2D45] group-hover:border-[#22D3EE]/45 flex items-center justify-center text-[#22D3EE] shrink-0 transition-colors">
+                <div className="w-8 h-8 rounded-lg bg-[#040812] border border-[#1B2D45] group-hover:border-[#22D3EE]/40 flex items-center justify-center text-[#22D3EE] shrink-0 transition-colors">
                   <Icon className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <div className="font-display text-xs font-semibold text-[#F5F7FA] truncate">{item.label}</div>
-                  <div className="text-[11px] text-[#9AA9BA] truncate">{item.sub}</div>
+                  <div className="text-[10px] text-[#9AA9BA] truncate">{item.sub}</div>
                 </div>
               </Link>
             );
@@ -671,52 +742,22 @@ export default function DashboardPage() {
 
           <section
             aria-label="Selected 3D Station Console"
-            className="p-3.5 rounded-xl bg-[#07111F]/80 border border-[#22D3EE]/25 space-y-3"
+            className="p-3.5 rounded-xl bg-[#07111F]/85 border border-[#1B2D45] flex items-center justify-between gap-3"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="text-[10px] font-mono text-[#22D3EE] uppercase tracking-wider">
-                  Selected Console Station
-                </div>
-                <h2 className="font-display text-sm font-bold text-[#F5F7FA]">{activeStation.label}</h2>
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono text-[#22D3EE] uppercase tracking-wider">
+                Selected 3D Display
               </div>
-              <span
-                className="px-2 py-0.5 rounded border text-[10px] font-mono font-semibold shrink-0"
-                style={{
-                  color: activeStation.colorHex,
-                  borderColor: `${activeStation.colorHex}55`,
-                  backgroundColor: `${activeStation.colorHex}18`,
-                }}
-              >
-                {activeStation.metric}
-              </span>
+              <h2 className="font-display text-sm font-bold text-[#F5F7FA] truncate">{activeStation.label}</h2>
+              <p className="text-[10px] text-[#9AA9BA] truncate mt-0.5">{activeStation.metric} • {activeStation.sub}</p>
             </div>
-            <p className="text-[11px] text-[#9AA9BA] leading-relaxed">{activeStation.description}</p>
             <Link
               href={activeStation.href}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] text-[11px] font-semibold transition-colors shrink-0"
             >
-              <span>Enter {activeStation.label}</span>
+              <span>Open</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
-            <div className="grid grid-cols-2 gap-1.5" role="tablist" aria-label="Command Centre stations">
-              {commandStations.map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={st.id === activeStation.id}
-                  onClick={() => setSelectedStationId(st.id)}
-                  className={`px-2 py-1.5 rounded border text-[10px] font-mono truncate text-left transition-colors ${
-                    st.id === activeStation.id
-                      ? "bg-[#0C1D33] border-[#22D3EE]/60 text-[#F5F7FA]"
-                      : "bg-[#040812]/70 border-[#1B2D45] text-[#9AA9BA] hover:text-[#F5F7FA]"
-                  }`}
-                >
-                  {st.shortLabel}
-                </button>
-              ))}
-            </div>
           </section>
 
         {hasSummary && stats?.decision_distribution && (
@@ -913,103 +954,83 @@ export default function DashboardPage() {
                   Recent screening cases unavailable: {casesError}
                 </div>
               ) : recentCases.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs font-mono">
-                    <thead>
-                      <tr className="border-b border-[#1B2D45] text-[#9AA9BA]">
-                        <th className="pb-2 pr-3">CASE ID</th>
-                        <th className="pb-2 pr-3">TITLE</th>
-                        <th className="pb-2 pr-3">DOCUMENTS</th>
-                        <th className="pb-2 pr-3">TECHNICAL SCORE</th>
-                        <th className="pb-2 pr-3">ASSURANCE &amp; EVIDENCE</th>
-                        <th className="pb-2 pr-3">STATUS</th>
-                        <th className="pb-2 text-right">ACTION</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#1B2D45]">
-                      {recentCases.map((c) => {
-                        const rb = c.analysis?.risk_breakdown;
-                        const resolvedScore =
-                          c.trust_score ?? rb?.identity_trust_score ?? rb?.final_trust_score ?? null;
-                        const hasScore =
-                          typeof resolvedScore === "number" &&
-                          Number.isFinite(resolvedScore) &&
-                          resolvedScore >= 0 &&
-                          resolvedScore <= 100;
-                        const assuranceMeta = rb?.authenticity_assurance_level
-                          ? getAssuranceDisplayMeta(rb.authenticity_assurance_level)
-                          : rb
-                          ? getAssuranceDisplayMeta(null)
-                          : null;
-                        const hasUsableEvidenceGap =
-                          rb?.insufficient_usable_evidence === true || rb?.insufficient_evidence === true;
-                        const hasAssuranceGap = rb?.insufficient_for_assurance === true;
+                <div className="space-y-2.5">
+                  {recentCases.map((c) => {
+                    const rb = c.analysis?.risk_breakdown;
+                    const resolvedScore =
+                      c.trust_score ?? rb?.identity_trust_score ?? rb?.final_trust_score ?? null;
+                    const hasScore =
+                      typeof resolvedScore === "number" &&
+                      Number.isFinite(resolvedScore) &&
+                      resolvedScore >= 0 &&
+                      resolvedScore <= 100;
+                    const assuranceMeta = rb?.authenticity_assurance_level
+                      ? getAssuranceDisplayMeta(rb.authenticity_assurance_level)
+                      : rb
+                      ? getAssuranceDisplayMeta(null)
+                      : null;
+                    const hasUsableEvidenceGap =
+                      rb?.insufficient_usable_evidence === true || rb?.insufficient_evidence === true;
+                    const docSummary = formatFilenameSummary(c.documents);
 
-                        return (
-                          <tr key={c.case_id} className="hover:bg-[#1B2D45]/60 transition">
-                            <td className="py-3 pr-3 font-semibold text-white whitespace-nowrap">{c.case_id}</td>
-                            <td className="py-3 pr-3 text-[#CBD5E1] truncate max-w-[140px]">
+                    return (
+                      <div
+                        key={c.case_id}
+                        className="p-3 rounded-lg bg-[#07111F]/90 border border-[#1B2D45] hover:border-[#22D3EE]/35 transition-colors space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 font-mono">
+                              <span className="text-xs font-bold text-[#F5F7FA]">{c.case_id}</span>
+                              <span className="text-[10px] text-[#9AA9BA]">
+                                {docSummary.count} file(s)
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-[#CBD5E1] truncate mt-0.5">
                               {c.title || "Untitled"}
-                            </td>
-                            <td className="py-3 pr-3 text-[#9AA9BA] whitespace-nowrap">
-                              {c.documents?.length ?? 0} file(s)
-                            </td>
-                            <td className="py-3 pr-3 whitespace-nowrap">
-                              {hasScore ? (
-                                <div>
-                                  <span className="font-bold text-white">
-                                    {formatNullableNumber(resolvedScore, "/100", "N/A")}
-                                  </span>
-                                  <div className="text-[10px] text-[#9AA9BA]">Technical index</div>
-                                </div>
-                              ) : (
-                                <div>
-                                  <span className="text-[#9AA9BA] font-semibold">N/A</span>
-                                  <div className="text-[10px] text-[#9AA9BA]">Not scored</div>
-                                </div>
+                            </div>
+                            <div
+                              title={docSummary.fullTitle}
+                              className="flex items-center gap-1.5 text-[10px] font-mono text-[#67E8F9]/90 mt-0.5 min-w-0"
+                            >
+                              <FileText className="w-3 h-3 shrink-0 text-[#67E8F9]/75" />
+                              <span className="truncate">{docSummary.primary}</span>
+                              {docSummary.extraCount > 0 && (
+                                <span className="px-1 rounded bg-[#0C1D33] border border-[#22D3EE]/30 text-[#CBD5E1] shrink-0">
+                                  +{docSummary.extraCount}
+                                </span>
                               )}
-                            </td>
-                            <td className="py-3 pr-3 min-w-[165px]">
-                              {assuranceMeta ? (
-                                <div className="space-y-1">
-                                  <span
-                                    className={`inline-block max-w-[170px] leading-snug px-2 py-0.5 rounded border text-[10px] font-bold ${assuranceMeta.badgeStyle}`}
-                                  >
-                                    {assuranceMeta.label}
-                                  </span>
-                                  {rb?.evidence_sufficiency_state && (
-                                    <div className="text-[10px] text-[#9AA9BA]">
-                                      {getSufficiencyStateLabel(rb.evidence_sufficiency_state)}
-                                    </div>
-                                  )}
-                                  {hasUsableEvidenceGap ? (
-                                    <div className="text-[10px] text-[#FBBF24]">
-                                      Insufficient usable baseline evidence
-                                    </div>
-                                  ) : hasAssuranceGap ? (
-                                    <div className="text-[10px] text-[#FCD34D]/80">
-                                      Insufficient for independent assurance
-                                    </div>
-                                  ) : null}
-                                </div>
-                              ) : (
-                                <span className="text-[#9AA9BA]">NOT AVAILABLE</span>
-                              )}
-                            </td>
-                            <td className="py-3 pr-3 whitespace-nowrap">{getStatusAndRiskBadge(c)}</td>
-                            <td className="py-3 text-right whitespace-nowrap">
-                              <Link
-                                href={`/screening/${c.case_id}`}
-                                className="px-2.5 py-1 rounded bg-[#07111F] hover:bg-[#1B2D45] text-white text-[11px] font-mono border border-[#263B56] transition"
-                              >
-                                OPEN
-                              </Link>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                            </div>
+                            <div className="text-[10px] font-mono text-[#718096] mt-0.5">
+                              {formatLocalDateTime(c.created_at)}
+                            </div>
+                          </div>
+                          <Link
+                            href={`/screening/${c.case_id}`}
+                            className="px-2.5 py-1 rounded bg-[#0C1D33] hover:bg-[#1B2D45] text-[#F5F7FA] text-[10px] font-mono border border-[#263B56] transition shrink-0"
+                          >
+                            OPEN
+                          </Link>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1B2D45]/70">
+                          <div>{getStatusAndRiskBadge(c)}</div>
+                          <div className="text-right font-mono">
+                            <div className="text-xs font-bold text-[#F5F7FA] tabular-nums">
+                              {hasScore ? formatNullableNumber(resolvedScore, "/100", "N/A") : "N/A"}
+                            </div>
+                            <div className="text-[10px] text-[#9AA9BA]">
+                              {hasUsableEvidenceGap
+                                ? "Limited evidence"
+                                : assuranceMeta
+                                ? getSufficiencyStateLabel(rb?.evidence_sufficiency_state || "")
+                                : "Technical index"}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <EmptyState
