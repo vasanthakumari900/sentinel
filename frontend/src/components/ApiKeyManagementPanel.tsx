@@ -445,14 +445,16 @@ export default function ApiKeyManagementPanel() {
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmAction({ type: "regenerate", key: k })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0C1828] hover:bg-[#1B2D45] border border-[#263B56] text-[#CBD5E1] text-[10px] transition-colors"
-                      >
-                        <RotateCw className="w-3 h-3" />
-                        <span>Regenerate</span>
-                      </button>
+                      {isActive && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmAction({ type: "regenerate", key: k })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0C1828] hover:bg-[#1B2D45] border border-[#263B56] text-[#CBD5E1] text-[10px] transition-colors"
+                        >
+                          <RotateCw className="w-3 h-3" />
+                          <span>Regenerate</span>
+                        </button>
+                      )}
                       {isActive && (
                         <button
                           type="button"

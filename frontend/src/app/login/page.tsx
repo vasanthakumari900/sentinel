@@ -16,7 +16,7 @@ const AuthShieldScene = dynamic(() => import("@/components/three/AuthShieldScene
     />
   ),
 });
-import { apiRequest, getErrorMessage } from "@/lib/api";
+import { apiRequest, clearApiCache, getErrorMessage } from "@/lib/api";
 import {
   AuthFlowState,
   PendingLoginChallenge,
@@ -24,6 +24,7 @@ import {
   loadPendingChallenge,
   savePendingChallenge,
 } from "@/lib/auth-challenge";
+import { authTokenStore } from "@/lib/auth-token";
 import { sanitizeCallbackUrl } from "@/lib/clientHelpers";
 import {
   AlertCircle,
@@ -59,12 +60,25 @@ export default function LoginPage() {
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    const existing = loadPendingChallenge();
     const params =
       typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
     const isJustRegistered = params?.get("registered") === "1";
+    const isJustReset = params?.get("reset") === "1";
+    if (isJustReset) {
+      clearPendingChallenge();
+      clearApiCache();
+      authTokenStore.clear();
+    }
+    const existing = isJustReset ? null : loadPendingChallenge();
     Promise.resolve().then(() => {
-      if (existing) {
+      if (isJustReset) {
+        setPendingChallenge(null);
+        setFlowState("LOGIN_IDLE");
+        setError("");
+        setNotice(
+          "Password reset successfully. Please sign in using your new password and complete email OTP verification."
+        );
+      } else if (existing) {
         setPendingChallenge(existing);
         setFlowState(existing.stage);
       } else if (isJustRegistered) {

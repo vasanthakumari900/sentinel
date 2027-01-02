@@ -95,7 +95,14 @@ async def create_case(
     ),
     db: AsyncSession = Depends(get_db),
 ):
-    assigned_to = None if current_user.role == UserRole.CUSTOMER.value else case_in.assigned_to
+    assigned_to: Optional[str] = None
+    if current_user.role != UserRole.CUSTOMER.value and case_in.assigned_to:
+        assignee = (
+            await db.execute(select(User).where(User.id == case_in.assigned_to, User.is_active.is_(True)))
+        ).scalars().first()
+        if not assignee:
+            raise HTTPException(status_code=404, detail="Assigned user not found or inactive.")
+        assigned_to = assignee.id
     case = ScreeningCase(
         title=case_in.title or "Screening Investigation",
         created_by=current_user.id,
@@ -462,11 +469,6 @@ async def close_case(
         require_write=True,
         allow_deleted=False,
     )
-    if case.status == "CLOSED":
-        raise HTTPException(
-            status_code=409,
-            detail="Cannot edit a closed case. An administrator must reopen the case first.",
-        )
     if case.status == "PROCESSING":
         raise HTTPException(status_code=409, detail="Cannot close a case while screening is actively processing.")
     if case.status == "CLOSED":

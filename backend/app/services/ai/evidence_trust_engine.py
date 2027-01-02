@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.services.ai.image_forensics import normalize_ela_status
 from app.services.security.pii_redactor import sanitize_audit_text
 
 TRUST_POLICY_VERSION = "sentinel-trust-v1.0"
@@ -781,8 +782,9 @@ class EvidenceTrustEngine:
         # ------------------------------------------------------------------
         for idx, f_item in enumerate(safe_forensics):
             doc_id = str(f_item.get("document_id") or f"DOC_{idx + 1}")
-            ela_st = str(f_item.get("ela_anomaly_detected") or "NO_ELA_ANOMALY_DETECTED").upper()
-            if f_item.get("analysis_executed") is False:
+            raw_ela = str(f_item.get("ela_anomaly_detected") or "").strip().upper()
+            ela_st = normalize_ela_status(raw_ela) if raw_ela else ""
+            if f_item.get("analysis_executed") is False or ela_st in ("NOT_AVAILABLE", "ERROR", ""):
                 raw_items.append(
                     _make_item(
                         evidence_id=next_id("FOR"),
@@ -796,8 +798,27 @@ class EvidenceTrustEngine:
                         reliability_classification="UNAVAILABLE",
                         applicable_document_type=primary_doc_type,
                         evidence_reference=doc_id,
-                        reason="ELA forensic analysis did not execute.",
+                        reason="ELA forensic analysis did not execute or status was unavailable.",
                         limitations=["Unavailable heuristic analysis."],
+                        policy_version=policy_version,
+                    )
+                )
+            elif ela_st in ("NOT_APPLICABLE", "CONSENT_REQUIRED", "DELETED"):
+                raw_items.append(
+                    _make_item(
+                        evidence_id=next_id("FOR"),
+                        category=CAT_FORENSICS,
+                        evidence_source="image_forensics",
+                        verification_method="ELA_RECOMPRESSION",
+                        verification_status=ST_NOT_APPLICABLE,
+                        timestamp=ts,
+                        independent_verification=False,
+                        cryptographic_verification=False,
+                        reliability_classification="NOT_APPLICABLE",
+                        applicable_document_type=primary_doc_type,
+                        evidence_reference=doc_id,
+                        reason=f"ELA heuristic not applicable ({ela_st}).",
+                        limitations=["Skipped because artifact does not permit raster ELA analysis."],
                         policy_version=policy_version,
                     )
                 )
@@ -820,7 +841,7 @@ class EvidenceTrustEngine:
                         policy_version=policy_version,
                     )
                 )
-            else:
+            elif ela_st == "NO_ELA_ANOMALY_DETECTED":
                 raw_items.append(
                     _make_item(
                         evidence_id=next_id("FOR"),
@@ -836,6 +857,25 @@ class EvidenceTrustEngine:
                         evidence_reference=doc_id,
                         reason="No uncalibrated ELA recompression anomaly observed.",
                         limitations=["Clean ELA heuristic does not prove document authenticity."],
+                        policy_version=policy_version,
+                    )
+                )
+            else:
+                raw_items.append(
+                    _make_item(
+                        evidence_id=next_id("FOR"),
+                        category=CAT_FORENSICS,
+                        evidence_source="image_forensics",
+                        verification_method="ELA_RECOMPRESSION",
+                        verification_status=ST_INCONCLUSIVE,
+                        timestamp=ts,
+                        independent_verification=False,
+                        cryptographic_verification=False,
+                        reliability_classification="HEURISTIC_UNCALIBRATED",
+                        applicable_document_type=primary_doc_type,
+                        evidence_reference=doc_id,
+                        reason=f"Unrecognized ELA status ({ela_st}); treated as inconclusive.",
+                        limitations=["Unknown forensic telemetry never earns verified credit."],
                         policy_version=policy_version,
                     )
                 )

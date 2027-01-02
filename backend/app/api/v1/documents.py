@@ -101,7 +101,15 @@ async def upload_document(
         if expires_at > existing_exp:
             case.retention_expires_at = expires_at
     db.add(doc)
-    await db.commit()
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        try:
+            storage_service.secure_delete_file(storage_path)
+        except Exception:
+            pass
+        raise
     await db.refresh(doc)
 
     await audit_service.log_event(
@@ -163,9 +171,14 @@ async def get_document_file(
             raise HTTPException(status_code=404, detail="Preprocessed document preview not found on disk.")
         target_path = str(target_path)
     else:
-        target_path = doc.derived_path if (derived and doc.derived_path) else doc.storage_path
-        if not target_path or not os.path.exists(target_path):
-            raise HTTPException(status_code=404, detail="Physical evidence file not found on disk.")
+        if derived:
+            if not doc.derived_path or not os.path.exists(doc.derived_path):
+                raise HTTPException(status_code=404, detail="Derived forensic heatmap not available for this document.")
+            target_path = doc.derived_path
+        else:
+            target_path = doc.storage_path
+            if not target_path or not os.path.exists(target_path):
+                raise HTTPException(status_code=404, detail="Physical evidence file not found on disk.")
 
     try:
         file_bytes = storage_service.read_decrypted_bytes(target_path)

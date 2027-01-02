@@ -44,23 +44,81 @@ class CrossDocumentService:
         }
 
     @staticmethod
-    def compare_dobs(dob1: Optional[str], dob2: Optional[str]) -> Dict[str, Any]:
+    def parse_strict_dob(raw_dob: Optional[str]) -> Dict[str, Any]:
+        """Strictly parse ISO (YYYY-MM-DD) or DMY (DD/MM/YYYY) DOB without guessing missing parts."""
+        from datetime import date as _date
+
+        if not raw_dob or not str(raw_dob).strip():
+            return {"status": "MISSING", "iso": None, "alt_iso": None, "year": None}
+        raw = str(raw_dob).strip()
+
+        iso_match = re.fullmatch(r"([12]\d{3})[/.\-](\d{1,2})[/.\-](\d{1,2})", raw)
+        if iso_match:
+            y, m, d = int(iso_match.group(1)), int(iso_match.group(2)), int(iso_match.group(3))
+            try:
+                _date(y, m, d)
+            except ValueError:
+                return {"status": "INVALID", "iso": None, "alt_iso": None, "year": y}
+            return {"status": "VALID", "iso": f"{y:04d}-{m:02d}-{d:02d}", "alt_iso": None, "year": y}
+
+        dmy_match = re.fullmatch(r"(\d{1,2})[/.\-](\d{1,2})[/.\-]([12]\d{3})", raw)
+        if dmy_match:
+            p1, p2, y = int(dmy_match.group(1)), int(dmy_match.group(2)), int(dmy_match.group(3))
+            try:
+                _date(y, p2, p1)
+            except ValueError:
+                return {"status": "INVALID", "iso": None, "alt_iso": None, "year": y}
+            alt_iso: Optional[str] = None
+            if 1 <= p1 <= 12 and 1 <= p2 <= 12 and p1 != p2:
+                try:
+                    _date(y, p1, p2)
+                    alt_iso = f"{y:04d}-{p1:02d}-{p2:02d}"
+                except ValueError:
+                    alt_iso = None
+            return {"status": "VALID", "iso": f"{y:04d}-{p2:02d}-{p1:02d}", "alt_iso": alt_iso, "year": y}
+
+        year_match = re.fullmatch(r"([12]\d{3})", raw)
+        if year_match:
+            return {"status": "YEAR_ONLY", "iso": None, "alt_iso": None, "year": int(year_match.group(1))}
+
+        return {"status": "AMBIGUOUS", "iso": None, "alt_iso": None, "year": None}
+
+    @classmethod
+    def compare_dobs(cls, dob1: Optional[str], dob2: Optional[str]) -> Dict[str, Any]:
         if not dob1 or not dob2:
             return {"status": "MISSING_DATA", "reason": "DOB not extracted in both documents."}
 
+        p1 = cls.parse_strict_dob(dob1)
+        p2 = cls.parse_strict_dob(dob2)
+
+        if p1["status"] == "VALID" and p2["status"] == "VALID":
+            if p1["iso"] == p2["iso"]:
+                return {"status": "MATCH", "reason": f"Exact DOB match: {p1['iso']}."}
+            if (p1["alt_iso"] and p1["alt_iso"] == p2["iso"]) or (p2["alt_iso"] and p2["alt_iso"] == p1["iso"]):
+                return {
+                    "status": "PARTIAL_MATCH",
+                    "reason": f"DOB day/month order may be swapped ({dob1} vs {dob2}); manual review recommended.",
+                }
+            if p1["year"] == p2["year"]:
+                return {
+                    "status": "PARTIAL_MATCH",
+                    "reason": f"Birth year matches ({p1['year']}), but day/month differs ({dob1} vs {dob2}).",
+                }
+            return {"status": "MISMATCH", "reason": f"DOB discrepancy: '{dob1}' vs '{dob2}'."}
+
+        if p1["year"] and p2["year"]:
+            if p1["year"] == p2["year"]:
+                return {
+                    "status": "PARTIAL_MATCH",
+                    "reason": f"Birth year matches ({p1['year']}), but full DOB format is incomplete or ambiguous ({dob1} vs {dob2}).",
+                }
+            return {"status": "MISMATCH", "reason": f"DOB year discrepancy: '{dob1}' vs '{dob2}'."}
+
         d1 = re.sub(r"[^\d]", "", dob1)
         d2 = re.sub(r"[^\d]", "", dob2)
-        y1 = dob1[-4:] if len(dob1) >= 4 and dob1[-4:].isdigit() else None
-        y2 = dob2[-4:] if len(dob2) >= 4 and dob2[-4:].isdigit() else None
-
         if d1 == d2 and len(d1) >= 8:
             return {"status": "MATCH", "reason": f"Exact DOB match: {dob1}."}
-        if y1 and y2 and y1 == y2:
-            return {
-                "status": "PARTIAL_MATCH",
-                "reason": f"Birth year matches ({y1}), but day/month formatting differs ({dob1} vs {dob2}).",
-            }
-        return {"status": "MISMATCH", "reason": f"DOB discrepancy: '{dob1}' vs '{dob2}'."}
+        return {"status": "PARTIAL_MATCH", "reason": f"DOB format could not be unambiguously parsed ({dob1} vs {dob2})."}
 
     @classmethod
     def reconcile_documents(cls, docs_analysis: List[Dict[str, Any]]) -> Dict[str, Any]:

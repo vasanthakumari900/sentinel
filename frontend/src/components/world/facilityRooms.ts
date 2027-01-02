@@ -241,8 +241,22 @@ function buildCommandRoom(mats: FacilityMaterialSet, data: FacilityRoomData): Bu
       accentNum: 0xf0d9a3,
       rows: [
         { label: "SECURITY POSTURE", value: cmd?.systemLine || "ACTIVE", accent: "#22C55E" },
-        { label: "API TELEMETRY", value: "CONNECTED", accent: "#22D3EE" },
-        { label: "DATA MODE", value: "LIVE BACKEND" },
+        {
+          label: "API TELEMETRY",
+          value: cmd?.apiStatus || "LOADING",
+          accent:
+            cmd?.apiStatus === "CONNECTED"
+              ? "#22D3EE"
+              : cmd?.apiStatus === "DEGRADED"
+              ? "#FBBF24"
+              : cmd?.apiStatus === "OFFLINE"
+              ? "#F87171"
+              : "#94A3B8",
+        },
+        {
+          label: "DATA MODE",
+          value: cmd?.apiStatus === "OFFLINE" ? "UNAVAILABLE" : cmd?.apiStatus === "DEGRADED" ? "PARTIAL API" : "LIVE BACKEND",
+        },
       ],
     },
   ];

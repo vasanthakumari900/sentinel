@@ -450,6 +450,23 @@ async def test_password_reset_flow_single_use_expiry_and_session_invalidation(cl
     )
     assert r_reuse.status_code == 400
 
+    # Invalid token, confirmation mismatch, and weak password rejected cleanly
+    r_invalid = await client.post(
+        "/api/v1/auth/reset-password",
+        json={"token": "invalid_nonexistent_token_0123456789", "new_password": pw2, "confirm_password": pw2},
+    )
+    assert r_invalid.status_code == 400
+    r_mismatch = await client.post(
+        "/api/v1/auth/reset-password",
+        json={"token": "invalid_nonexistent_token_0123456789", "new_password": pw2, "confirm_password": pw1},
+    )
+    assert r_mismatch.status_code == 422
+    r_weak = await client.post(
+        "/api/v1/auth/reset-password",
+        json={"token": "invalid_nonexistent_token_0123456789", "new_password": "short", "confirm_password": "short"},
+    )
+    assert r_weak.status_code == 422
+
     # Previous access token immediately invalidated (token_version incremented)
     assert (await client.get("/api/v1/auth/me", headers=old_hdr)).status_code == 401
 

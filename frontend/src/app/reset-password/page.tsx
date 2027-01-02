@@ -1,9 +1,9 @@
 "use client";
 
-import React, { Suspense, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const AuthShieldScene = dynamic(() => import("@/components/three/AuthShieldScene"), {
   ssr: false,
@@ -16,11 +16,14 @@ const AuthShieldScene = dynamic(() => import("@/components/three/AuthShieldScene
     />
   ),
 });
-import { apiRequest, getErrorMessage } from "@/lib/api";
+import { apiRequest, clearApiCache, getErrorMessage } from "@/lib/api";
+import { clearPendingChallenge } from "@/lib/auth-challenge";
+import { authTokenStore } from "@/lib/auth-token";
 import { evaluatePasswordStrength } from "@/lib/passwordStrength";
 import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Lock } from "lucide-react";
 
 function ResetPasswordForm() {
+  const router = useRouter();
   const params = useSearchParams();
   const token = (params.get("token") || "").trim();
   const [newPassword, setNewPassword] = useState("");
@@ -33,6 +36,14 @@ function ResetPasswordForm() {
   const submittingRef = useRef(false);
 
   const strength = useMemo(() => evaluatePasswordStrength(newPassword), [newPassword]);
+
+  useEffect(() => {
+    if (!doneMessage) return;
+    const timer = window.setTimeout(() => {
+      router.replace("/login?reset=1");
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [doneMessage, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +74,16 @@ function ResetPasswordForm() {
       });
       setNewPassword("");
       setConfirmPassword("");
-      setDoneMessage(res.message || "Password reset successfully. Please sign in with your new password.");
+      // Clear any stale client-side auth or pending OTP state; never auto-authenticate on reset.
+      clearPendingChallenge();
+      clearApiCache();
+      authTokenStore.clear();
+      if (typeof window !== "undefined") {
+        window.history.replaceState({}, "", "/reset-password");
+      }
+      setDoneMessage(
+        res.message || "Password reset successfully. Redirecting to sign in..."
+      );
     } catch (err: unknown) {
       setError(getErrorMessage(err, "Unable to reset password. The link may have expired or already been used."));
     } finally {
@@ -84,7 +104,7 @@ function ResetPasswordForm() {
       {error && (
         <div
           role="alert"
-          className="p-3 rounded-lg bg-[#F87171]/15 border border-[#F87171]/40 text-red-100 text-xs flex items-start space-x-2"
+          className="p-3 rounded-lg bg-[#F87171]/15 border border-[#F87171]/40 text-[#FECACA] text-xs flex items-start space-x-2"
         >
           <AlertCircle className="w-4 h-4 shrink-0 text-[#F87171] mt-0.5" />
           <span>{error}</span>
@@ -95,14 +115,14 @@ function ResetPasswordForm() {
         <div className="space-y-4">
           <div
             role="status"
-            className="p-4 rounded-xl bg-[#22C55E]/15 border border-[#22C55E]/35 text-[#A7F3D0] text-xs flex items-start gap-2.5"
+            className="p-4 rounded-xl bg-[#22C55E]/15 border border-[#22C55E]/35 text-[#BBF7D0] text-xs flex items-start gap-2.5"
           >
             <CheckCircle2 className="w-4 h-4 shrink-0 text-[#22C55E] mt-0.5" />
-            <span>{doneMessage}</span>
+            <span>{doneMessage} Redirecting to the sign-in page...</span>
           </div>
           <Link
-            href="/login"
-            className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-[#040812] font-semibold text-sm transition flex items-center justify-center"
+            href="/login?reset=1"
+            className="w-full py-3 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-semibold text-sm transition flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)]"
           >
             Proceed to Sign In
           </Link>
@@ -112,7 +132,7 @@ function ResetPasswordForm() {
           <div>
             <label
               htmlFor="reset-new-password"
-              className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider mb-1.5"
+              className="block text-[11px] font-mono text-[#F5F7FA]/90 uppercase tracking-wider mb-1.5"
             >
               New Password
             </label>
@@ -127,13 +147,13 @@ function ResetPasswordForm() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="12–72 bytes, 3+ types or 16+ chars"
                 disabled={submitting}
-                className="w-full bg-inset border border-border-subtle focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
+                className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
               />
               <button
                 type="button"
                 aria-label={showNew ? "Hide password" : "Show password"}
                 onClick={() => setShowNew(!showNew)}
-                className="absolute right-3 top-2.5 p-0.5 text-[#9AA9BA] hover:text-[#E2E8F0] transition"
+                className="absolute right-3 top-2.5 p-0.5 text-[#9AA9BA] hover:text-[#F5F7FA] transition"
               >
                 {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -161,7 +181,7 @@ function ResetPasswordForm() {
           <div>
             <label
               htmlFor="reset-confirm-password"
-              className="block text-[11px] font-mono text-[#CBD5E1] uppercase tracking-wider mb-1.5"
+              className="block text-[11px] font-mono text-[#F5F7FA]/90 uppercase tracking-wider mb-1.5"
             >
               Confirm New Password
             </label>
@@ -176,13 +196,13 @@ function ResetPasswordForm() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter your new password"
                 disabled={submitting}
-                className="w-full bg-inset border border-border-subtle focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none font-mono transition disabled:opacity-60"
+                className="w-full bg-[#07111F] border border-[#1B2D45] focus:border-[#D6B36A] focus:ring-1 focus:ring-[#D6B36A]/35 rounded-lg pl-9 pr-10 py-2.5 text-sm text-[#F5F7FA] placeholder:text-[#9AA9BA] outline-none font-mono transition disabled:opacity-60"
               />
               <button
                 type="button"
                 aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
                 onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3 top-2.5 p-0.5 text-[#9AA9BA] hover:text-[#E2E8F0] transition"
+                className="absolute right-3 top-2.5 p-0.5 text-[#9AA9BA] hover:text-[#F5F7FA] transition"
               >
                 {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -192,7 +212,7 @@ function ResetPasswordForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 rounded-lg bg-primary hover:bg-primary-hover text-[#040812] font-semibold text-sm transition disabled:opacity-50 flex items-center justify-center space-x-2"
+            className="w-full py-3 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-semibold text-sm transition disabled:opacity-50 flex items-center justify-center space-x-2 shadow-[0_8px_20px_-8px_rgba(214,179,106,0.55)]"
           >
             <KeyRound className="w-4 h-4" />
             <span>{submitting ? "UPDATING..." : "Reset Password"}</span>
@@ -218,7 +238,7 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen bg-[#040812] text-[#F5F7FA] flex flex-col lg:flex-row">
       <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-[#1B2D45] aurelion-3d-stage-bg p-12 flex-col justify-between">
         <div className="absolute inset-0 aurelion-depth-grid opacity-45 pointer-events-none" aria-hidden="true" />
-        <div className="relative z-10 flex items-center space-x-3">
+        <Link href="/" className="relative z-10 flex items-center space-x-3 w-fit">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/sentinel-logo.png"
@@ -231,7 +251,7 @@ export default function ResetPasswordPage() {
               Password Reset
             </div>
           </div>
-        </div>
+        </Link>
         <div className="relative z-10 flex flex-col items-center text-center space-y-5 my-auto">
           <AuthShieldScene
             fallbackSrc="/images/sentinel/password-recovery.svg"

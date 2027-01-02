@@ -180,7 +180,7 @@ export function SpatialHUD({ onOpenMenu }: { onOpenMenu: () => void }) {
 
           {user && (
             <span
-              title="Authenticated session • Live API active"
+              title="Authenticated session • Role-scoped access"
               className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-mono font-semibold border border-[#D6B36A]/35 bg-[#D6B36A]/10 text-[#F0D9A3]"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" aria-hidden="true" />

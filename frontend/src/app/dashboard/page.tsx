@@ -454,7 +454,7 @@ export default function DashboardPage() {
         sub: "OPS CORE",
         colorHex: "#F0D9A3",
         colorNum: 0xf0d9a3,
-        description: "6-station security administration and policy core.",
+        description: "7-station security administration and policy core.",
       },
     ],
     [canScreen, totalCasesCount, totalDocumentsCount, averageTrustDisplay, hasSummary, stats?.total_ledger_records, processedCount, pendingQueueCount, user?.mfa_enabled]
@@ -490,6 +490,13 @@ export default function DashboardPage() {
     return user?.mfa_enabled ? "MFA ENROLLED" : "MFA NOT SET";
   }, [isAdmin, runtimeHealth, user?.mfa_enabled]);
 
+  const commandApiStatus = useMemo<"CONNECTED" | "DEGRADED" | "OFFLINE" | "LOADING">(() => {
+    if (loading) return "LOADING";
+    if (summaryError && casesError) return "OFFLINE";
+    if (summaryError || casesError) return "DEGRADED";
+    return "CONNECTED";
+  }, [loading, summaryError, casesError]);
+
   useEffect(() => {
     setRoomSlice("command", {
       totalCases: totalCasesCount ?? 0,
@@ -508,6 +515,7 @@ export default function DashboardPage() {
       riskBars: commandRiskBars,
       recentCases: commandRecentCases,
       systemLine,
+      apiStatus: commandApiStatus,
       stations: commandStations,
     });
   }, [
@@ -521,6 +529,7 @@ export default function DashboardPage() {
     commandRiskBars,
     commandRecentCases,
     systemLine,
+    commandApiStatus,
     commandStations,
   ]);
 

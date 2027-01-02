@@ -62,7 +62,9 @@ export default function SettingsPage() {
   const [capabilitiesDisclaimer, setCapabilitiesDisclaimer] = useState("");
   const [capabilitiesError, setCapabilitiesError] = useState("");
 
+  const isCustomer = user?.role === "CUSTOMER";
   useEffect(() => {
+    if (!user || isCustomer) return;
     const controller = new AbortController();
     let active = true;
     apiRequest<{
@@ -84,7 +86,7 @@ export default function SettingsPage() {
       active = false;
       controller.abort();
     };
-  }, []);
+  }, [user, isCustomer]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -232,11 +234,11 @@ export default function SettingsPage() {
         id: "capabilities",
         label: "Runtime Capabilities",
         shortLabel: "RUNTIME",
-        statusText: `${capabilities.length} PROBES`,
-        ok: capabilities.length > 0 && !capabilitiesError,
+        statusText: isCustomer ? "STAFF ONLY" : `${capabilities.length} PROBES`,
+        ok: isCustomer ? false : capabilities.length > 0 && !capabilitiesError,
       },
     ],
-    [user, isAdmin, capabilities.length, capabilitiesError]
+    [user, isAdmin, isCustomer, capabilities.length, capabilitiesError]
   );
 
   useEffect(() => {
@@ -695,7 +697,11 @@ export default function SettingsPage() {
             <span className="text-[10px] text-[#9AA9BA]">DETERMINED BY BACKEND</span>
           </div>
 
-          {capabilitiesError ? (
+          {isCustomer ? (
+            <div className="text-[#9AA9BA]">
+              Detailed backend runtime capability probes are restricted to staff roles. Contact an administrator for platform readiness status.
+            </div>
+          ) : capabilitiesError ? (
             <div className="text-[#F87171]">{capabilitiesError}</div>
           ) : capabilities.length === 0 ? (
             <div className="text-[#9AA9BA]">Loading capability statuses...</div>

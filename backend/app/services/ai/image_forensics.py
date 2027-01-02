@@ -209,6 +209,15 @@ class ImageForensicEngine:
             }
 
         tag_map = {ExifTags.TAGS.get(k, str(k)): v for k, v in (raw_exif or {}).items()}
+        if raw_exif:
+            try:
+                sub_ifd = raw_exif.get_ifd(0x8769)
+                if isinstance(sub_ifd, dict):
+                    for k, v in sub_ifd.items():
+                        tag_name = ExifTags.TAGS.get(k, str(k))
+                        tag_map.setdefault(tag_name, v)
+            except Exception:
+                pass
         has_exif = bool(tag_map)
         software_val = str(tag_map.get("Software") or info_software or "").strip() or None
         editing_software = bool(

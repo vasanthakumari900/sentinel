@@ -158,14 +158,28 @@ class OCRService:
             return None
         pil_img = Image.fromarray(image_np[:, :, ::-1] if len(image_np.shape) == 3 else image_np)
         data = pytesseract.image_to_data(pil_img, output_type=pytesseract.Output.DICT)
-        text_parts = []
+        grouped_lines: Dict[tuple, List[str]] = {}
+        line_order: List[tuple] = []
+        block_nums = data.get("block_num") or []
+        par_nums = data.get("par_num") or []
+        line_nums = data.get("line_num") or []
         for i, raw_text in enumerate(data["text"]):
             t = raw_text.strip()
             c = float(data["conf"][i])
             if t and c > 0:
-                text_parts.append(t)
+                key = (
+                    block_nums[i] if i < len(block_nums) else 0,
+                    par_nums[i] if i < len(par_nums) else 0,
+                    line_nums[i] if i < len(line_nums) else i,
+                )
+                if key not in grouped_lines:
+                    grouped_lines[key] = []
+                    line_order.append(key)
+                grouped_lines[key].append(t)
                 confidences.append(c)
-        return " ".join(text_parts).strip() if text_parts else None
+        if not line_order:
+            return None
+        return "\n".join(" ".join(grouped_lines[k]) for k in line_order).strip() or None
 
     def extract_text(
         self,
@@ -238,7 +252,6 @@ class OCRService:
                     errors.append(f"Tesseract: {type(exc).__name__}")
 
         avg_confidence = float(np.mean(confidences)) if confidences else 0.0
-        structured_fields = self._parse_structured_fields(extracted_text)
         runtime_ready = bool(self.get_runtime_status().get("image_ocr_ready")) if not extracted_text else True
         available = bool(extracted_text) or runtime_ready
         is_native_pdf_stream = engine_used in ("PYPDF_NATIVE_STREAM", "PYMUPDF_NATIVE_STREAM")
@@ -266,6 +279,7 @@ class OCRService:
             confidence_type = "NONE"
             analysis_state = "EXECUTED_NO_TEXT"
             status_note = "OCR executed on file, but no legible text was detected in the document."
+        structured_fields = self._parse_structured_fields(extracted_text, analysis_state=analysis_state)
 
         return {
             "available": available,
@@ -495,7 +509,7 @@ class OCRService:
             },
         }
 
-    def _parse_structured_fields(self, text: str) -> Dict[str, Any]:
+    def _parse_structured_fields(self, text: str, analysis_state: Optional[str] = None) -> Dict[str, Any]:
         """Applies document pattern matchers to extract structured identity fields."""
         fields: Dict[str, Any] = {
             "name": None,
@@ -508,12 +522,17 @@ class OCRService:
             "raw_matches": [],
         }
         if not text or not text.strip():
+            empty_status = (
+                "NOT_CONFIGURED"
+                if analysis_state == "NOT_CONFIGURED"
+                else ("NOT_DETECTED" if analysis_state == "EXECUTED_NO_TEXT" else "OCR_FAILED")
+            )
             fields["normalized_fields"] = {"name": None, "dob": None, "document_number": None}
             fields["field_confidence"] = {"name": 0.0, "dob": 0.0, "document_number": 0.0}
             fields["field_status"] = {
-                "name": "OCR_FAILED",
-                "dob": "OCR_FAILED",
-                "document_number": "OCR_FAILED",
+                "name": empty_status,
+                "dob": empty_status,
+                "document_number": empty_status,
             }
             fields["field_confidence_scope"] = "HEURISTIC_PATTERN_PRESENCE_NOT_AUTHENTICITY_PROOF"
             return fields

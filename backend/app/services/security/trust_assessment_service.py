@@ -37,7 +37,13 @@ def _scrub_biometric_if_withdrawn(payload: Dict[str, Any], consent_status: Optio
     sanitized = dict(payload)
     scrubbed_items: List[Dict[str, Any]] = []
     for item in payload.get("evidence_items") or []:
-        if isinstance(item, dict) and item.get("category") == CAT_BIOMETRICS:
+        is_bio_item = isinstance(item, dict) and (
+            item.get("category") == CAT_BIOMETRICS
+            or str(item.get("applicable_document_type") or "").upper() == "LIVE_SELFIE"
+            or str(item.get("evidence_reference") or "").upper() == "LIVE_SELFIE"
+            or str(item.get("verification_method") or "").upper() == "FFT_SPECTRAL_ANALYSIS"
+        )
+        if is_bio_item:
             copy_item = dict(item)
             copy_item["reason"] = "Biometric consent withdrawn; biometric telemetry excluded from assessment."
             copy_item["evidence_reference"] = None

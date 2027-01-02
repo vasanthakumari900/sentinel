@@ -118,7 +118,7 @@ export const FACILITY_ROOMS: Record<FacilityRoomId, RoomMeta> = {
     href: "/settings",
     accentHex: "#F0D9A3",
     accentNum: 0xf0d9a3,
-    subtitle: "6-station security posture & policy administration core",
+    subtitle: "7-station security posture & policy administration core",
   },
 };
 
@@ -238,6 +238,7 @@ export interface FacilityRoomData {
       riskLabel: string;
     }>;
     systemLine?: string;
+    apiStatus?: "CONNECTED" | "DEGRADED" | "OFFLINE" | "LOADING";
     stations: CommandStationPayload[];
   };
   screening?: {

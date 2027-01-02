@@ -235,6 +235,11 @@ async def regenerate_api_key(
     expires_in_days: Optional[int] = None,
 ) -> Tuple[ApiKey, str]:
     now = datetime.now(timezone.utc)
+    if old_key.status == "REVOKED" or _as_utc(old_key.expires_at) <= now:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only active, unexpired API keys can be regenerated. Create a new key instead.",
+        )
     if expires_in_days is not None:
         days = validate_expiry_days(expires_in_days)
     else:

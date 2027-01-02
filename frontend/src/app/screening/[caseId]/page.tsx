@@ -197,6 +197,7 @@ export default function ScreeningResultPage() {
   const [originalBlobUrl, setOriginalBlobUrl] = useState("");
   const [processedBlobUrl, setProcessedBlobUrl] = useState<string | undefined>(undefined);
   const [heatmapBlobUrl, setHeatmapBlobUrl] = useState<string | undefined>(undefined);
+  const [artifactError, setArtifactError] = useState("");
   const [loading, setLoading] = useState(true);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [error, setError] = useState("");
@@ -233,7 +234,9 @@ export default function ScreeningResultPage() {
 
   useEffect(() => {
     if (!caseId) return;
-    apiRequest<LedgerRecordItem[]>("/api/v1/blockchain/records?limit=100")
+    apiRequest<LedgerRecordItem[]>(
+      `/api/v1/blockchain/records?case_id=${encodeURIComponent(caseId)}&limit=100`
+    )
       .then((items) => {
         setLedgerRecords(items.filter((r) => r.case_reference === caseId));
         setLedgerLoadError("");
@@ -263,8 +266,10 @@ export default function ScreeningResultPage() {
         setOriginalBlobUrl("");
         setProcessedBlobUrl(undefined);
         setHeatmapBlobUrl(undefined);
+        setArtifactError("");
         return;
       }
+      if (active) setArtifactError("");
       try {
         if (activeMimeType !== "application/pdf") {
           origUrl = await fetchProtectedBlobUrl(`/api/v1/documents/${activeDocId}/file`);
@@ -279,8 +284,11 @@ export default function ScreeningResultPage() {
               `/api/v1/documents/${activeDocId}/file?derived=true&artifact=preprocessed`
             );
             if (active) setProcessedBlobUrl(procUrl);
-          } catch {
-            if (active) setProcessedBlobUrl(undefined);
+          } catch (procErr: unknown) {
+            if (active) {
+              setProcessedBlobUrl(undefined);
+              setArtifactError(getErrorMessage(procErr, "Preprocessed document preview could not be loaded."));
+            }
           }
         } else if (active) {
           setProcessedBlobUrl(undefined);
@@ -292,11 +300,12 @@ export default function ScreeningResultPage() {
         } else if (active) {
           setHeatmapBlobUrl(undefined);
         }
-      } catch {
+      } catch (err: unknown) {
         if (active) {
           setOriginalBlobUrl("");
           setProcessedBlobUrl(undefined);
           setHeatmapBlobUrl(undefined);
+          setArtifactError(getErrorMessage(err, "Unable to load protected forensic evidence image."));
         }
       }
     }
@@ -358,7 +367,15 @@ export default function ScreeningResultPage() {
             id: "layer-original",
             label: "01 ORIGINAL EVIDENCE",
             sub: activeDoc?.original_filename || "SHA-256 Preserved Source",
-            status: originalBlobUrl ? "ORIGINAL IMAGE" : activeDoc ? "PDF / NO RASTER" : "NONE",
+            status: originalBlobUrl
+              ? "ORIGINAL IMAGE"
+              : activeDoc?.mime_type === "application/pdf"
+              ? "PDF / NO RASTER"
+              : artifactError
+              ? "LOAD ERROR"
+              : activeDoc
+              ? "LOADING IMAGE"
+              : "NONE",
             imageUrl: originalBlobUrl || null,
             naturalWidth: activeOrigRes?.width ?? null,
             naturalHeight: activeOrigRes?.height ?? null,
@@ -406,6 +423,7 @@ export default function ScreeningResultPage() {
     explodeFactor,
     labViewTab,
     activeDoc,
+    artifactError,
     originalBlobUrl,
     processedBlobUrl,
     heatmapBlobUrl,
@@ -436,7 +454,7 @@ export default function ScreeningResultPage() {
           <div className="text-white text-sm">{error || "Case record not found."}</div>
           <button
             onClick={() => router.push("/dashboard")}
-            className="px-4 py-2 bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold text-xs rounded hover:bg-[#D6B36A] transition"
+            className="px-4 py-2 bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold text-xs rounded transition"
           >
             RETURN TO DASHBOARD
           </button>
@@ -553,10 +571,16 @@ export default function ScreeningResultPage() {
   const perDocQr = analysis.qr_mrz_analysis?.per_document_qr || [];
   const perDocMrz = analysis.qr_mrz_analysis?.per_document_mrz || [];
 
-  const copyHash = (hash: string) => {
-    navigator.clipboard.writeText(hash);
-    setCopiedHash(true);
-    setTimeout(() => setCopiedHash(false), 2000);
+  const copyHash = async (hash: string) => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(hash);
+        setCopiedHash(true);
+        setTimeout(() => setCopiedHash(false), 2000);
+      }
+    } catch {
+      setCopiedHash(false);
+    }
   };
 
   const tabs: { id: DossierTab; label: string }[] = [
@@ -646,7 +670,7 @@ export default function ScreeningResultPage() {
             <button
               onClick={handleDownloadPdf}
               disabled={downloadingPdf || !caseData.analysis || isNonCompletedWorkflow}
-              className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold hover:bg-[#D6B36A] transition disabled:opacity-50"
+              className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#D6B36A] hover:bg-[#F0D9A3] text-[#040812] font-bold transition disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{downloadingPdf ? "DECRYPTING PDF..." : "EXPORT OFFICIAL PDF"}</span>
@@ -1086,6 +1110,11 @@ export default function ScreeningResultPage() {
 
         {activeTab === "FORENSICS" && (
           <div className="space-y-6">
+            {artifactError && (
+              <div className="p-3 rounded-lg bg-[#FBBF24]/15 border border-[#FBBF24]/40 text-[#FDE68A] font-mono text-xs">
+                {artifactError}
+              </div>
+            )}
             {(originalBlobUrl || processedBlobUrl || heatmapBlobUrl) && (
               <ForensicViewer
                 originalSrc={originalBlobUrl || processedBlobUrl || heatmapBlobUrl || ""}

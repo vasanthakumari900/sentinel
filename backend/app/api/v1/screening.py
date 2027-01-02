@@ -1361,12 +1361,14 @@ async def process_screening_case(
                     "quality_meta": item["quality_meta"],
                 }
                 for item in pipeline_out["per_doc_results"]
-                if item["document_id"] not in preserved_held_selfies and str(item["doc_type"] or "").upper() != "LIVE_SELFIE"
+                if item["document_id"] not in preserved_held_selfies
+                and str(item["doc_type"] or "").upper() not in ("LIVE_SELFIE", "ICAO_EF_SOD")
             ]
             non_selfie_ocrs = [
                 item["ocr_out"]
                 for item in pipeline_out["per_doc_results"]
-                if item["document_id"] not in preserved_held_selfies and str(item["doc_type"] or "").upper() != "LIVE_SELFIE"
+                if item["document_id"] not in preserved_held_selfies
+                and str(item["doc_type"] or "").upper() not in ("LIVE_SELFIE", "ICAO_EF_SOD")
             ]
             risk_out = risk_engine.calculate_trust_score(
                 forensics_results=non_selfie_forensics,
@@ -1604,7 +1606,16 @@ async def process_screening_case(
                 "consent_status": locked_consent_status,
                 "require_selfie": require_selfie,
             },
-            document_id=decision_docs[0]["document_id"] if len(decision_docs) == 1 else None,
+            document_id=(
+                non_selfie_trust_docs[0]["document_id"]
+                if len(
+                    (non_selfie_trust_docs := [
+                        d for d in decision_docs
+                        if str(d.get("doc_type") or "").upper() != "LIVE_SELFIE"
+                    ])
+                ) == 1
+                else None
+            ),
             source_screening_run_id=analysis_run_row.id,
             source_decision_id=decision_row.id,
             actor_id=actor_id,

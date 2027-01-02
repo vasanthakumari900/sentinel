@@ -17,12 +17,14 @@ export default function AnalyticsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedBucket, setSelectedBucket] = useState<string | null>(null);
   const [timelinePoints, setTimelinePoints] = useState<Array<{ date: string; count: number }>>([]);
+  const [timelineError, setTimelineError] = useState<string | null>(null);
   const { setRoomSlice, registerSelectHandler } = useFacilityWorld();
 
   useEffect(() => {
     const controller = new AbortController();
     async function loadStats() {
       setLoadError(null);
+      setTimelineError(null);
       try {
         const [res, casesRes] = await Promise.all([
           apiRequest<AnalyticsSummary>("/api/v1/analytics/summary", {
@@ -32,7 +34,14 @@ export default function AnalyticsPage() {
           apiRequest<ScreeningCaseItem[]>("/api/v1/cases?limit=100", {
             cacheTtlMs: 3000,
             signal: controller.signal,
-          }).catch(() => []),
+          }).catch((casesErr: unknown) => {
+            if (!(casesErr instanceof DOMException && casesErr.name === "AbortError")) {
+              setTimelineError(
+                casesErr instanceof Error ? casesErr.message : "Unable to load screening activity timeline."
+              );
+            }
+            return [];
+          }),
         ]);
         if (controller.signal.aborted) return;
         setData(res ?? null);
@@ -345,6 +354,12 @@ export default function AnalyticsPage() {
               ))}
             </div>
           </div>
+        )}
+
+        {!loading && timelineError && (
+          <Alert variant="warning" title="Timeline partially unavailable">
+            {timelineError}
+          </Alert>
         )}
 
         {!loading && timelinePoints.length > 0 && (

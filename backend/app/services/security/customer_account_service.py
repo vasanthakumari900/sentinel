@@ -4,6 +4,7 @@ from typing import Any, Dict, Optional
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_password_hash
@@ -80,36 +81,43 @@ class CustomerAccountService:
             updated_at=now,
         )
         db.add(user)
-        await db.flush()
+        try:
+            await db.flush()
 
-        account = CustomerAccount(
-            user_id=user.id,
-            full_name=clean_name,
-            email=norm_email,
-            password_hash=pw_hash,
-            email_verified=False,
-            account_status=CustomerAccountStatus.ACTIVE,
-            created_at=now,
-            updated_at=now,
-        )
-        db.add(account)
-        await db.flush()
-        await audit_service.log_event(
-            db,
-            action="CUSTOMER_REGISTERED",
-            user_id=user.id,
-            user_name=clean_name,
-            user_role=UserRole.CUSTOMER.value,
-            resource=account.id,
-            status="SUCCESS",
-            ip_address=client_ip,
-            details=(
-                f"Created active public customer account customer_id={account.id} "
-                "(email verification required via OTP on first login)."
-            ),
-            commit=False,
-        )
-        await db.commit()
+            account = CustomerAccount(
+                user_id=user.id,
+                full_name=clean_name,
+                email=norm_email,
+                password_hash=pw_hash,
+                email_verified=False,
+                account_status=CustomerAccountStatus.ACTIVE,
+                created_at=now,
+                updated_at=now,
+            )
+            db.add(account)
+            await db.flush()
+            await audit_service.log_event(
+                db,
+                action="CUSTOMER_REGISTERED",
+                user_id=user.id,
+                user_name=clean_name,
+                user_role=UserRole.CUSTOMER.value,
+                resource=account.id,
+                status="SUCCESS",
+                ip_address=client_ip,
+                details=(
+                    f"Created active public customer account customer_id={account.id} "
+                    "(email verification required via OTP on first login)."
+                ),
+                commit=False,
+            )
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This email address is already registered. Please sign in instead.",
+            )
         await db.refresh(user)
         return user
 

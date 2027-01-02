@@ -80,6 +80,19 @@ export function FacilityWorldProvider({ children }: { children: React.ReactNode 
     }
   }, []);
 
+  // Reset cached per-user 3D room payloads and selections when signing out to prevent cross-session leakage.
+  useEffect(() => {
+    if (!user) {
+      Promise.resolve().then(() => {
+        setRoomData({});
+        setSelectedItemId(null);
+        setHoverTooltip(null);
+        setMenuOpen(false);
+        setHubOpen(false);
+      });
+    }
+  }, [user]);
+
   const setViewMode = useCallback((mode: ViewMode) => {
     setViewModeState(mode);
     setHoverTooltip(null);

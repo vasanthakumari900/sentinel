@@ -681,23 +681,37 @@ class QRBarcodeService:
 
     @staticmethod
     def _compare_dob(ocr_dob: Optional[str], payload_info: Dict[str, Any]) -> str:
+        from app.services.ai.cross_document_service import CrossDocumentService
+
         if not ocr_dob or not str(ocr_dob).strip():
             return "NOT_APPLICABLE"
         d_ocr = re.sub(r"[^\d]", "", str(ocr_dob))
         if len(d_ocr) < 4:
             return "NOT_APPLICABLE"
 
+        p_ocr = CrossDocumentService.parse_strict_dob(str(ocr_dob))
         qr_dob_raw = payload_info["fields"].get("dob")
         if qr_dob_raw:
             d_qr = re.sub(r"[^\d]", "", qr_dob_raw)
             if not d_qr:
                 return "MISSING"
+            p_qr = CrossDocumentService.parse_strict_dob(str(qr_dob_raw))
+            if p_ocr["status"] == "VALID" and p_qr["status"] == "VALID":
+                if p_ocr["iso"] == p_qr["iso"]:
+                    return "MATCH"
+                if (p_ocr["alt_iso"] and p_ocr["alt_iso"] == p_qr["iso"]) or (
+                    p_qr["alt_iso"] and p_qr["alt_iso"] == p_ocr["iso"]
+                ):
+                    return "INCONCLUSIVE"
+                return "MISMATCH"
             return "MATCH" if d_ocr == d_qr else "MISMATCH"
 
         qr_yob_raw = payload_info["fields"].get("yob")
         if qr_yob_raw and len(d_ocr) >= 4:
             y_qr = re.sub(r"[^\d]", "", qr_yob_raw)
             if y_qr and len(y_qr) == 4:
+                if p_ocr["year"] is not None:
+                    return "MATCH" if str(p_ocr["year"]) == y_qr else "MISMATCH"
                 return "MATCH" if d_ocr.endswith(y_qr) or d_ocr.startswith(y_qr) else "MISMATCH"
 
         return "NOT_APPLICABLE"

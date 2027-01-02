@@ -830,6 +830,8 @@ async def resend_email_otp_challenge(
             headers={"Retry-After": str(int(reset) + 1)},
         )
 
+    recipient_email = await _resolve_authoritative_recipient(db, user=user, client_ip=client_ip)
+
     expires_sec = max(60, int(settings.EMAIL_OTP_EXPIRE_SECONDS))
     new_expires_at = now + timedelta(seconds=expires_sec)
     new_otp = generate_six_digit_otp()
@@ -886,7 +888,6 @@ async def resend_email_otp_challenge(
     )
     await db.commit()
 
-    recipient_email = await _resolve_authoritative_recipient(db, user=user, client_ip=client_ip)
     try:
         delivery = await email_service.send_login_otp_email(
             to_email=recipient_email,

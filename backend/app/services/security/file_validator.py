@@ -105,7 +105,12 @@ def _validate_image_container(content: bytes) -> None:
 
 def _validate_pdf_container(content: bytes) -> None:
     for token in _PDF_DANGEROUS_TOKENS:
-        if token in content:
+        matched = (
+            bool(re.search(rb"/JS(?![A-Za-z0-9])", content))
+            if token == b"/JS"
+            else (token in content)
+        )
+        if matched:
             raise FileValidationError(
                 f"PDF rejected: contains potentially hazardous active object ({token.decode('ascii', errors='ignore')})."
             )

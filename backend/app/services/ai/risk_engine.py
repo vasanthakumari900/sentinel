@@ -321,6 +321,27 @@ class RiskAggregationEngine:
                 )
             else:
                 norm_ela = normalize_ela_status(f_item.get("ela_anomaly_detected"))
+                if f_item.get("analysis_executed") is False or norm_ela in ("NOT_APPLICABLE", "CONSENT_REQUIRED", ""):
+                    ela_all_clean = False
+                    evidence_checks.append(
+                        _check_entry(
+                            check_id="ela_recompression",
+                            document_id=doc_id,
+                            document_type=doc_type,
+                            dimension="TECHNICAL_VALIDITY",
+                            required_for_coverage=False,
+                            availability="NOT_APPLICABLE",
+                            evidence_tier="HEURISTIC_UNCALIBRATED",
+                            outcome="MISSING",
+                            normalized_score=None,
+                            scoring_eligible=False,
+                            weight=0.0,
+                            points_earned=0.0,
+                            calibration_status="UNCALIBRATED_HEURISTIC",
+                            explanation="ELA analysis was not executed or is not applicable for this artifact (0.0 points).",
+                        )
+                    )
+                    continue
                 if norm_ela == "ANOMALOUS_TAMPERING_INDICATOR":
                     ela_all_clean = False
                     ela_anomalies_seen = True
@@ -903,8 +924,6 @@ class RiskAggregationEngine:
                     explanation=f"Biometric comparison reported NO_MATCH ({similarity}%); score capped at <= 49.0.",
                 )
             )
-        elif face_status == "CONSENT_WITHDRAWN":
-            face_legacy_status, face_legacy_score = "NOT_APPLICABLE", 0.0
         elif face_status in ("FACE_NOT_DETECTED", "FACE_NOT_DETECTED_IN_SECONDARY"):
             face_req = bool(require_selfie or selfie_uploaded or num_docs > 1)
             contributing_factors.append(

@@ -114,7 +114,7 @@ export default function NewScreeningPage() {
     const dotIdx = lowerName.lastIndexOf(".");
     const ext = dotIdx >= 0 ? lowerName.slice(dotIdx) : "";
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      return `Unsupported file format for "${file.name}". Allowed: JPG, JPEG, PNG, WEBP, PDF.`;
+      return `Unsupported file format for "${file.name}". Allowed: JPG, JPEG, PNG, WEBP, PDF, SOD, DER, BIN.`;
     }
     if (file.size <= 0) {
       return `File "${file.name}" is empty (0 bytes).`;
@@ -655,7 +655,7 @@ export default function NewScreeningPage() {
               type="file"
               ref={fileInputRef}
               multiple
-              accept=".jpg,.jpeg,.png,.webp,.pdf"
+              accept=".jpg,.jpeg,.png,.webp,.pdf,.sod,.der,.bin"
               onChange={(e) => void handleFilesSelected(e.target.files)}
               className="hidden"
             />

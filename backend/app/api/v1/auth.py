@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 import qrcode
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import _verify_cookie_csrf, get_client_ip, get_current_user, oauth2_scheme, require_role
 from app.core.config import settings
@@ -196,7 +197,11 @@ async def register(
         role=user_in.role,
     )
     db.add(new_user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=400, detail="User with this email already exists.")
     await db.refresh(new_user)
 
     await audit_service.log_event(
@@ -485,7 +490,12 @@ async def refresh_session(
 
     res = await db.execute(select(User).where(User.id == user_id))
     user = res.scalars().first()
-    if not user or not user.is_active or token_ver != user.token_version:
+    if (
+        not user
+        or not user.is_active
+        or token_ver != user.token_version
+        or await customer_account_service.is_suspended(db, user)
+    ):
         return _unauthorized_clearing_cookies("Session invalid or expired.")
 
     # Rotate refresh token by revoking old jti
